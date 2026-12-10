@@ -153,7 +153,8 @@ function findLiters(rows: Row[]): number | null {
 function findMinutes(rows: Row[]): number | null {
   const labelled = (r: Row) => has(r, 'calisma', 'cevrimici', 'online', 'aktif', 'sure', 'vardiya', 'mesai');
   for (const r of rows) {
-    const t = r.folded;
+    // "10.12.2026" on a shift row must not read as 10:12.
+    const t = r.folded.replace(/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/g, ' ');
     let m = /(\d{1,2})\s*(?:sa|saat|s)\.?\s*(\d{1,2})\s*(?:dk|dakika|d)\b/.exec(t);
     if (m) return Number(m[1]) * 60 + Number(m[2]);
     if (!labelled(r)) continue;

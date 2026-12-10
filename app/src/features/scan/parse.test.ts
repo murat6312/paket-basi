@@ -76,6 +76,11 @@ describe('earnings screenshots', () => {
     expect(d).toEqual({ kind: 'gelir', day: '2026-12-08', platform: null, gross: 98000, tips: null, packages: 12, minutes: null });
   });
 
+  it('does not read a date on a shift row as hours', () => {
+    const d = parseScan(ocr([['Yemeksepeti Kurye'], ['10.12.2026 vardiya özeti'], ['Kazanç', '1.840,75 TL'], ['Çevrimiçi süre 7:30']]), TODAY);
+    expect(d).toMatchObject({ day: '2026-12-10', minutes: 450 });
+  });
+
   it('reads decimal hours', () => {
     const d = parseScan(ocr([['Kazanç', '₺1.000'], ['Aktif süre', '8,5 saat']]), TODAY);
     expect(d).toMatchObject({ minutes: 510 });

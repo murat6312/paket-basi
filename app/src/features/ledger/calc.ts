@@ -28,7 +28,8 @@ function recurringActive(r: RecurringExpense, monthKey: string): boolean {
 /**
  * A finished month's fixed costs are spread over the days worked that month, so a week carries its fair share.
  * The current month (and a month with no work) is spread over calendar days: otherwise the first day worked
- * in a month would carry the whole month's costs.
+ * in a month would carry the whole month's costs. Days after `asOf` are not charged yet, so the current
+ * month shows costs to date next to income to date.
  */
 export function fixedCostShare(
   recurring: RecurringExpense[],
@@ -50,7 +51,8 @@ export function fixedCostShare(
       const n = daysInMonth(monthKey);
       let inside = 0;
       for (let i = 1; i <= n; i++) {
-        if (inRange(`${monthKey}-${String(i).padStart(2, '0')}`, range)) inside++;
+        const day = `${monthKey}-${String(i).padStart(2, '0')}`;
+        if (inRange(day, range) && day <= asOf) inside++;
       }
       share = inside / n;
     }

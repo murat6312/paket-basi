@@ -70,9 +70,14 @@ describe('summarize', () => {
 
   it('charges the whole monthly fixed cost to the month', () => {
     const entries = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map((d) => work(d));
-    const s = summarize(monthOf('2026-12-10'), entries, [], [monthly(900000)]);
+    const s = summarize(monthOf('2026-12-10'), entries, [], [monthly(900000)], '2027-01-05');
     expect(s.fixedCosts).toBe(900000);
     expect(s.costsByType.bagkur).toBe(900000);
+  });
+
+  it('charges the current month only up to today', () => {
+    const s = summarize(monthOf('2026-12-10'), [work('2026-12-10')], [], [monthly(310000)], '2026-12-10');
+    expect(s.fixedCosts).toBe(100000); // 10 of 31 days so far
   });
 
   it('spreads fixed costs over worked days, so a week carries its share', () => {
@@ -91,7 +96,7 @@ describe('summarize', () => {
 
 describe('fixedCostShare', () => {
   it('uses calendar days when nothing was worked that month', () => {
-    const r = fixedCostShare([monthly(310000)], new Set(), { start: '2026-12-01', end: '2026-12-10' });
+    const r = fixedCostShare([monthly(310000)], new Set(), { start: '2026-12-01', end: '2026-12-10' }, '2027-02-01');
     expect(r.total).toBe(100000); // 10 of 31 days
   });
 
@@ -101,7 +106,7 @@ describe('fixedCostShare', () => {
   });
 
   it('adds up every month of a longer range', () => {
-    const r = fixedCostShare([monthly(100000)], new Set(), { start: '2026-01-01', end: '2026-12-31' });
+    const r = fixedCostShare([monthly(100000)], new Set(), { start: '2026-01-01', end: '2026-12-31' }, '2027-01-01');
     expect(r.total).toBe(1200000);
   });
 });
