@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esnaf Kurye Net Kazanç Hesaplayıcı</title>
+<meta name="description" content="Esnaf kurye olarak ay sonunda cebine ne kalıyor? Brüt kazancını ve masraflarını gir; net kazancını, saatlik ve paket başı netini gör.">
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --text: #1d1d1b; --muted: #6b6a66;
+    --line: #e3e1dc; --accent: #d9480f; --good: #2b8a3e; --bad: #c92a2a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161614; --card: #22221f; --text: #f1efe9; --muted: #a3a19b;
+      --line: #3a3934; --accent: #ff8a4c; --good: #69db7c; --bad: #ff8787;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  fieldset { border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+    padding: 12px 14px 4px; margin: 0 0 14px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 8px 0; border-top: 1px solid var(--line); }
+  legend + label { border-top: 0; }
+  label span small { display: block; color: var(--muted); font-size: .8rem; }
+  input { width: 128px; flex: none; font: inherit; text-align: right; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sonuc { position: sticky; bottom: 0; background: var(--card); border: 2px solid var(--accent);
+    border-radius: 12px; padding: 14px; margin-top: 18px; }
+  .net { font-size: 2rem; font-weight: 700; margin: 0; }
+  .net.eksi { color: var(--bad); }
+  .alt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .alt div { font-size: .8rem; color: var(--muted); }
+  .alt b { display: block; font-size: 1.05rem; color: var(--text); }
+  .not { color: var(--muted); font-size: .85rem; margin-top: 14px; }
+  .haber { display: block; text-align: center; margin-top: 18px; padding: 14px;
+    background: var(--accent); color: #fff; border-radius: 12px; font-weight: 600; text-decoration: none; }
+  .haber[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ay sonunda cebine ne kalıyor?</h1>
+  <p class="lead">Esnaf kurye net kazanç hesaplayıcı. Bir aylık rakamlarını gir; masraflar düşünce kalanı ve saat başı kazancını gör. Hiçbir bilgi kaydedilmez, hesap telefonunda yapılır.</p>
+
+  <form id="f" autocomplete="off">
+    <fieldset>
+      <legend>Kazanç (aylık)</legend>
+      <label><span>Brüt kazanç<small>Platformların ödediği toplam</small></span><input name="brut" inputmode="decimal" placeholder="0"></label>
+      <label><span>Bahşiş</span><input name="bahsis" inputmode="decimal" placeholder="0"></label>
+      <label><span>Çalışılan gün</span><input name="gun" inputmode="numeric" placeholder="0"></label>
+      <label><span>Günde ortalama saat</span><input name="gunlukSaat" inputmode="decimal" placeholder="0"></label>
+      <label><span>Teslim edilen paket<small>İsteğe bağlı</small></span><input name="paket" inputmode="numeric" placeholder="0"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Masraflar (aylık)</legend>
+      <label><span>Yakıt</span><input name="yakit" inputmode="decimal" placeholder="0"></label>
+      <label><span>Bakım ve lastik</span><input name="bakim" inputmode="decimal" placeholder="0"></label>
+      <label><span>Bağ-Kur primi</span><input name="bagkur" inputmode="decimal" placeholder="0"></label>
+      <label><span>Muhasebeci</span><input name="muhasebe" inputmode="decimal" placeholder="0"></label>
+      <label><span>Sigorta<small>Trafik, kasko ve diğerleri</small></span><input name="sigorta" inputmode="decimal" placeholder="0"></label>
+      <label><span>Telefon ve internet</span><input name="telefon" inputmode="decimal" placeholder="0"></label>
+      <label><span>Oda aidatı<small>Yıllık tutar; aya bölünür</small></span><input name="odaAidatiYillik" inputmode="decimal" placeholder="0"></label>
+      <label><span>Diğer<small>Ceza, ekipman, yemek…</small></span><input name="diger" inputmode="decimal" placeholder="0"></label>
+    </fieldset>
+  </form>
+
+  <section class="sonuc" aria-live="polite">
+    <div style="color:var(--muted);font-size:.85rem">Aylık net (vergi hariç)</div>
+    <p class="net" id="net">0 TL</p>
+    <div class="alt">
+      <div>Saat başı net<b id="saatlik">–</b></div>
+      <div>Paket başı net<b id="paket">–</b></div>
+      <div>Masrafa giden<b id="oran">–</b></div>
+    </div>
+  </section>
+
+  <p class="not">Gelir vergisi ve KDV bu hesaba dahil değildir; vergilendirme usulüne göre değişir. Kendi durumun için mali müşavirine danış.</p>
+
+  <a class="haber" id="haber" href="#" target="_blank" rel="noopener" hidden>Bunu her gün tutan uygulama çıkınca haber ver</a>
+</main>
+
+<script src="calc.js"></script>
+<script>
+  // Yayından önce doldurulur: "haber ver" formu adresi ve GoatCounter kodu.
+  const AYAR = { formAdresi: '', goatcounter: '' };
+
+  const tl = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 });
+  const tl2 = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 2 });
+  const yuzde = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 0 });
+  const f = document.getElementById('f');
+  let sayildi = false;
+
+  function oku() {
+    const g = {};
+    for (const el of f.elements) if (el.name) g[el.name] = el.value;
+    return g;
+  }
+
+  function goster() {
+    const r = KuryeHesap.hesapla(oku());
+    const net = document.getElementById('net');
+    net.textContent = tl.format(r.net);
+    net.classList.toggle('eksi', r.net < 0);
+    document.getElementById('saatlik').textContent = r.saatlikNet === null ? '–' : tl2.format(r.saatlikNet);
+    document.getElementById('paket').textContent = r.paketBasiNet === null ? '–' : tl2.format(r.paketBasiNet);
+    document.getElementById('oran').textContent = r.masrafOrani === null ? '–' : yuzde.format(r.masrafOrani);
+    if (!sayildi && r.gelir > 0 && window.goatcounter && window.goatcounter.count) {
+      sayildi = true;
+      window.goatcounter.count({ path: 'hesaplama-yapildi', title: 'Hesaplama yapıldı', event: true });
+    }
+  }
+
+  f.addEventListener('input', goster);
+
+  if (AYAR.formAdresi) {
+    const a = document.getElementById('haber');
+    a.href = AYAR.formAdresi;
+    a.hidden = false;
+  }
+  if (AYAR.goatcounter) {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = '//gc.zgo.at/count.js';
+    s.dataset.goatcounter = 'https://' + AYAR.goatcounter + '.goatcounter.com/count';
+    document.head.appendChild(s);
+  }
+</script>
+</body>
+</html>
