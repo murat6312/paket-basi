@@ -1,0 +1,99 @@
+import type { LedgerData } from '../ledger/db';
+import type { WorkEntry } from '../ledger/types';
+import { estimateTax, readTaxSettings, rulesFor, tariff, TAX_RULES } from './tax';
+
+const rules2026 = TAX_RULES[2026];
+const TL = (n: number) => n * 100;
+
+describe('2026 tariff', () => {
+  it.each([
+    [0, 0],
+    [190_000, 28_500],
+    [400_000, 70_500],
+    [1_000_000, 232_500],
+    [5_300_000, 1_737_500],
+    [6_300_000, 2_137_500],
+  ])('%d TL → %d TL', (income, tax) => {
+    expect(tariff(TL(income), rules2026)).toBe(TL(tax));
+  });
+
+  it('falls back to the latest known year', () => {
+    expect(rulesFor(2027).year).toBe(2026);
+    expect(rulesFor(2026).year).toBe(2026);
+  });
+});
+
+describe('settings', () => {
+  it('defaults to "unknown" and no exemption', () => {
+    expect(readTaxSettings({})).toEqual({ method: 'bilmiyorum', young: false });
+    expect(readTaxSettings({ vergi_usul: 'gercek', vergi_genc: '1' })).toEqual({ method: 'gercek', young: true });
+  });
+});
+
+/** One day's work per day in [from, to] with the given gross, no costs. */
+function ledger(days: string[], grossPerDay: number): LedgerData {
+  const entries: WorkEntry[] = days.map((day, i) => ({
+    id: i + 1,
+    day,
+    platformId: 1,
+    minutes: 600,
+    packages: 30,
+    gross: grossPerDay,
+    tips: 0,
+    km: null,
+    note: null,
+    source: 'elle',
+  }));
+  return { platforms: [], entries, expenses: [], recurring: [], settings: {} };
+}
+
+const everyDay = (year: number) =>
+  Array.from({ length: 365 }, (_, i) => {
+    const d = new Date(year, 0, 1 + i);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+
+describe('estimateTax', () => {
+  // A finished year with 365 × 2.000 TL = 730.000 TL profit.
+  const data = ledger(everyDay(2026), TL(2_000));
+  const year = { start: '2026-01-01', end: '2026-12-31' };
+  const fullYearTax = TL(70_500) + TL(330_000 * 0.27); // 159.600 TL
+
+  it('taxes a finished year with the tariff', () => {
+    const e = estimateTax(year, data, { method: 'gercek', young: false }, '2027-02-01');
+    expect(e.annualProfit).toBe(TL(730_000));
+    expect(e.tax).toBe(fullYearTax);
+  });
+
+  it('gives a month its share at the year’s effective rate', () => {
+    const e = estimateTax({ start: '2026-03-01', end: '2026-03-31' }, data, { method: 'gercek', young: false }, '2027-02-01');
+    expect(e.tax).toBe(Math.round(TL(62_000) * (fullYearTax / TL(730_000))));
+  });
+
+  it('applies the young entrepreneur exemption', () => {
+    const e = estimateTax(year, data, { method: 'gercek', young: true }, '2027-02-01');
+    expect(e.tax).toBe(tariff(TL(330_000), rules2026)); // 730.000 − 400.000
+  });
+
+  it('is zero under the simplified method and unknown when not chosen', () => {
+    expect(estimateTax(year, data, { method: 'basit', young: false }, '2027-02-01').tax).toBe(0);
+    expect(estimateTax(year, data, { method: 'bilmiyorum', young: false }, '2027-02-01').tax).toBeNull();
+  });
+
+  it('scales the current year to twelve months', () => {
+    // 59 days of data by 28 Feb → 118.000 TL so far → about 730.000 TL for the year.
+    const e = estimateTax({ start: '2026-02-01', end: '2026-02-28' }, data, { method: 'gercek', young: false }, '2026-02-28');
+    expect(e.annualProfit).toBe(TL(730_000));
+    expect(e.tax).toBe(Math.round(TL(56_000) * (fullYearTax / TL(730_000))));
+  });
+
+  it('does not blow up a strong first week into a huge year', () => {
+    const e = estimateTax({ start: '2026-01-01', end: '2026-01-05' }, data, { method: 'gercek', young: false }, '2026-01-05');
+    expect(e.annualProfit).toBe(Math.round((TL(10_000) * 365) / 30));
+  });
+
+  it('charges nothing on a loss', () => {
+    const loss = { ...data, expenses: [{ id: 1, day: '2026-06-01', type: 'bakim' as const, amount: TL(1_000_000), liters: null, note: null, source: 'elle' as const }] };
+    expect(estimateTax(year, loss, { method: 'gercek', young: false }, '2027-02-01').tax).toBe(0);
+  });
+});

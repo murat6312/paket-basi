@@ -1,9 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { RecordList } from '@/features/ledger/RecordList';
 import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
+import { estimateTax, readTaxSettings } from '@/features/tax/tax';
 import { type Day, today } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { Big, Card, Label, Line, Screen, Title } from '@/ui/kit';
@@ -17,7 +19,9 @@ export default function SummaryScreen() {
 
   const range = rangeFor(period, anchor);
   const s = summarize(range, data.entries, data.expenses, data.recurring);
-  const costRows = (Object.entries(s.costsByType) as [ExpenseType, number][]).sort((a, b) => b[1] - a[1]);
+  const taxSettings = readTaxSettings(data.settings);
+  const tax = estimateTax(range, data, taxSettings, today());
+  const costRows =(Object.entries(s.costsByType) as [ExpenseType, number][]).sort((a, b) => b[1] - a[1]);
 
   return (
     <Screen>
@@ -37,7 +41,19 @@ export default function SummaryScreen() {
         <Line left="Platform kazancı" right={formatTL(s.gross)} />
         <Line left="Bahşiş" right={`+ ${formatTL(s.tips)}`} />
         <Line left="Masraflar" right={`− ${formatTL(s.costs)}`} />
-        <Line left="Net" right={formatTL(s.net)} strong />
+        <Line left="Net (vergi öncesi)" right={formatTL(s.net)} strong />
+        {tax.tax == null ? (
+          <Line left="Tahmini gelir vergisi" right="Usulünü seç ›" onPress={() => router.push('/vergi')} />
+        ) : (
+          <>
+            <Line
+              left={taxSettings.method === 'basit' ? 'Gelir vergisi (basit usulde istisna)' : 'Tahmini gelir vergisi'}
+              right={`− ${formatTL(tax.tax)}`}
+              onPress={() => router.push('/vergi')}
+            />
+            <Line left="Vergi sonrası tahmini net" right={formatTL(s.net - tax.tax)} strong />
+          </>
+        )}
       </Card>
 
       <Card>
@@ -59,7 +75,7 @@ export default function SummaryScreen() {
       ) : null}
 
       <RecordList data={data} range={range} showDay />
-      <Label>Gelir vergisi ve KDV dahil değildir; vergilendirme usulüne göre değişir. Kendi durumun için mali müşavirine danış.</Label>
+      <Label>Vergi rakamları tahminidir; KDV dahil değildir. Kendi durumun için mali müşavirine danış.</Label>
     </Screen>
   );
 }

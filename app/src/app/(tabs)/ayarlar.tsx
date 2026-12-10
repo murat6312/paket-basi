@@ -6,6 +6,7 @@ import { exportBackup, importBackup } from '@/features/backup';
 import { addPlatform, setPlatformActive, setSetting } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { setDailyReminder } from '@/features/reminder';
+import { readTaxSettings, TAX_METHOD_LABELS } from '@/features/tax/tax';
 import { formatTL } from '@/lib/money';
 import { Button, Card, Chips, Field, Label, Line, Screen, Title } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
@@ -50,6 +51,11 @@ export default function SettingsScreen() {
         <Label>Aylık sabit masraflar</Label>
         <Line left="Her ay düşülen toplam" right={formatTL(monthlyTotal)} onPress={() => router.push('/sabit')} />
         <Button kind="secondary" title="Düzenle" onPress={() => router.push('/sabit')} />
+      </Card>
+
+      <Card>
+        <Label>Vergi tahmini</Label>
+        <Line left="Vergilendirme usulü" right={TAX_METHOD_LABELS[readTaxSettings(data.settings).method]} onPress={() => router.push('/vergi')} />
       </Card>
 
       <Card>
