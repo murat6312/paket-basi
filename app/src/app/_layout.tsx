@@ -41,6 +41,7 @@ export default function RootLayout() {
           <Stack.Screen name="tara" options={{ title: 'Fotoğraftan ekle' }} />
           <Stack.Screen name="sabit" options={{ title: 'Aylık sabit masraflar' }} />
           <Stack.Screen name="vergi" options={{ title: 'Vergi tahmini' }} />
+          <Stack.Screen name="paylas" options={{ title: 'Haftanı paylaş' }} />
         </Stack>
       </LedgerProvider>
     </SQLiteProvider>

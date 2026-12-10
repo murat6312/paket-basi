@@ -50,6 +50,7 @@ export default function TodayScreen() {
         <Line left="Net" right={formatTL(week.net)} strong />
         <Line left="Saat başı net" right={week.netPerHour == null ? '–' : formatTL(week.netPerHour, true)} />
         <Line left="Çalışılan gün" right={`${week.workedDays}`} />
+        <Button kind="secondary" title="Haftanı paylaş" onPress={() => router.push('/paylas')} />
       </Card>
 
       <RecordList data={data} range={todayRange} />
