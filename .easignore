@@ -1,0 +1,13 @@
+# EAS uploads the whole repository; only the app is needed, and native projects are generated in the cloud.
+node_modules/
+.env
+*.log
+hesaplayici/
+docs/
+app/android/
+app/ios/
+app/.expo/
+app/modules/*/android/build/
+app/modules/*/android/.gradle/
+app/test-fixtures/
+app/node_modules/
