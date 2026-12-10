@@ -1,5 +1,6 @@
 import { type Day, daysInMonth, inRange, monthsIn, type Range, today, weekdayIndex } from '@/lib/dates';
 
+import { areaKey } from './areas';
 import type { Expense, ExpenseType, RecurringExpense, WorkEntry } from './types';
 
 export type Summary = {
@@ -19,7 +20,16 @@ export type Summary = {
   netPerHour: number | null;
   netPerPackage: number | null;
   costsByType: Partial<Record<ExpenseType, number>>;
+  /** Kilometres logged in the range, and how many of its entries carry a figure. */
+  km: number;
+  entries: number;
+  entriesWithKm: number;
+  /** Fuel, maintenance and tyres per kilometre, in kuruş; null when no kilometres were logged. */
+  costPerKm: number | null;
 };
+
+/** The costs that grow with distance. */
+const KM_COSTS: ExpenseType[] = ['yakit', 'bakim', 'lastik'];
 
 function recurringActive(r: RecurringExpense, monthKey: string): boolean {
   return monthKey >= r.startMonth && (r.endMonth == null || monthKey <= r.endMonth);
@@ -94,6 +104,8 @@ export function summarize(
   const income = gross + tips;
   const costs = variableCosts + fixed.total;
   const net = income - costs;
+  const km = inside.reduce((sum, e) => sum + (e.km ?? 0), 0);
+  const kmCosts = KM_COSTS.reduce((sum, type) => sum + (costsByType[type] ?? 0), 0);
   return {
     gross,
     tips,
@@ -108,37 +120,102 @@ export function summarize(
     netPerHour: minutes > 0 ? Math.round((net * 60) / minutes) : null,
     netPerPackage: packages > 0 ? Math.round(net / packages) : null,
     costsByType,
+    km,
+    entries: inside.length,
+    entriesWithKm: inside.filter((e) => e.km != null && e.km > 0).length,
+    costPerKm: km > 0 ? Math.round(kmCosts / km) : null,
   };
 }
 
 export type GroupRow = { key: string; minutes: number; income: number; net: number; netPerHour: number | null };
 
+/** A share of one entry that belongs to a group. */
+type Part = { key: string; minutes: number; income: number };
+
 /**
- * Net per hour by group. Costs are not tied to a platform or weekday, so each group
+ * Net per hour by group. Costs are not tied to a platform, weekday, district or time of day, so each group
  * carries the range's costs in proportion to its hours.
  */
-function groupBy(summary: Summary, entries: WorkEntry[], range: Range, keyOf: (e: WorkEntry) => string): GroupRow[] {
+function groupBy(summary: Summary, entries: WorkEntry[], range: Range, partsOf: (e: WorkEntry) => Part[]): GroupRow[] {
   const groups = new Map<string, { minutes: number; income: number }>();
   for (const e of entries) {
     if (!inRange(e.day, range)) continue;
-    const g = groups.get(keyOf(e)) ?? { minutes: 0, income: 0 };
-    g.minutes += e.minutes;
-    g.income += e.gross + e.tips;
-    groups.set(keyOf(e), g);
+    for (const part of partsOf(e)) {
+      const g = groups.get(part.key) ?? { minutes: 0, income: 0 };
+      g.minutes += part.minutes;
+      g.income += part.income;
+      groups.set(part.key, g);
+    }
   }
   const rows: GroupRow[] = [];
   for (const [key, g] of groups) {
     const costShare = summary.minutes > 0 ? (summary.costs * g.minutes) / summary.minutes : 0;
     const net = Math.round(g.income - costShare);
-    rows.push({ key, minutes: g.minutes, income: g.income, net, netPerHour: g.minutes > 0 ? Math.round((net * 60) / g.minutes) : null });
+    rows.push({ key, minutes: g.minutes, income: Math.round(g.income), net, netPerHour: g.minutes > 0 ? Math.round((net * 60) / g.minutes) : null });
   }
   return rows.sort((a, b) => (b.netPerHour ?? -Infinity) - (a.netPerHour ?? -Infinity));
 }
 
+const whole = (e: WorkEntry, key: string): Part[] => [{ key, minutes: e.minutes, income: e.gross + e.tips }];
+
 export function byPlatform(summary: Summary, entries: WorkEntry[], range: Range): GroupRow[] {
-  return groupBy(summary, entries, range, (e) => String(e.platformId ?? 0));
+  return groupBy(summary, entries, range, (e) => whole(e, String(e.platformId ?? 0)));
 }
 
 export function byWeekday(summary: Summary, entries: WorkEntry[], range: Range): GroupRow[] {
-  return groupBy(summary, entries, range, (e) => String(weekdayIndex(e.day)));
+  return groupBy(summary, entries, range, (e) => whole(e, String(weekdayIndex(e.day))));
+}
+
+/** By district; entries without a district are left out. Keys come from `areaKey`. */
+export function byArea(summary: Summary, entries: WorkEntry[], range: Range): GroupRow[] {
+  return groupBy(summary, entries, range, (e) => (e.area ? whole(e, areaKey(e.area)) : []));
+}
+
+/** Times of day, in minutes after midnight. Lunch and dinner are the delivery peaks; the night slot wraps past midnight. */
+export const SLOTS = [
+  { key: 'sabah', label: 'Sabah (06–11)' },
+  { key: 'ogle', label: 'Öğle (11–15)' },
+  { key: 'ikindi', label: 'İkindi (15–18)' },
+  { key: 'aksam', label: 'Akşam (18–23)' },
+  { key: 'gece', label: 'Gece (23–06)' },
+] as const;
+export type SlotKey = (typeof SLOTS)[number]['key'];
+
+const DAY_MINUTES = 1440;
+const SLOT_EDGES: [until: number, key: SlotKey][] = [
+  [360, 'gece'],
+  [660, 'sabah'],
+  [900, 'ogle'],
+  [1080, 'ikindi'],
+  [1380, 'aksam'],
+  [DAY_MINUTES, 'gece'],
+];
+
+/** Minutes of a shift that fall in each time of day. A shift may run past midnight. */
+export function splitBySlot(startMinute: number, minutes: number): Record<SlotKey, number> {
+  const out: Record<SlotKey, number> = { sabah: 0, ogle: 0, ikindi: 0, aksam: 0, gece: 0 };
+  let t = ((Math.floor(startMinute) % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+  let left = Math.max(0, Math.round(minutes));
+  while (left > 0) {
+    const [until, key] = SLOT_EDGES.find(([edge]) => t < edge)!;
+    const take = Math.min(left, until - t);
+    out[key] += take;
+    left -= take;
+    t = (t + take) % DAY_MINUTES;
+  }
+  return out;
+}
+
+/**
+ * By time of day; only entries with a start time and hours count. A shift's income is spread evenly over its
+ * hours, so a slot's figure is an average over the shifts that touched it, not what was earned in that exact hour.
+ */
+export function bySlot(summary: Summary, entries: WorkEntry[], range: Range): GroupRow[] {
+  return groupBy(summary, entries, range, (e) => {
+    if (e.startMinute == null || e.minutes <= 0) return [];
+    const income = e.gross + e.tips;
+    return Object.entries(splitBySlot(e.startMinute, e.minutes))
+      .filter(([, slotMinutes]) => slotMinutes > 0)
+      .map(([key, slotMinutes]) => ({ key, minutes: slotMinutes, income: (income * slotMinutes) / e.minutes }));
+  });
 }

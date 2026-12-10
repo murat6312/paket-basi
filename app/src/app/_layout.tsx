@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 
 import { DB_NAME, migrate } from '@/features/ledger/db';
 import { LedgerProvider } from '@/features/ledger/LedgerProvider';
+import { PremiumProvider } from '@/features/premium/PremiumProvider';
 import { useColors } from '@/ui/theme';
 
 Notifications.setNotificationHandler({
@@ -28,21 +29,24 @@ export default function RootLayout() {
   return (
     <SQLiteProvider databaseName={DB_NAME} onInit={migrate}>
       <LedgerProvider>
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: c.card },
-            headerTintColor: c.text,
-            contentStyle: { backgroundColor: c.bg },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="kayit" options={{ title: 'Kazanç' }} />
-          <Stack.Screen name="masraf" options={{ title: 'Masraf' }} />
-          <Stack.Screen name="tara" options={{ title: 'Fotoğraftan ekle' }} />
-          <Stack.Screen name="sabit" options={{ title: 'Aylık sabit masraflar' }} />
-          <Stack.Screen name="vergi" options={{ title: 'Vergi tahmini' }} />
-          <Stack.Screen name="paylas" options={{ title: 'Haftanı paylaş' }} />
-        </Stack>
+        <PremiumProvider>
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: c.card },
+              headerTintColor: c.text,
+              contentStyle: { backgroundColor: c.bg },
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="kayit" options={{ title: 'Kazanç' }} />
+            <Stack.Screen name="masraf" options={{ title: 'Masraf' }} />
+            <Stack.Screen name="tara" options={{ title: 'Fotoğraftan ekle' }} />
+            <Stack.Screen name="sabit" options={{ title: 'Aylık sabit masraflar' }} />
+            <Stack.Screen name="vergi" options={{ title: 'Vergi tahmini' }} />
+            <Stack.Screen name="paylas" options={{ title: 'Haftanı paylaş' }} />
+            <Stack.Screen name="abonelik" options={{ title: 'Abonelik' }} />
+          </Stack>
+        </PremiumProvider>
       </LedgerProvider>
     </SQLiteProvider>
   );

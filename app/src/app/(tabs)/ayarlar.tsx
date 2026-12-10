@@ -5,6 +5,7 @@ import { Alert, Switch, Text, View } from 'react-native';
 import { exportBackup, importBackup } from '@/features/backup';
 import { addPlatform, setPlatformActive, setSetting } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
+import { usePremium } from '@/features/premium/PremiumProvider';
 import { setDailyReminder } from '@/features/reminder';
 import { readTaxSettings, TAX_METHOD_LABELS } from '@/features/tax/tax';
 import { formatTL } from '@/lib/money';
@@ -15,6 +16,7 @@ const REMINDER_TIMES = ['20:00', '21:00', '22:00', '23:00'];
 
 export default function SettingsScreen() {
   const { db, data, refresh } = useLedger();
+  const { paywall, entitlement, can } = usePremium();
   const c = useColors();
   const [newPlatform, setNewPlatform] = useState('');
   if (!data) return <Screen>{null}</Screen>;
@@ -95,7 +97,11 @@ export default function SettingsScreen() {
         <Text style={{ color: c.muted, fontSize: 12 }}>
           Kayıtların yalnız bu telefonda durur. Telefon değiştirmeden önce yedeği Drive’a ya da kendine gönder.
         </Text>
-        <Button kind="secondary" title="Yedeği dışa aktar" onPress={() => run(() => exportBackup(db))} />
+        <Button
+          kind="secondary"
+          title={can('yedek') ? 'Yedeği dışa aktar' : 'Yedeği dışa aktar (abonelikle)'}
+          onPress={() => (can('yedek') ? run(() => exportBackup(db)) : router.push('/abonelik'))}
+        />
         <Button
           kind="secondary"
           title="Yedekten geri yükle"
@@ -106,6 +112,26 @@ export default function SettingsScreen() {
             ])
           }
         />
+      </Card>
+
+      {paywall || __DEV__ ? (
+        <Card>
+          <Label>Abonelik</Label>
+          <Line
+            left="Durum"
+            right={!paywall ? 'Satışta değil, her şey açık' : entitlement.active ? (entitlement.trial ? 'Deneme' : 'Etkin') : 'Ücretsiz sürüm'}
+            onPress={() => router.push('/abonelik')}
+          />
+          <Button kind="secondary" title="Ücretsiz ve abonelik farkını gör" onPress={() => router.push('/abonelik')} />
+        </Card>
+      ) : null}
+
+      <Card>
+        <Label>Gizlilik</Label>
+        <Text style={{ color: c.muted, fontSize: 12 }}>
+          Hesap açmazsın. Kazançların, masrafların ve fotoğraflardan okunan yazılar yalnız bu telefonda durur; uygulama bunları hiçbir sunucuya
+          göndermez. Yedek dosyasını nereye kaydedeceğini sen seçersin.
+        </Text>
       </Card>
 
       <Label>Hesaplar vergi hariçtir. Uygulama vergi danışmanlığı vermez.</Label>

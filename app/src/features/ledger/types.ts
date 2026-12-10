@@ -19,6 +19,10 @@ export type WorkEntry = {
   gross: number;
   tips: number;
   km: number | null;
+  /** District (ilçe) worked in, as the courier typed it; null when not given. */
+  area: string | null;
+  /** When the shift started, in minutes after midnight (0–1439); null when not given. */
+  startMinute: number | null;
   note: string | null;
   source: Source;
 };

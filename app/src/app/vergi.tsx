@@ -20,7 +20,8 @@ export default function TaxSettingsScreen() {
   if (!data) return <Screen edges={[]}>{null}</Screen>;
 
   const settings = readTaxSettings(data.settings);
-  const { year, rules } = rulesFor(Number(today().slice(0, 4)));
+  const thisYear = Number(today().slice(0, 4));
+  const { year, rules } = rulesFor(thisYear);
   const save = async (key: string, value: string) => {
     await setSetting(db, key, value);
     await refresh();
@@ -65,6 +66,11 @@ export default function TaxSettingsScreen() {
           const left = upTo === Infinity ? `${formatTL(lower)} üstü` : `${formatTL(lower)} – ${formatTL(upTo)}`;
           return <Line key={rate} left={left} right={`%${rate}`} />;
         })}
+        {year !== thisYear ? (
+          <Text style={{ color: c.bad, fontSize: 12 }}>
+            {`${thisYear} dilimleri bu sürümde yok; tahmin ${year} dilimleriyle yapılıyor. Dilimler her yıl arttığı için gerçek vergin daha düşük çıkabilir.`}
+          </Text>
+        ) : null}
       </Card>
 
       <Label>

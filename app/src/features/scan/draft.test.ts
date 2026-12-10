@@ -8,7 +8,7 @@ const data: LedgerData = {
     { id: 5, name: 'Diğer', color: '#000', active: true },
   ],
   entries: [
-    { id: 9, day: '2026-12-10', platformId: 1, minutes: 60, packages: 1, gross: 245000, tips: 0, km: null, note: null, source: 'foto' },
+    { id: 9, day: '2026-12-10', platformId: 1, minutes: 60, packages: 1, gross: 245000, tips: 0, km: null, area: 'Kadıköy', startMinute: null, note: null, source: 'foto' },
   ],
   expenses: [{ id: 3, day: '2026-12-09', type: 'yakit', amount: 39997, liters: 7.8, note: null, source: 'foto' }],
   recurring: [],
@@ -34,8 +34,35 @@ describe('draft form round trip', () => {
     expect(form).toMatchObject({ kind: 'gelir', platformId: 2, gross: '1840,75', tips: '60', packages: '27', hours: '7,5' });
     expect(fromForm(form)).toEqual({
       kind: 'gelir',
-      entry: { day: '2026-12-11', platformId: 2, gross: 184075, tips: 6000, packages: 27, minutes: 450, km: null, note: null, source: 'foto' },
+      entry: {
+        day: '2026-12-11',
+        platformId: 2,
+        gross: 184075,
+        tips: 6000,
+        packages: 27,
+        minutes: 450,
+        km: null,
+        area: null,
+        startMinute: null,
+        note: null,
+        source: 'foto',
+      },
     });
+  });
+
+  it('starts an income card from the last district, and saves what the courier leaves there', () => {
+    const draft = { kind: 'gelir' as const, day: '2026-12-11', platform: null, gross: 1000, tips: null, packages: null, minutes: null };
+    const form = toForm(draft, data, 5, 'Kadıköy');
+    expect(form.area).toBe('Kadıköy');
+    expect(fromForm({ ...form, area: '  Üsküdar ' })).toMatchObject({ entry: { area: 'Üsküdar', startMinute: null } });
+    expect(fromForm({ ...form, area: ' ' })).toMatchObject({ entry: { area: null } });
+    expect(toForm(draft, data, 5).area).toBe('');
+  });
+
+  it('never puts a district on a bank payout, which may cover several', () => {
+    const form = toForm({ kind: 'gelir', day: '2026-12-11', platform: null, gross: 1000, tips: null, packages: null, minutes: null, payout: true }, data, 5, 'Kadıköy');
+    expect(form.area).toBe('');
+    expect(fromForm({ ...form, area: 'Kadıköy' })).toMatchObject({ entry: { area: null } });
   });
 
   it('uses the default platform when none was read', () => {
