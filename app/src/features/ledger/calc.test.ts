@@ -79,8 +79,13 @@ describe('summarize', () => {
     // 4 worked days in December, 2 of them in the week of 30 Nov - 6 Dec.
     const entries = ['2026-12-01', '2026-12-02', '2026-12-08', '2026-12-09'].map((d) => work(d));
     const week = weekOf('2026-12-02');
-    const s = summarize(week, entries, [], [monthly(900000, { startMonth: '2026-12' })]);
+    const s = summarize(week, entries, [], [monthly(900000, { startMonth: '2026-12' })], '2027-01-15');
     expect(s.fixedCosts).toBe(450000);
+  });
+
+  it('spreads the current month over calendar days, so the first workday is not charged the whole month', () => {
+    const s = summarize({ start: '2026-12-01', end: '2026-12-01' }, [work('2026-12-01')], [], [monthly(310000)], '2026-12-01');
+    expect(s.fixedCosts).toBe(10000); // 1 of 31 days
   });
 });
 

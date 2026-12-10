@@ -1,0 +1,108 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Switch, Text, View } from 'react-native';
+
+import { exportBackup, importBackup } from '@/features/backup';
+import { addPlatform, setPlatformActive, setSetting } from '@/features/ledger/db';
+import { useLedger } from '@/features/ledger/LedgerProvider';
+import { setDailyReminder } from '@/features/reminder';
+import { formatTL } from '@/lib/money';
+import { Button, Card, Chips, Field, Label, Line, Screen, Title } from '@/ui/kit';
+import { useColors } from '@/ui/theme';
+
+const REMINDER_TIMES = ['20:00', '21:00', '22:00', '23:00'];
+
+export default function SettingsScreen() {
+  const { db, data, refresh } = useLedger();
+  const c = useColors();
+  const [newPlatform, setNewPlatform] = useState('');
+  if (!data) return <Screen>{null}</Screen>;
+
+  const reminder = data.settings.hatirlatma ?? 'kapali';
+  const monthlyTotal = data.recurring.filter((r) => r.endMonth == null).reduce((s, r) => s + r.amount, 0);
+
+  const chooseReminder = async (value: string) => {
+    const [h, m] = value.split(':').map(Number);
+    const ok = await setDailyReminder(value === 'kapali' ? null : { hour: h, minute: m });
+    if (!ok) {
+      Alert.alert('Bildirim izni yok', 'Hatırlatma için telefon ayarlarından bildirim iznini aç.');
+      return;
+    }
+    await setSetting(db, 'hatirlatma', value);
+    await refresh();
+  };
+
+  const run = async (task: () => Promise<unknown>, done?: string) => {
+    try {
+      await task();
+      await refresh();
+      if (done) Alert.alert(done);
+    } catch (e) {
+      Alert.alert('Olmadı', e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  return (
+    <Screen>
+      <Title>Ayarlar</Title>
+
+      <Card>
+        <Label>Aylık sabit masraflar</Label>
+        <Line left="Her ay düşülen toplam" right={formatTL(monthlyTotal)} onPress={() => router.push('/sabit')} />
+        <Button kind="secondary" title="Düzenle" onPress={() => router.push('/sabit')} />
+      </Card>
+
+      <Card>
+        <Label>Günlük hatırlatma</Label>
+        <Chips
+          options={[{ value: 'kapali', label: 'Kapalı' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: t }))]}
+          value={reminder}
+          onChange={chooseReminder}
+        />
+        <Text style={{ color: c.muted, fontSize: 12 }}>Bildirime dokununca galeri açılır; günün ekran görüntülerini seçmen yeter.</Text>
+      </Card>
+
+      <Card>
+        <Label>Platformlar</Label>
+        {data.platforms.map((p) => (
+          <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }}>
+            <Text style={{ color: c.text, fontSize: 15 }}>{p.name}</Text>
+            <Switch value={p.active} onValueChange={(on) => run(() => setPlatformActive(db, p.id, on))} />
+          </View>
+        ))}
+        <Field label="Yeni platform" value={newPlatform} onChangeText={setNewPlatform} placeholder="Ad" />
+        <Button
+          kind="secondary"
+          title="Ekle"
+          disabled={!newPlatform.trim()}
+          onPress={() =>
+            run(async () => {
+              await addPlatform(db, newPlatform.trim());
+              setNewPlatform('');
+            })
+          }
+        />
+      </Card>
+
+      <Card>
+        <Label>Yedek</Label>
+        <Text style={{ color: c.muted, fontSize: 12 }}>
+          Kayıtların yalnız bu telefonda durur. Telefon değiştirmeden önce yedeği Drive’a ya da kendine gönder.
+        </Text>
+        <Button kind="secondary" title="Yedeği dışa aktar" onPress={() => run(() => exportBackup(db))} />
+        <Button
+          kind="secondary"
+          title="Yedekten geri yükle"
+          onPress={() =>
+            Alert.alert('Geri yükle', 'Bu telefondaki tüm kayıtlar yedektekilerle değiştirilecek.', [
+              { text: 'Vazgeç', style: 'cancel' },
+              { text: 'Devam', onPress: () => run(() => importBackup(db), 'Yedek geri yüklendi.') },
+            ])
+          }
+        />
+      </Card>
+
+      <Label>Hesaplar vergi hariçtir. Uygulama vergi danışmanlığı vermez.</Label>
+    </Screen>
+  );
+}

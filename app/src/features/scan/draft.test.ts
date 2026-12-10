@@ -1,0 +1,76 @@
+import type { LedgerData } from '../ledger/db';
+import { fromForm, isDuplicate, matchPlatform, toForm } from './draft';
+
+const data: LedgerData = {
+  platforms: [
+    { id: 1, name: 'Trendyol Go', color: '#000', active: true },
+    { id: 2, name: 'Yemeksepeti', color: '#000', active: true },
+    { id: 5, name: 'Diğer', color: '#000', active: true },
+  ],
+  entries: [
+    { id: 9, day: '2026-12-10', platformId: 1, minutes: 60, packages: 1, gross: 245000, tips: 0, km: null, note: null, source: 'foto' },
+  ],
+  expenses: [{ id: 3, day: '2026-12-09', type: 'yakit', amount: 39997, liters: 7.8, note: null, source: 'foto' }],
+  recurring: [],
+  settings: {},
+};
+
+describe('matchPlatform', () => {
+  it('matches by first word, ignoring case and Turkish letters', () => {
+    expect(matchPlatform('Trendyol Go', data.platforms)).toBe(1);
+    expect(matchPlatform('YEMEKSEPETI', data.platforms)).toBe(2);
+    expect(matchPlatform('Getir', data.platforms)).toBeNull();
+    expect(matchPlatform(null, data.platforms)).toBeNull();
+  });
+});
+
+describe('draft form round trip', () => {
+  it('turns an income draft into a work entry', () => {
+    const form = toForm(
+      { kind: 'gelir', day: '2026-12-11', platform: 'Yemeksepeti', gross: 184075, tips: 6000, packages: 27, minutes: 450 },
+      data,
+      5,
+    );
+    expect(form).toMatchObject({ kind: 'gelir', platformId: 2, gross: '1840,75', tips: '60', packages: '27', hours: '7,5' });
+    expect(fromForm(form)).toEqual({
+      kind: 'gelir',
+      entry: { day: '2026-12-11', platformId: 2, gross: 184075, tips: 6000, packages: 27, minutes: 450, km: null, note: null, source: 'foto' },
+    });
+  });
+
+  it('uses the default platform when none was read', () => {
+    const form = toForm({ kind: 'gelir', day: '2026-12-11', platform: null, gross: 1000, tips: null, packages: null, minutes: null }, data, 5);
+    expect(form.platformId).toBe(5);
+  });
+
+  it('turns a fuel draft into an expense with liters', () => {
+    const form = toForm({ kind: 'masraf', day: '2026-12-09', type: 'yakit', amount: 39997, liters: 7.812 }, data, null);
+    expect(fromForm(form)).toEqual({
+      kind: 'masraf',
+      expense: { day: '2026-12-09', type: 'yakit', amount: 39997, liters: 7.812, note: null, source: 'foto' },
+    });
+  });
+
+  it('offers an unknown photo as an "other" expense that can be flipped to income', () => {
+    const form = toForm({ kind: 'bilinmiyor', day: '2026-12-09', amount: 12000 }, data, 1);
+    expect(form).toMatchObject({ kind: 'masraf', type: 'diger', amount: '120' });
+    const flipped = fromForm({ ...form, kind: 'gelir', gross: form.amount });
+    expect(flipped).toMatchObject({ kind: 'gelir', entry: { gross: 12000, platformId: 1 } });
+  });
+
+  it('refuses to save without an amount', () => {
+    const form = toForm({ kind: 'bilinmiyor', day: '2026-12-09', amount: null }, data, 1);
+    expect(fromForm(form)).toBeNull();
+  });
+});
+
+describe('isDuplicate', () => {
+  it('spots the same screenshot or receipt added twice', () => {
+    const income = fromForm(toForm({ kind: 'gelir', day: '2026-12-10', platform: 'Trendyol', gross: 245000, tips: null, packages: null, minutes: null }, data, 5))!;
+    const fuel = fromForm(toForm({ kind: 'masraf', day: '2026-12-09', type: 'yakit', amount: 39997, liters: null }, data, null))!;
+    const other = fromForm(toForm({ kind: 'masraf', day: '2026-12-09', type: 'yakit', amount: 50000, liters: null }, data, null))!;
+    expect(isDuplicate(income, data)).toBe(true);
+    expect(isDuplicate(fuel, data)).toBe(true);
+    expect(isDuplicate(other, data)).toBe(false);
+  });
+});

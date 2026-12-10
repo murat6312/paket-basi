@@ -1,4 +1,4 @@
-import { daysInMonth, inRange, monthsIn, type Range, weekdayIndex } from '@/lib/dates';
+import { type Day, daysInMonth, inRange, monthsIn, type Range, today, weekdayIndex } from '@/lib/dates';
 
 import type { Expense, ExpenseType, RecurringExpense, WorkEntry } from './types';
 
@@ -26,14 +26,17 @@ function recurringActive(r: RecurringExpense, monthKey: string): boolean {
 }
 
 /**
- * A month's fixed costs are spread over the days worked that month, so a week carries its fair share.
- * In a month with no work yet, they are spread over calendar days instead.
+ * A finished month's fixed costs are spread over the days worked that month, so a week carries its fair share.
+ * The current month (and a month with no work) is spread over calendar days: otherwise the first day worked
+ * in a month would carry the whole month's costs.
  */
 export function fixedCostShare(
   recurring: RecurringExpense[],
   allWorkDays: Set<string>,
   range: Range,
+  asOf: Day = today(),
 ): { total: number; byType: Partial<Record<ExpenseType, number>> } {
+  const currentMonth = asOf.slice(0, 7);
   let total = 0;
   const byType: Partial<Record<ExpenseType, number>> = {};
   for (const monthKey of monthsIn(range)) {
@@ -41,7 +44,7 @@ export function fixedCostShare(
     if (active.length === 0) continue;
     const workedInMonth = [...allWorkDays].filter((d) => d.startsWith(monthKey));
     let share: number;
-    if (workedInMonth.length > 0) {
+    if (workedInMonth.length > 0 && monthKey < currentMonth) {
       share = workedInMonth.filter((d) => inRange(d, range)).length / workedInMonth.length;
     } else {
       const n = daysInMonth(monthKey);
@@ -65,6 +68,7 @@ export function summarize(
   entries: WorkEntry[],
   expenses: Expense[],
   recurring: RecurringExpense[],
+  asOf: Day = today(),
 ): Summary {
   const inside = entries.filter((e) => inRange(e.day, range));
   const gross = inside.reduce((s, e) => s + e.gross, 0);
@@ -80,7 +84,7 @@ export function summarize(
     variableCosts += x.amount;
     costsByType[x.type] = (costsByType[x.type] ?? 0) + x.amount;
   }
-  const fixed = fixedCostShare(recurring, new Set(entries.map((e) => e.day)), range);
+  const fixed = fixedCostShare(recurring, new Set(entries.map((e) => e.day)), range, asOf);
   for (const [type, amount] of Object.entries(fixed.byType) as [ExpenseType, number][]) {
     costsByType[type] = (costsByType[type] ?? 0) + amount;
   }
