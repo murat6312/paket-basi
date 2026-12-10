@@ -1,0 +1,151 @@
+import { amountsIn, dayFromPhoto, fold, type OcrResult, parseScan } from './parse';
+
+/** Synthetic OCR output: one array per visual row; items are spaced left to right. */
+function ocr(rows: string[][]): OcrResult {
+  const lines = rows.flatMap((items, r) =>
+    items.map((text, i) => ({ text, x: 20 + i * 400, y: 40 + r * 60, w: 300, h: 32 })),
+  );
+  return { width: 1080, height: 2400, lines };
+}
+
+const TODAY = '2026-12-10';
+
+describe('amountsIn', () => {
+  it.each([
+    ['TOPLAM *1.234,56', [123456]],
+    ['Kazanç ₺2.450,00', [245000]],
+    ['Bahşiş 85,50 TL', [8550]],
+    ['1.250 TL', [125000]],
+    ['₺300', [30000]],
+    ['Tarih 10.12.2026 14:22', []],
+    ['42 sipariş', []],
+    ['1 234,50', [123450]],
+  ])('%s', (text, expected) => {
+    expect(amountsIn(text)).toEqual(expected);
+  });
+});
+
+describe('fold', () => {
+  it('folds Turkish letters and case', () => {
+    expect(fold('KAZANÇ Bahşiş İŞLEM TOPLAMI')).toBe('kazanc bahsis islem toplami');
+  });
+});
+
+describe('earnings screenshots', () => {
+  it('reads a daily summary with label and value on the same row', () => {
+    const d = parseScan(
+      ocr([
+        ['Trendyol Go'],
+        ['Günlük Kazanç Özeti'],
+        ['10 Aralık 2026'],
+        ['Teslimat ücreti', '₺2.100,00'],
+        ['Bonus', '₺350,00'],
+        ['Bahşiş', '₺120,00'],
+        ['Toplam Kazanç', '₺2.570,00'],
+        ['Tamamlanan sipariş', '38'],
+        ['Çalışma süresi', '9 sa 15 dk'],
+      ]),
+      TODAY,
+    );
+    expect(d).toEqual({
+      kind: 'gelir',
+      day: '2026-12-10',
+      platform: 'Trendyol Go',
+      gross: 245000, // total minus the tip, because the parts add up to the total
+      tips: 12000,
+      packages: 38,
+      minutes: 555,
+    });
+  });
+
+  it('reads values printed under their labels and OCR without Turkish letters', () => {
+    const d = parseScan(
+      ocr([['YEMEKSEPETI KURYE'], ['Kazanc'], ['1.840,75 TL'], ['Bahsis'], ['60,00 TL'], ['Siparis sayisi: 27'], ['Cevrimici 7:30']]),
+      TODAY,
+    );
+    expect(d).toMatchObject({ kind: 'gelir', platform: 'Yemeksepeti', gross: 184075, tips: 6000, packages: 27, minutes: 450 });
+  });
+
+  it('keeps the total when the tip is not part of it', () => {
+    const d = parseScan(ocr([['Getir'], ['Toplam kazanç', '1.500,00 ₺'], ['Bahşiş', '50,00 ₺']]), TODAY);
+    expect(d).toMatchObject({ kind: 'gelir', platform: 'Getir', gross: 150000, tips: 5000 });
+  });
+
+  it('falls back to the photo day and leaves unknown fields empty', () => {
+    const d = parseScan(ocr([['Hakediş', '₺980,00'], ['Paket', '12']]), '2026-12-08');
+    expect(d).toEqual({ kind: 'gelir', day: '2026-12-08', platform: null, gross: 98000, tips: null, packages: 12, minutes: null });
+  });
+
+  it('reads decimal hours', () => {
+    const d = parseScan(ocr([['Kazanç', '₺1.000'], ['Aktif süre', '8,5 saat']]), TODAY);
+    expect(d).toMatchObject({ minutes: 510 });
+  });
+});
+
+describe('receipts', () => {
+  it('reads a fuel receipt: total, liters, date and type', () => {
+    const d = parseScan(
+      ocr([
+        ['OPET'],
+        ['ABC PETROL LTD. STI.'],
+        ['VERGI DAIRESI: KADIKOY VKN 1234567890'],
+        ['TARIH: 09.12.2026', 'SAAT: 18:42'],
+        ['FIS NO: 0042'],
+        ['KURSUNSUZ BENZIN 95'],
+        ['7,812 LT X 51,20'],
+        ['TOPKDV', '*66,66'],
+        ['TOPLAM', '*399,97'],
+        ['KREDI KARTI', '*399,97'],
+      ]),
+      TODAY,
+    );
+    expect(d).toEqual({ kind: 'masraf', day: '2026-12-09', type: 'yakit', amount: 39997, liters: 7.812 });
+  });
+
+  it('reads a service receipt as maintenance', () => {
+    const d = parseScan(
+      ocr([['MOTO SERVIS'], ['Tarih 05/12/2026'], ['ZINCIR DISLI SETI', '1.200,00'], ['ISCILIK', '300,00'], ['KDV', '250,00'], ['TOPLAM', '1.500,00']]),
+      TODAY,
+    );
+    expect(d).toMatchObject({ kind: 'masraf', type: 'bakim', amount: 150000, day: '2026-12-05', liters: null });
+  });
+
+  it('takes the amount under a TOPLAM label', () => {
+    const d = parseScan(ocr([['SHELL'], ['FIS NO 12'], ['TOPLAM'], ['*250,00']]), TODAY);
+    expect(d).toMatchObject({ kind: 'masraf', type: 'yakit', amount: 25000 });
+  });
+
+  it('marks an unclear photo as unknown but keeps the largest amount', () => {
+    const d = parseScan(ocr([['Bir şey'], ['45,00'], ['120,00']]), TODAY);
+    expect(d).toEqual({ kind: 'bilinmiyor', day: TODAY, amount: 12000 });
+  });
+});
+
+describe('row grouping', () => {
+  it('joins a label and a value that are slightly offset vertically', () => {
+    const d = parseScan(
+      {
+        width: 1080,
+        height: 2400,
+        lines: [
+          { text: 'Getir', x: 20, y: 40, w: 200, h: 40 },
+          { text: 'Toplam kazanç', x: 20, y: 200, w: 300, h: 40 },
+          { text: '₺1.234,00', x: 700, y: 208, w: 250, h: 44 },
+          { text: 'Bahşiş', x: 20, y: 300, w: 300, h: 40 },
+          { text: '₺10,00', x: 700, y: 296, w: 250, h: 40 },
+        ],
+      },
+      TODAY,
+    );
+    expect(d).toMatchObject({ gross: 123400, tips: 1000 });
+  });
+});
+
+describe('dayFromPhoto', () => {
+  it('reads screenshot names and EXIF dates', () => {
+    expect(dayFromPhoto('Screenshot_20261210-153012.png', null)).toBe('2026-12-10');
+    expect(dayFromPhoto('Screenshot_2026-12-09-18-01-00.png', null)).toBe('2026-12-09');
+    expect(dayFromPhoto('IMG.jpg', '2026:12:08 09:00:00')).toBe('2026-12-08');
+    expect(dayFromPhoto('photo.jpg', null)).toBeNull();
+  });
+});

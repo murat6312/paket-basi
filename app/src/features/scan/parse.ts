@@ -1,0 +1,242 @@
+// Turns text read from a photo (an earnings screenshot or a receipt) into a draft entry.
+// Pure functions: the OCR itself lives in modules/text-reader.
+
+import { type Day, parseTurkishDate, toDay } from '@/lib/dates';
+import { parseKurus } from '@/lib/money';
+
+import type { ExpenseType } from '../ledger/types';
+
+export type OcrLine = { text: string; x: number; y: number; w: number; h: number };
+export type OcrResult = { width: number; height: number; lines: OcrLine[] };
+
+export type IncomeDraft = {
+  kind: 'gelir';
+  day: Day;
+  platform: string | null;
+  gross: number | null;
+  tips: number | null;
+  packages: number | null;
+  minutes: number | null;
+};
+export type ExpenseDraft = {
+  kind: 'masraf';
+  day: Day;
+  type: ExpenseType;
+  amount: number | null;
+  liters: number | null;
+};
+export type UnknownDraft = { kind: 'bilinmiyor'; day: Day; amount: number | null };
+export type Draft = IncomeDraft | ExpenseDraft | UnknownDraft;
+
+/** Lowercase, Turkish letters folded to ASCII, so OCR that drops a cedilla still matches. */
+export function fold(s: string): string {
+  return s
+    .replace(/İ/g, 'i')
+    .replace(/I/g, 'ı')
+    .toLowerCase()
+    .replace(/[ıİ]/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/\s+/g, ' ');
+}
+
+type Row = { text: string; folded: string };
+
+/** Groups OCR lines that sit on the same visual row (label left, value right) and orders them top to bottom. */
+export function toRows(ocr: OcrResult): Row[] {
+  const lines = [...ocr.lines].filter((l) => l.text.trim()).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2));
+  const rows: { cy: number; h: number; items: OcrLine[] }[] = [];
+  for (const l of lines) {
+    const cy = l.y + l.h / 2;
+    const row = rows.find((r) => Math.abs(r.cy - cy) < Math.min(r.h, l.h) * 0.5);
+    if (row) row.items.push(l);
+    else rows.push({ cy, h: l.h, items: [l] });
+  }
+  return rows.map((r) => {
+    const text = r.items
+      .sort((a, b) => a.x - b.x)
+      .map((i) => i.text.trim())
+      .join(' ');
+    return { text, folded: fold(text) };
+  });
+}
+
+const DATE_OR_TIME = /\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\b\d{1,2}:\d{2}(:\d{2})?\b/g;
+// "1.234,56", "234,5", "₺1.234", "1.234 TL", "*1.234,56"
+const MONEY =
+  /(?:₺\s*|\*\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+,\d{1,2})(?:\s*(?:TL|₺))?|₺\s*(\d+)|(\d+)\s*(?:TL|₺)/g;
+
+/** Money amounts in a line, in kuruş, left to right. Dates and clock times are skipped. */
+export function amountsIn(text: string): number[] {
+  const clean = text.replace(DATE_OR_TIME, ' ').replace(/(\d)\s+(\d{3}[,.])/g, '$1.$2');
+  const out: number[] = [];
+  for (const m of clean.matchAll(MONEY)) {
+    const raw = m[1] ?? m[2] ?? m[3];
+    const v = parseKurus(raw);
+    if (v != null && v > 0) out.push(v);
+  }
+  return out;
+}
+
+/** Value for a label: last amount on the label's row, else the first amount on the next row. */
+function amountFor(rows: Row[], match: (r: Row) => boolean): number | null {
+  for (let i = 0; i < rows.length; i++) {
+    if (!match(rows[i])) continue;
+    const here = amountsIn(rows[i].text);
+    if (here.length) return here[here.length - 1];
+    const next = rows[i + 1] ? amountsIn(rows[i + 1].text) : [];
+    if (next.length) return next[0];
+  }
+  return null;
+}
+
+const has = (r: Row, ...words: string[]) => words.some((w) => r.folded.includes(w));
+
+const RECEIPT_WORDS = ['kdv', 'fis no', 'z no', 'eku', 'vkn', 'vergi dairesi', 'topkdv', 'nakit', 'kredi karti', 'mersis'];
+const EARNING_WORDS = ['kazanc', 'hakedis', 'bahsis', 'siparis', 'teslimat', 'paket', 'vardiya', 'bonus', 'prim', 'kurye'];
+
+const PLATFORMS: [string, string][] = [
+  ['trendyol', 'Trendyol Go'],
+  ['yemeksepeti', 'Yemeksepeti'],
+  ['getir', 'Getir'],
+  ['migros', 'Migros Hemen'],
+  ['hepsijet', 'HepsiJet'],
+  ['uber', 'Uber'],
+];
+
+const EXPENSE_KEYWORDS: [ExpenseType, string[]][] = [
+  ['yakit', ['benzin', 'kursunsuz', 'motorin', 'akaryakit', 'lpg', 'opet', 'shell', 'petrol ofisi', 'aytemiz', 'lukoil', 'yakit', 'total oil', ' bp ']],
+  ['lastik', ['lastik']],
+  ['bakim', ['bakim', 'servis', 'yag degisim', 'motor yagi', 'zincir', 'balata', 'fren', 'aku', 'tamir', 'yedek parca']],
+  ['sigorta', ['sigorta', 'police']],
+  ['ceza', ['ceza', 'idari para']],
+  ['telefon', ['turkcell', 'vodafone', 'turk telekom', 'hat faturasi']],
+  ['muhasebeci', ['muhasebe', 'mali musavir', 'musavirlik']],
+  ['oda', ['esnaf odasi', 'sanatkarlar odasi', 'aidat']],
+  ['yemek', ['restoran', 'lokanta', 'kafe', 'cafe', 'doner', 'burger', 'pide', 'kebap', 'yemek']],
+];
+
+const MONTHS = ['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik'];
+
+/** "10.12.2026", or "10 Aralık 2026" / "10 Aralık" (year from the fallback). */
+export function findDay(rows: Row[], fallback: Day): Day | null {
+  for (const r of rows) {
+    const d = parseTurkishDate(r.text);
+    if (d) return d;
+  }
+  const monthAlt = MONTHS.join('|');
+  const re = new RegExp(`\\b(\\d{1,2})\\s+(${monthAlt})[a-z]*(?:\\s+(\\d{4}))?`);
+  for (const r of rows) {
+    const m = re.exec(r.folded);
+    if (!m) continue;
+    const year = m[3] ? Number(m[3]) : Number(fallback.slice(0, 4));
+    const date = new Date(year, MONTHS.indexOf(m[2]), Number(m[1]));
+    if (date.getDate() === Number(m[1])) return toDay(date);
+  }
+  return null;
+}
+
+function findLiters(rows: Row[]): number | null {
+  for (const r of rows) {
+    const m = /(\d{1,3}[,.]\d{1,3})\s*(?:lt|ltr|litre|l)\b/.exec(r.folded) ?? /(?:lt|litre|miktar)\s*:?\s*(\d{1,3}[,.]\d{1,3})/.exec(r.folded);
+    if (m) {
+      const v = Number(m[1].replace(',', '.'));
+      if (v > 0 && v < 200) return v;
+    }
+  }
+  return null;
+}
+
+function findMinutes(rows: Row[]): number | null {
+  const labelled = (r: Row) => has(r, 'calisma', 'cevrimici', 'online', 'aktif', 'sure', 'vardiya', 'mesai');
+  for (const r of rows) {
+    const t = r.folded;
+    let m = /(\d{1,2})\s*(?:sa|saat|s)\.?\s*(\d{1,2})\s*(?:dk|dakika|d)\b/.exec(t);
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    if (!labelled(r)) continue;
+    m = /\b(\d{1,2})[:.](\d{2})\b/.exec(t);
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    m = /(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:saat|sa)\b/.exec(t);
+    if (m) return Math.round(Number(m[1].replace(',', '.')) * 60);
+    m = /(\d{1,3})\s*(?:dk|dakika)\b/.exec(t);
+    if (m) return Number(m[1]);
+  }
+  return null;
+}
+
+function findPackages(rows: Row[]): number | null {
+  for (const r of rows) {
+    if (!has(r, 'siparis', 'teslimat', 'paket', 'gorev')) continue;
+    if (has(r, 'ucret', 'kazanc', 'tutar') && amountsIn(r.text).length) continue;
+    const withoutMoney = r.text.replace(MONEY, ' ').replace(DATE_OR_TIME, ' ');
+    const m = /\b(\d{1,3})\b/.exec(withoutMoney);
+    if (m && Number(m[1]) > 0) return Number(m[1]);
+  }
+  return null;
+}
+
+function parseIncome(rows: Row[], day: Day): IncomeDraft {
+  const all = rows.map((r) => r.folded).join(' ');
+  const platform = PLATFORMS.find(([k]) => all.includes(k))?.[1] ?? null;
+  const tips = amountFor(rows, (r) => has(r, 'bahsis', 'tip'));
+  const notTip = (r: Row) => !has(r, 'bahsis');
+  let gross: number | null = null;
+  let fromTotal = false;
+  for (const label of ['toplam kazanc', 'toplam hakedis', 'net kazanc', 'kazanc', 'hakedis', 'toplam tutar', 'toplam']) {
+    gross = amountFor(rows, (r) => notTip(r) && r.folded.includes(label));
+    if (gross != null) {
+      fromTotal = label.startsWith('toplam');
+      break;
+    }
+  }
+  // A platform total usually includes the tip; when the listed parts add up to it, keep the tip apart.
+  if (gross != null && fromTotal && tips) {
+    const parts = rows.filter((r) => !r.folded.includes('toplam')).flatMap((r) => amountsIn(r.text));
+    const sum = parts.reduce((s, v) => s + v, 0);
+    if (Math.abs(sum - gross) <= 100) gross -= tips;
+  }
+  return { kind: 'gelir', day, platform, gross, tips, packages: findPackages(rows), minutes: findMinutes(rows) };
+}
+
+function parseExpense(rows: Row[], day: Day): ExpenseDraft {
+  const all = ` ${rows.map((r) => r.folded).join(' ')} `;
+  const type = EXPENSE_KEYWORDS.find(([, words]) => words.some((w) => all.includes(w)))?.[0] ?? 'diger';
+  let amount = null as number | null;
+  for (const r of rows) {
+    if (!r.folded.includes('top') || has(r, 'kdv', 'ara top')) continue;
+    const v = amountsIn(r.text).at(-1);
+    if (v != null && (amount == null || v > amount)) amount = v;
+  }
+  if (amount == null) {
+    const totalRow = rows.findIndex((r) => /\btop(lam)?\b/.test(r.folded) && !has(r, 'kdv'));
+    amount = totalRow >= 0 ? (amountsIn(rows[totalRow + 1]?.text ?? '')[0] ?? null) : null;
+  }
+  if (amount == null) amount = Math.max(0, ...rows.flatMap((r) => amountsIn(r.text))) || null;
+  return { kind: 'masraf', day, type, amount, liters: type === 'yakit' ? findLiters(rows) : null };
+}
+
+/** `fallbackDay`: the photo's own date (screenshot file name or EXIF), else today. */
+export function parseScan(ocr: OcrResult, fallbackDay: Day): Draft {
+  const rows = toRows(ocr);
+  const day = findDay(rows, fallbackDay) ?? fallbackDay;
+  const count = (words: string[]) => rows.filter((r) => words.some((w) => r.folded.includes(w))).length;
+  const receipt = count(RECEIPT_WORDS);
+  const earning = count(EARNING_WORDS) + (PLATFORMS.some(([k]) => rows.some((r) => r.folded.includes(k))) ? 1 : 0);
+  if (earning > receipt) return parseIncome(rows, day);
+  if (receipt > 0) return parseExpense(rows, day);
+  // No clear signal: a fuel-station word still makes it an expense.
+  const expense = parseExpense(rows, day);
+  if (expense.type !== 'diger') return expense;
+  return { kind: 'bilinmiyor', day, amount: expense.amount };
+}
+
+/** Day from an Android screenshot name like "Screenshot_20261210-153012.png" or EXIF "2026:12:10 15:30:12". */
+export function dayFromPhoto(fileName: string | null | undefined, exifDate: string | null | undefined): Day | null {
+  const m = /(20\d{2})[-_:]?(\d{2})[-_:]?(\d{2})/.exec(exifDate ?? '') ?? /(20\d{2})[-_]?(\d{2})[-_]?(\d{2})/.exec(fileName ?? '');
+  if (!m) return null;
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return date.getMonth() === Number(m[2]) - 1 ? toDay(date) : null;
+}
