@@ -20,6 +20,8 @@ export type DraftForm = {
   liters: string;
   /** A bank payout: saved with PAYOUT_NOTE so it can be told apart from daily entries. */
   payout: boolean;
+  /** Nothing courier-related was recognised: the courier fills it in or skips it; "save all" leaves it. */
+  unsure: boolean;
 };
 
 export const PAYOUT_NOTE = 'Banka ödemesi';
@@ -44,6 +46,7 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
     amount: '',
     liters: '',
     payout: false,
+    unsure: false,
   };
   if (d.kind === 'gelir') {
     return {
@@ -66,7 +69,7 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
     };
   }
   // Unknown: offer the amount as an expense of type "other"; the courier can flip it to income.
-  return { ...empty, kind: 'masraf', type: 'diger', amount: kurusToInput(d.amount) };
+  return { ...empty, kind: 'masraf', type: 'diger', amount: kurusToInput(d.amount), unsure: true };
 }
 
 export type Saveable = { kind: 'gelir'; entry: NewWorkEntry } | { kind: 'masraf'; expense: NewExpense };

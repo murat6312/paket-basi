@@ -100,8 +100,12 @@ function amountFor(rows: Row[], match: (r: Row) => boolean): number | null {
 
 const has = (r: Row, ...words: string[]) => words.some((w) => r.folded.includes(w));
 
-export const RECEIPT_WORDS = ['kdv', 'fis no', 'z no', 'eku', 'vkn', 'vergi dairesi', 'topkdv', 'nakit', 'kredi karti', 'mersis'];
-const EARNING_WORDS = ['kazanc', 'hakedis', 'bahsis', 'siparis', 'teslimat', 'paket', 'vardiya', 'bonus', 'prim', 'kurye'];
+// Words that only a printed receipt carries. "KDV" alone also appears in ads, so it needs a TOPLAM row too.
+const RECEIPT_WORDS = ['topkdv', 'fis no', 'z no', 'eku', 'vkn', 'vergi dairesi', 'mersis'];
+// Words of a courier earnings screen. Weaker words ("paket", "bonus") also appear in bank and wallet apps.
+const EARNING_WORDS = ['kazanc', 'hakedis', 'bahsis', 'siparis', 'teslimat'];
+// Banking and investing screens (checked on 133 real bank-app store screenshots): never courier income.
+const NOT_COURIER_WORDS = ['cashback', 'nakit iade', 'faiz', 'getiri', 'yatirim', 'portfoy', 'kredi', 'limit', 'ekstre', 'borc', 'hisse', 'doviz', 'altin', 'fatura'];
 
 export const PLATFORMS: [string, string][] = [
   ['trendyol', 'Trendyol Go'],
@@ -118,6 +122,11 @@ export const PLATFORMS: [string, string][] = [
   ['scotty', 'Scotty'],
   ['paket taxi', 'Paket Taxi'],
 ];
+
+/** Platform named in folded text, matched at a word start; "getiri" (investment return) is not Getir. */
+export function findPlatform(folded: string): string | null {
+  return PLATFORMS.find(([k]) => new RegExp(`(^|[^a-z])${k}`).test(folded.replace(/getiri/g, '')))?.[1] ?? null;
+}
 
 export const EXPENSE_KEYWORDS: [ExpenseType, string[]][] = [
   ['yakit', ['benzin', 'kursunsuz', 'motorin', 'akaryakit', 'lpg', 'opet', 'shell', 'petrol ofisi', 'aytemiz', 'lukoil', 'yakit', 'total oil', ' bp ']],
@@ -193,7 +202,7 @@ function findPackages(rows: Row[]): number | null {
 
 function parseIncome(rows: Row[], day: Day): IncomeDraft {
   const all = rows.map((r) => r.folded).join(' ');
-  const platform = PLATFORMS.find(([k]) => all.includes(k))?.[1] ?? null;
+  const platform = findPlatform(all);
   const tips = amountFor(rows, (r) => has(r, 'bahsis', 'tip'));
   const notTip = (r: Row) => !has(r, 'bahsis');
   let gross: number | null = null;
@@ -235,15 +244,13 @@ function parseExpense(rows: Row[], day: Day): ExpenseDraft {
 export function parseScan(ocr: OcrResult, fallbackDay: Day): Draft {
   const rows = toRows(ocr);
   const day = findDay(rows, fallbackDay) ?? fallbackDay;
-  const count = (words: string[]) => rows.filter((r) => words.some((w) => r.folded.includes(w))).length;
-  const receipt = count(RECEIPT_WORDS);
-  const earning = count(EARNING_WORDS) + (PLATFORMS.some(([k]) => rows.some((r) => r.folded.includes(k))) ? 1 : 0);
-  if (earning > receipt) return parseIncome(rows, day);
-  if (receipt > 0) return parseExpense(rows, day);
-  // No clear signal: a fuel-station word still makes it an expense.
-  const expense = parseExpense(rows, day);
-  if (expense.type !== 'diger') return expense;
-  return { kind: 'bilinmiyor', day, amount: expense.amount };
+  const any = (words: string[]) => rows.some((r) => words.some((w) => r.folded.includes(w)));
+  const receipt = any(RECEIPT_WORDS) || (any(['kdv']) && any(['toplam']));
+  const platformNamed = rows.some((r) => findPlatform(r.folded) != null);
+  if (!receipt && (platformNamed || (any(EARNING_WORDS) && !any(NOT_COURIER_WORDS)))) return parseIncome(rows, day);
+  if (receipt) return parseExpense(rows, day);
+  // Anything else (a bank dashboard, a wrong photo) gets no guessed amount: a wrong number would be saved silently.
+  return { kind: 'bilinmiyor', day, amount: null };
 }
 
 /** Day from an Android screenshot name like "Screenshot_20261210-153012.png" or EXIF "2026:12:10 15:30:12". */

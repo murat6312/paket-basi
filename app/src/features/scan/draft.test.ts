@@ -53,7 +53,7 @@ describe('draft form round trip', () => {
 
   it('offers an unknown photo as an "other" expense that can be flipped to income', () => {
     const form = toForm({ kind: 'bilinmiyor', day: '2026-12-09', amount: 12000 }, data, 1);
-    expect(form).toMatchObject({ kind: 'masraf', type: 'diger', amount: '120' });
+    expect(form).toMatchObject({ kind: 'masraf', type: 'diger', amount: '120', unsure: true });
     const flipped = fromForm({ ...form, kind: 'gelir', gross: form.amount });
     expect(flipped).toMatchObject({ kind: 'gelir', entry: { gross: 12000, platformId: 1 } });
   });

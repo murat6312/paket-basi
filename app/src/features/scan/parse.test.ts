@@ -120,9 +120,22 @@ describe('receipts', () => {
     expect(d).toMatchObject({ kind: 'masraf', type: 'yakit', amount: 25000 });
   });
 
-  it('marks an unclear photo as unknown but keeps the largest amount', () => {
+  it('marks an unclear photo as unknown without guessing an amount', () => {
     const d = parseScan(ocr([['Bir şey'], ['45,00'], ['120,00']]), TODAY);
-    expect(d).toEqual({ kind: 'bilinmiyor', day: TODAY, amount: 12000 });
+    expect(d).toEqual({ kind: 'bilinmiyor', day: TODAY, amount: null });
+  });
+});
+
+// Shapes seen on real bank and wallet store screenshots (2026-12-11), which once became bogus cards.
+describe('unrelated bank screens', () => {
+  it.each([
+    ['a bill-payment menu ("GSM TL/Paket")', [['Faturalarını Kolayca'], ['GSM TL/Paket', 'Öde'], ['Ödemeler'], ['Toplam', '2.781,00']]],
+    ['a cashback screen ("toplam kazancın")', [['Papara Card'], ['Cashback'], ['Bu ay kazandığın', '₺50,00'], ['Bugüne dek toplam kazancın:', '₺3.450,00'], ['Yeme & içme', '%5']]],
+    ['an insurance reminder', [['Araç Giderlerim'], ['Zorunlu trafik sigortası bitiş tarihin yaklaşıyor.'], ['Tutar', '10.000,00 TL']]],
+    ['a loan offer mentioning insurance', [['Kredi tutarı'], ['Kredinizi hayat sigortalı olarak kullanırsanız'], ['Aylık taksit', '4,19']]],
+    ['a portfolio', [['Portföyüm'], ['134.030,69 TL'], ['Yatırım Fonları', '109.937,86 TL']]],
+  ])('%s gives no amount', (_, rows) => {
+    expect(parseScan(ocr(rows), TODAY)).toEqual({ kind: 'bilinmiyor', day: TODAY, amount: null });
   });
 });
 

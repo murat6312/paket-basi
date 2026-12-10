@@ -5,7 +5,7 @@ import { addDays, type Day, parseTurkishDate, toDay } from '@/lib/dates';
 import { parseKurus } from '@/lib/money';
 
 import type { ExpenseType } from '../ledger/types';
-import { type Draft, type ExpenseDraft, EXPENSE_KEYWORDS, fold, type IncomeDraft, type OcrResult, parseScan, PLATFORMS, type Row, toRows } from './parse';
+import { type Draft, type ExpenseDraft, EXPENSE_KEYWORDS, findPlatform, fold, type IncomeDraft, type OcrResult, parseScan, type Row, toRows } from './parse';
 
 export type ScanResult = {
   kind: 'ekstre' | 'tek';
@@ -23,8 +23,9 @@ const FIXED_TYPES: ExpenseType[] = ['bagkur', 'muhasebeci', 'oda'];
 const SHORT_MONTHS = ['oca', 'sub', 'mar', 'nis', 'may', 'haz', 'tem', 'agu', 'eyl', 'eki', 'kas', 'ara'];
 const DATE_RE = /\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/g;
 const TIME_RE = /\b\d{1,2}:\d{2}(:\d{2})?\b/g;
-const HAS_TIME = /\b\d{1,2}:\d{2}\b/;
-const AMOUNT_RE = /([+\-−–])?\s*₺?\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+,\d{1,2})\s*(?:TL|₺)?/g;
+// OCR often reads the ₺ sign as a letter ("-E1.394,00", "B9.394,00").
+const AMOUNT_RE = /([+\-−–])?\s*[₺EBtŁP]?\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+,\d{1,2})\s*(?:TL|₺)?/g;
+const DAY_NAME_RE = new RegExp(`\\b\\d{1,2}\\s+(${SHORT_MONTHS.join('|')})[a-z]*\\.?(\\s+\\d{4})?`);
 
 /** "10.12.2026", "10 Aralık 2026", "10 Ara", "Bugün", "Dün". */
 function rowDay(r: Row, fallback: Day): Day | null {
@@ -41,6 +42,15 @@ function rowDay(r: Row, fallback: Day): Day | null {
   if (/^\s*bugun\b/.test(r.folded)) return fallback;
   if (/^\s*dun\b/.test(r.folded)) return addDays(fallback, -1);
   return null;
+}
+
+/**
+ * A day heading holds only the day ("9 Aralık 2026", "Dün"). A line with more on it ("08.12.2026 10:15",
+ * "21 Mart -13:2^" where OCR broke the time) is the date of the transaction above it.
+ */
+function isSubLine(r: Row): boolean {
+  const rest = r.folded.replace(DATE_RE, ' ').replace(DAY_NAME_RE, ' ').replace(/^\s*(bugun|dun)\b/, ' ');
+  return /[a-z0-9]/.test(rest);
 }
 
 /** The transaction amount on a row: the signed one, else the first; a lone balance is not a transaction. */
@@ -73,7 +83,7 @@ export function mergeAmountRows(rows: Row[], fallback: Day): Row[] {
       .map((o, j) => ({ o, j }))
       .filter(({ o, j }) => j !== i && !used.has(j) && !AMOUNT_ONLY.test(o.text.trim()) && o.bottom >= r.top - pad && o.top <= r.bottom + pad)
       // A day heading is not part of a transaction.
-      .filter(({ o }) => !(rowDay(o, fallback) && !HAS_TIME.test(o.text) && o.text.trim().length <= 20));
+      .filter(({ o }) => !(rowDay(o, fallback) && !isSubLine(o)));
     if (parts.length === 0) return;
     for (const { j } of parts) used.add(j);
     used.add(i);
@@ -103,7 +113,7 @@ export function parseStatement(rows: Row[], fallbackDay: Day): { drafts: Draft[]
     if (!money) {
       // A date with a clock time under a transaction belongs to it ("08.12.2026 10:15");
       // a plain day ("9 Aralık 2026", "Dün") heads the rows that follow.
-      if (day && last && !last.dated && HAS_TIME.test(r.text)) {
+      if (day && last && !last.dated && isSubLine(r)) {
         if (last.draft) last.draft.day = day;
         last.dated = true;
       } else if (day) {
@@ -112,7 +122,7 @@ export function parseStatement(rows: Row[], fallbackDay: Day): { drafts: Draft[]
       continue;
     }
     const txDay = day ?? current;
-    const platform = PLATFORMS.find(([k]) => r.folded.includes(k))?.[1] ?? null;
+    const platform = findPlatform(r.folded);
     const expenseType = EXPENSE_KEYWORDS.find(([, words]) => words.some((w) => ` ${r.folded} `.includes(w)))?.[0] ?? null;
     const incoming = money.sign === 1 || (money.sign === 0 && has(r, INCOMING_WORDS));
     const outgoing = money.sign === -1 || (money.sign === 0 && has(r, OUTGOING_WORDS));

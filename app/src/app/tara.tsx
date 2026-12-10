@@ -114,7 +114,7 @@ export default function ScanScreen() {
   const reading = items.some((i) => i.status === 'okunuyor');
 
   const saveAll = async () => {
-    const toSave = ready.filter((i) => !i.duplicate && !i.overlap);
+    const toSave = ready.filter((i) => !i.duplicate && !i.overlap && !i.form?.unsure);
     let missing = 0;
     for (const i of toSave) if (!(await saveOne(i))) missing++;
     await refresh();
@@ -169,6 +169,11 @@ export default function ScanScreen() {
           {item.status === 'hazir' && item.form ? (
             <>
               {item.note ? <Label>{item.note}</Label> : null}
+              {item.form.unsure ? (
+                <Text style={{ color: c.bad }}>
+                  Bu görüntüde kazanç ya da masraf bulamadım. Yanlış görüntüyse Atla; değilse tutarı kendin yaz. “Hepsini kaydet” bunu atlar.
+                </Text>
+              ) : null}
               {item.form.payout ? <Label>Banka ödemesi: genelde bir haftalık hakediştir. Nakit sipariş topladıysan platformun düştüğü tutar burada görünmez.</Label> : null}
               {item.duplicate ? (
                 <Text style={{ color: c.bad }}>Bu kayıt zaten eklenmiş görünüyor; “Hepsini kaydet” bunu atlar.</Text>
@@ -225,7 +230,7 @@ export default function ScanScreen() {
       ))}
 
       {ready.length > 0 ? (
-        <Button testID="hepsini-kaydet" title={`Hepsini kaydet (${ready.filter((i) => !i.duplicate && !i.overlap).length})`} onPress={saveAll} disabled={reading} />
+        <Button testID="hepsini-kaydet" title={`Hepsini kaydet (${ready.filter((i) => !i.duplicate && !i.overlap && !i.form?.unsure).length})`} onPress={saveAll} disabled={reading} />
       ) : null}
       {items.length > 0 && ready.length === 0 && !reading ? <Button title="Bitti" onPress={() => router.back()} /> : null}
       <Label>Okunan rakamları kaydetmeden önce kontrol et. Yanlış okunan alana dokunup düzeltebilirsin.</Label>
