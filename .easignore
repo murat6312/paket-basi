@@ -11,3 +11,4 @@ app/modules/*/android/build/
 app/modules/*/android/.gradle/
 app/test-fixtures/
 app/node_modules/
+app/test-fixtures/real/

@@ -1,5 +1,5 @@
 import type { LedgerData } from '../ledger/db';
-import { fromForm, isDuplicate, matchPlatform, toForm } from './draft';
+import { fromForm, isDuplicate, matchPlatform, overlapsPayout, toForm } from './draft';
 
 const data: LedgerData = {
   platforms: [
@@ -61,6 +61,34 @@ describe('draft form round trip', () => {
   it('refuses to save without an amount', () => {
     const form = toForm({ kind: 'bilinmiyor', day: '2026-12-09', amount: null }, data, 1);
     expect(fromForm(form)).toBeNull();
+  });
+});
+
+describe('overlapsPayout', () => {
+  const payout = (day: string) =>
+    fromForm(toForm({ kind: 'gelir', day, platform: 'Trendyol Go', gross: 1245000, tips: null, packages: null, minutes: null, payout: true }, data, 5))!;
+
+  it('saves a bank payout with its note', () => {
+    expect(payout('2026-12-12')).toMatchObject({ kind: 'gelir', entry: { note: 'Banka ödemesi' } });
+  });
+
+  it('warns when a payout follows daily entries of the same platform', () => {
+    // data has a daily Trendyol Go entry on 10 Dec.
+    expect(overlapsPayout(payout('2026-12-12'), data)).toBe(true);
+    expect(overlapsPayout(payout('2026-12-25'), data)).toBe(false);
+  });
+
+  it('warns when a daily entry falls in the week a payout already covers', () => {
+    const withPayout: LedgerData = { ...data, entries: [{ ...data.entries[0], day: '2026-12-15', note: 'Banka ödemesi' }] };
+    const daily = fromForm(toForm({ kind: 'gelir', day: '2026-12-10', platform: 'Trendyol', gross: 1000, tips: null, packages: null, minutes: null }, data, 5))!;
+    expect(overlapsPayout(daily, withPayout)).toBe(true);
+  });
+
+  it('ignores other platforms and expenses', () => {
+    const other = fromForm(toForm({ kind: 'gelir', day: '2026-12-12', platform: 'Yemeksepeti', gross: 1000, tips: null, packages: null, minutes: null, payout: true }, data, 5))!;
+    const fuel = fromForm(toForm({ kind: 'masraf', day: '2026-12-12', type: 'yakit', amount: 100, liters: null }, data, null))!;
+    expect(overlapsPayout(other, data)).toBe(false);
+    expect(overlapsPayout(fuel, data)).toBe(false);
   });
 });
 

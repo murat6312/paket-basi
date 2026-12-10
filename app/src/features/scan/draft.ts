@@ -1,6 +1,6 @@
 // Editable form state for a scanned draft, and the rules for saving it.
 
-import type { Day } from '@/lib/dates';
+import { addDays, type Day } from '@/lib/dates';
 import { kurusToInput, parseDecimal, parseKurus } from '@/lib/money';
 
 import type { LedgerData, NewExpense, NewWorkEntry } from '../ledger/db';
@@ -18,7 +18,11 @@ export type DraftForm = {
   type: ExpenseType;
   amount: string;
   liters: string;
+  /** A bank payout: saved with PAYOUT_NOTE so it can be told apart from daily entries. */
+  payout: boolean;
 };
+
+export const PAYOUT_NOTE = 'Banka ödemesi';
 
 /** Matches the platform name read from the photo to the courier's list ("Trendyol Go" ↔ "Trendyol"). */
 export function matchPlatform(name: string | null, platforms: LedgerData['platforms']): number | null {
@@ -39,6 +43,7 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
     type: 'yakit',
     amount: '',
     liters: '',
+    payout: false,
   };
   if (d.kind === 'gelir') {
     return {
@@ -48,6 +53,7 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
       tips: d.tips ? kurusToInput(d.tips) : '',
       packages: d.packages ? String(d.packages) : '',
       hours: d.minutes ? String(Math.round((d.minutes / 60) * 100) / 100).replace('.', ',') : '',
+      payout: d.payout === true,
     };
   }
   if (d.kind === 'masraf') {
@@ -80,7 +86,7 @@ export function fromForm(f: DraftForm): Saveable | null {
         packages: Number.parseInt(f.packages, 10) || 0,
         minutes: Math.round((parseDecimal(f.hours) ?? 0) * 60),
         km: null,
-        note: null,
+        note: f.payout ? PAYOUT_NOTE : null,
         source: 'foto',
       },
     };
@@ -108,4 +114,19 @@ export function isDuplicate(s: Saveable, data: LedgerData): boolean {
   }
   const x = s.expense;
   return data.expenses.some((y) => y.day === x.day && y.amount === x.amount && y.type === x.type);
+}
+
+/**
+ * True when an income would count the same work twice: a bank payout next to daily entries of the same
+ * platform from the days before it, or a daily entry next to a later payout. Payouts usually cover a week.
+ */
+export function overlapsPayout(s: Saveable, data: LedgerData): boolean {
+  if (s.kind !== 'gelir') return false;
+  const e = s.entry;
+  const isPayout = e.note === PAYOUT_NOTE;
+  return data.entries.some((x) => {
+    if (x.platformId !== e.platformId || (x.note === PAYOUT_NOTE) === isPayout) return false;
+    const [from, to] = isPayout ? [addDays(e.day, -9), e.day] : [e.day, addDays(e.day, 9)];
+    return x.day >= from && x.day <= to;
+  });
 }

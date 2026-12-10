@@ -17,6 +17,8 @@ export type IncomeDraft = {
   tips: number | null;
   packages: number | null;
   minutes: number | null;
+  /** A bank payout that may cover several days of work. */
+  payout?: boolean;
 };
 export type ExpenseDraft = {
   kind: 'masraf';
@@ -43,7 +45,8 @@ export function fold(s: string): string {
     .replace(/\s+/g, ' ');
 }
 
-type Row = { text: string; folded: string };
+/** A visual row; top and bottom are the pixel extent of its lines. */
+export type Row = { text: string; folded: string; top: number; bottom: number };
 
 /** Groups OCR lines that sit on the same visual row (label left, value right) and orders them top to bottom. */
 export function toRows(ocr: OcrResult): Row[] {
@@ -60,7 +63,9 @@ export function toRows(ocr: OcrResult): Row[] {
       .sort((a, b) => a.x - b.x)
       .map((i) => i.text.trim())
       .join(' ');
-    return { text, folded: fold(text) };
+    const top = Math.min(...r.items.map((i) => i.y));
+    const bottom = Math.max(...r.items.map((i) => i.y + i.h));
+    return { text, folded: fold(text), top, bottom };
   });
 }
 
@@ -95,19 +100,26 @@ function amountFor(rows: Row[], match: (r: Row) => boolean): number | null {
 
 const has = (r: Row, ...words: string[]) => words.some((w) => r.folded.includes(w));
 
-const RECEIPT_WORDS = ['kdv', 'fis no', 'z no', 'eku', 'vkn', 'vergi dairesi', 'topkdv', 'nakit', 'kredi karti', 'mersis'];
+export const RECEIPT_WORDS = ['kdv', 'fis no', 'z no', 'eku', 'vkn', 'vergi dairesi', 'topkdv', 'nakit', 'kredi karti', 'mersis'];
 const EARNING_WORDS = ['kazanc', 'hakedis', 'bahsis', 'siparis', 'teslimat', 'paket', 'vardiya', 'bonus', 'prim', 'kurye'];
 
-const PLATFORMS: [string, string][] = [
+export const PLATFORMS: [string, string][] = [
   ['trendyol', 'Trendyol Go'],
   ['yemeksepeti', 'Yemeksepeti'],
   ['getir', 'Getir'],
   ['migros', 'Migros Hemen'],
   ['hepsijet', 'HepsiJet'],
   ['uber', 'Uber'],
+  // Bank statements show the payer's legal name, often with spaces ("YEMEK SEPETI ELEKTRONIK").
+  ['yemek sepeti', 'Yemeksepeti'],
+  ['banabi', 'Banabikurye'],
+  ['fiyuu', 'Fiyuu'],
+  ['vigo', 'Vigo'],
+  ['scotty', 'Scotty'],
+  ['paket taxi', 'Paket Taxi'],
 ];
 
-const EXPENSE_KEYWORDS: [ExpenseType, string[]][] = [
+export const EXPENSE_KEYWORDS: [ExpenseType, string[]][] = [
   ['yakit', ['benzin', 'kursunsuz', 'motorin', 'akaryakit', 'lpg', 'opet', 'shell', 'petrol ofisi', 'aytemiz', 'lukoil', 'yakit', 'total oil', ' bp ']],
   ['lastik', ['lastik']],
   ['bakim', ['bakim', 'servis', 'yag degisim', 'motor yagi', 'zincir', 'balata', 'fren', 'aku', 'tamir', 'yedek parca']],

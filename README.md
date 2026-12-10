@@ -49,6 +49,40 @@ flowchart LR
 - **Date:** read from the photo first, then from the screenshot's file name or EXIF, then today.
 - Text recognition runs offline and nothing leaves the phone. Reading platform apps directly (screen reading, accessibility access) is deliberately not used.
 
+### Bank and wallet statements
+
+![Bank statement scan](docs/app-banka.png)
+
+Platforms pay couriers weekly by bank transfer, and fuel is usually paid by card. So one screenshot of the bank app's transaction list can hold a whole week. `src/features/scan/statement.ts` turns each relevant row into its own card:
+
+- **Income:** an incoming payment whose payer matches a platform becomes income, flagged as a bank payout. Payers often appear under their legal names, such as "YEMEK SEPETI ELEKTRONIK" or "GETIR PERAKENDE".
+- **Expenses:** an outgoing card payment at a fuel station or a service becomes an expense.
+- **Skipped rows:** groceries, transfers to people, cash withdrawals and monthly payments are skipped and counted. Monthly payments such as Bağ-Kur are already entered as fixed costs.
+- **Food orders:** a payment to a platform, such as a food order, is never counted as income.
+- **Balance:** the balance column is ignored.
+- **Dates:**
+  - Day headings ("9 Aralık 2026", "Bugün", "Dün") apply to the rows below them.
+  - A date with a time under a row applies to that row.
+  - In early January, "10 Ara" means the previous December.
+- **Amounts:** bank apps centre the amount next to a two-line description, so ML Kit reads it as a separate row. `mergeAmountRows` joins it back using the line positions.
+- **Double counting:** a weekly payout and the daily screenshots of the same platform describe the same work. When both exist within 9 days, the card warns and "save all" skips it.
+
+A known gap: if the courier collected cash from customers, the platform deducts it from the payout. In that case the bank shows less than the courier earned, and the card says so.
+
+### Real-image research (2026-12-10)
+
+- **Earnings screens:** real courier earnings screenshots are practically absent from the open web. Store listings are marketing images:
+  - [Yemeksepeti Express Kurye](https://play.google.com/store/apps/details?id=com.logistics.rider.yemeksepeti), 100K+ installs: its listing shows an order card, not earnings.
+  - [Getir MDU](https://play.google.com/store/apps/details?id=com.getir.mdu), 100K+ installs: its listing shows menus.
+  - Forum posts give figures as text.
+- **Bank layouts:** these are generic, so bank screenshots are the most dependable input.
+- **Downloaded images:** store images are kept out of git (`app/test-fixtures/real/`, made with `scripts/play-info.js`) because others own them.
+- **New courier-only trackers** found in the same search, each with 10+ installs: [Motokasa](https://play.google.com/store/apps/details?id=com.aistudio.kuryekasasi.trkxmp) and [Kurye Cebi](https://play.google.com/store/apps/details?id=com.ga66studios.kurye_cebi) (both November 2026), and "kurye kazanç".
+
+### OCR regression fixtures
+
+`test-fixtures/ocr/*.json` is the raw ML Kit output for the six synthetic images, read on the emulator. `ocr-fixtures.test.ts` checks that every parser change still gives the results verified on the device. In development builds, the photo screen logs `OCR_JSON …` for each image, so a new real photo can become a test case in one step.
+
 ### Money rules
 
 - Amounts are stored as integer kuruş.
@@ -93,7 +127,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 76 unit tests: money, dates, summaries, OCR parsing, drafts, backup, tax
+npm test            # 93 unit tests: money, dates, summaries, OCR parsing, bank statements, real-OCR fixtures, drafts, backup, tax
 npx tsc --noEmit
 npx expo lint
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
