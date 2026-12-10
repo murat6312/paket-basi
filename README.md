@@ -9,8 +9,9 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 | Part | Status |
 | --- | --- |
 | Mobile app (`app/`): photo entry, manual entry, monthly fixed costs, summaries, comparison, reminder, backup | Built. Verified end to end on the Android emulator (2026-12-10). |
-| iOS | Same code; the Vision text reader is written but not yet built or run on an iPhone. |
-| Tax estimate, subscription, shareable weekly card, earnings map | Not started |
+| Income tax estimate (2026 brackets), shareable weekly card, app icon | Built and verified on the emulator (2026-12-10) |
+| iOS | Same code. An EAS iOS simulator build is the compile check; not yet run on an iPhone. |
+| Subscription, earnings map | Not started |
 | Demand-test calculator (`hesaplayici/`) | Built and tested; not deployed |
 
 ## App
@@ -18,6 +19,10 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 | Today | Photo entry | Summary | Compare |
 | --- | --- | --- | --- |
 | ![Today](docs/app-bugun.png) | ![Photo entry](docs/app-tara.png) | ![Summary](docs/app-ozet.png) | ![Compare](docs/app-karsilastir.png) |
+
+| Tax estimate | Weekly card |
+| --- | --- |
+| ![Tax estimate](docs/app-vergi.png) | ![Weekly card](docs/app-paylas.png) |
 
 All figures in the screenshots come from synthetic test images (`app/test-fixtures/scans/`), not from real couriers.
 
@@ -53,6 +58,19 @@ flowchart LR
   - The current month is charged by calendar day, up to today. So the first workday of a month does not carry the whole month, and mid-month figures compare costs to date with income to date.
 - **Compare tab:** costs are split across platforms and weekdays by hours worked. The tab ranks them by net per hour.
 
+### Income tax estimate
+
+The app gives an estimate only. The screens say so next to every figure and point to an accountant.
+
+- **Methods:** the courier picks the simplified method (basit usul), the real method (gerçek usul) or "don't know". Simplified-method business income is exempt (GVK mükerrer 20/A). "Don't know" shows no tax figure.
+- **Real method:** the 2026 brackets for non-wage income apply: 15 / 20 / 27 / 35 / 40 %, with limits at 190k / 400k / 1M / 5.3M TL ([Tebliğ Seri No. 332](https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/)). The young entrepreneur exemption is optional: 400,000 TL in 2026 ([source](https://www.muhasebenews.com/2026-yili-genc-girisimci-vergi-tesviki-uygulamasi/)).
+- **Calculation:** the year's profit to date is scaled to twelve months, using at least 30 days of data. The tariff gives an effective rate, and that rate is applied to the selected period.
+- **Assumptions:** platform payouts are entered without VAT, Bağ-Kur is already a cost, and provisional tax is a prepayment of the same annual tax. The rules live in `src/features/tax/tax.ts`, one entry per year.
+
+### Weekly card
+
+The card is a square image of the week: net, net per hour, days worked and the best platform. It is shared through the system share sheet. "Hide amounts" leaves only days, hours, packages and the cost share, so a courier can post it in a group.
+
 ### Project structure
 
 ```
@@ -61,6 +79,7 @@ app/
   src/app/                  Screens (expo-router): tabs, income/expense forms, photo entry, fixed costs
   src/features/ledger/      Types, SQLite schema and queries, summaries (calc.ts)
   src/features/scan/        OCR text → draft (parse.ts), draft ↔ form (draft.ts)
+  src/features/tax/         Income tax estimate (rules per year)
   src/features/             Daily reminder, JSON backup
   src/lib/                  Money and date helpers (Turkish formats)
   test-fixtures/scans/      Synthetic earnings screens and receipts (HTML + PNG)
@@ -74,7 +93,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 61 unit tests: money, dates, summaries, OCR parsing, drafts, backup
+npm test            # 76 unit tests: money, dates, summaries, OCR parsing, drafts, backup, tax
 npx tsc --noEmit
 npx expo lint
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
@@ -92,7 +111,11 @@ On the Windows emulator, `adb reverse` did not work. The fix is to point the deb
 - "Save all" stored four records. Today, week and month totals matched hand calculations.
 - Monthly fixed costs, manual entry with pre-filled platform and hours, edit and delete, a daily reminder at 21:00 (alarm scheduled), JSON backup export (file contents checked) and the camera flow all work.
 
-**Not verified yet:** real platform screenshots (their exact layouts are unknown), restoring from backup on a device, tapping the reminder notification, and anything on iOS.
+- Restore from a backup file picked in Downloads: an entry added after the backup disappeared and the earlier records stayed.
+- The reminder notification fired, after moving the emulator clock past its window. The alarm is inexact (up to 1 hour late) because the exact-alarm permission is deliberately not requested. Tapping the notification opened the photo picker.
+- Tax settings screen, tax lines on Summary, the weekly card with and without amounts, and sharing it as an image.
+
+**Not verified yet:** real platform screenshots (their exact layouts are unknown) and running on an iPhone.
 
 ## Demand-test calculator
 

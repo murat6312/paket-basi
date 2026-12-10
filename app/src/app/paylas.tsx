@@ -34,9 +34,9 @@ export default function ShareWeekScreen() {
   };
 
   const big = (label: string, value: string) => (
-    <View style={{ marginTop: 14 }}>
+    <View style={{ marginTop: 10 }}>
       <Text style={{ color: '#FFE3D3', fontSize: 15 }}>{label}</Text>
-      <Text style={{ color: '#FFFFFF', fontSize: 34, fontWeight: '800' }}>{value}</Text>
+      <Text style={{ color: '#FFFFFF', fontSize: 30, fontWeight: '800' }}>{value}</Text>
     </View>
   );
 
