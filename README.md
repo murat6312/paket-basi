@@ -140,7 +140,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 cd app
 npm install
 npm test            # 141 unit tests: money, dates, summaries, districts, time of day, OCR parsing, bank statements, real-OCR fixtures, drafts, backup, tax, subscription rules, database migrations
-npx tsc --noEmit
+npm run typecheck   # writes the typed routes (.expo/types) with `expo customize tsconfig.json`, then runs tsc; a stale .expo/types makes plain tsc fail
 npx expo lint
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
 ```
