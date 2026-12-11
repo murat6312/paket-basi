@@ -1,5 +1,17 @@
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
+import { router } from 'expo-router';
+import { Children, cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useColors } from './theme';
@@ -8,9 +20,12 @@ export function Screen({ children, edges = ['top'] }: { children: ReactNode; edg
   const c = useColors();
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-        {children}
-      </ScrollView>
+      {/* Edge-to-edge Android no longer resizes the window for the keyboard, so the screen makes room itself. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -25,13 +40,34 @@ export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode 
   );
 }
 
+/** Back to the previous screen; a form opened from a link has none, so it goes to the home tab. */
+export function closeForm() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+/** Children with fragments opened, so the first visible row can be found; keys keep their fragment's prefix. */
+function flatten(children: ReactNode, prefix = ''): ReactNode[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ children?: ReactNode }>(child)) return [child];
+    if (child.type === Fragment) return flatten(child.props.children, `${prefix}${child.key}/`);
+    return [prefix ? cloneElement(child, { key: `${prefix}${child.key}` }) : child];
+  });
+}
+
 export function Card({ children, style, accent }: { children: ReactNode; style?: ViewStyle; accent?: boolean }) {
   const c = useColors();
+  // Field and Line draw a divider above themselves; the first row of a card has nothing to divide from.
+  const rows = flatten(children);
+  const first = rows[0];
+  if (isValidElement(first) && (first.type === Field || first.type === Line)) {
+    rows[0] = cloneElement(first as ReactElement<{ divider?: boolean }>, { divider: false });
+  }
   return (
     <View
       style={[styles.card, { backgroundColor: c.card, borderColor: accent ? c.accent : c.line, borderWidth: accent ? 2 : 1 }, style]}
     >
-      {children}
+      {rows}
     </View>
   );
 }
@@ -83,13 +119,20 @@ export function Button({
   );
 }
 
-export function Field({ label, hint, ...input }: { label: string; hint?: string } & TextInputProps) {
+/** `suggested`: the value was filled in for the courier (from the last entry) and the hint says so, in colour. */
+export function Field({
+  label,
+  hint,
+  suggested,
+  divider = true,
+  ...input
+}: { label: string; hint?: string; suggested?: boolean; divider?: boolean } & TextInputProps) {
   const c = useColors();
   return (
-    <View style={[styles.field, { borderTopColor: c.line }]}>
+    <View style={[styles.field, divider ? { borderTopColor: c.line } : { borderTopWidth: 0 }]}>
       <View style={{ flex: 1 }}>
         <Text style={{ color: c.text, fontSize: 15 }}>{label}</Text>
-        {hint ? <Text style={{ color: c.muted, fontSize: 12 }}>{hint}</Text> : null}
+        {hint ? <Text style={{ color: suggested ? c.accent : c.muted, fontSize: 12, fontWeight: suggested ? '600' : '400' }}>{hint}</Text> : null}
       </View>
       <TextInput
         placeholderTextColor={c.muted}
@@ -152,7 +195,9 @@ export function Chips<T extends string | number>({
             onPress={() => onChange(o.value)}
             style={[styles.chip, { borderColor: on ? (o.color ?? c.accent) : c.line, backgroundColor: on ? (o.color ?? c.accent) : c.card }]}
           >
-            <Text style={{ color: on ? '#FFFFFF' : c.text, fontSize: 14 }}>{o.label}</Text>
+            <Text numberOfLines={1} style={{ color: on ? '#FFFFFF' : c.text, fontSize: 14 }}>
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -161,10 +206,22 @@ export function Chips<T extends string | number>({
 }
 
 /** A label on the left, a value on the right. */
-export function Line({ left, right, strong, onPress }: { left: ReactNode; right: ReactNode; strong?: boolean; onPress?: () => void }) {
+export function Line({
+  left,
+  right,
+  strong,
+  onPress,
+  divider = true,
+}: {
+  left: ReactNode;
+  right: ReactNode;
+  strong?: boolean;
+  onPress?: () => void;
+  divider?: boolean;
+}) {
   const c = useColors();
   const content = (
-    <View style={[styles.line, { borderTopColor: c.line }]}>
+    <View style={[styles.line, divider ? { borderTopColor: c.line } : { borderTopWidth: 0 }]}>
       <Text style={{ color: c.text, flex: 1, fontWeight: strong ? '700' : '400' }}>{left}</Text>
       <Text style={{ color: c.text, fontWeight: strong ? '700' : '500' }}>{right}</Text>
     </View>
@@ -188,6 +245,6 @@ export const styles = StyleSheet.create({
   segmented: { flexDirection: 'row', borderWidth: 1, borderRadius: 10, overflow: 'hidden' },
   segment: { flex: 1, paddingVertical: 10, alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
+  chip: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7, maxWidth: '100%' },
   line: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, gap: 12 },
 });

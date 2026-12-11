@@ -7,12 +7,14 @@ import { addPlatform, setPlatformActive, setSetting } from '@/features/ledger/db
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { usePremium } from '@/features/premium/PremiumProvider';
 import { setDailyReminder } from '@/features/reminder';
+import { fold } from '@/features/scan/parse';
 import { readTaxSettings, TAX_METHOD_LABELS } from '@/features/tax/tax';
 import { formatTL } from '@/lib/money';
 import { Button, Card, Chips, Field, Label, Line, Screen, Title } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
 
 const REMINDER_TIMES = ['20:00', '21:00', '22:00', '23:00'];
+const PLATFORM_NAME_MAX = 24;
 
 export default function SettingsScreen() {
   const { db, data, refresh } = useLedger();
@@ -74,21 +76,29 @@ export default function SettingsScreen() {
         <Label>Platformlar</Label>
         {data.platforms.map((p) => (
           <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 }}>
-            <Text style={{ color: c.text, fontSize: 15 }}>{p.name}</Text>
+            <Text numberOfLines={1} style={{ color: c.text, fontSize: 15, flex: 1, paddingRight: 12 }}>
+              {p.name}
+            </Text>
             <Switch value={p.active} onValueChange={(on) => run(() => setPlatformActive(db, p.id, on))} />
           </View>
         ))}
-        <Field label="Yeni platform" value={newPlatform} onChangeText={setNewPlatform} placeholder="Ad" />
+        <Field label="Yeni platform" value={newPlatform} onChangeText={setNewPlatform} placeholder="Ad" maxLength={PLATFORM_NAME_MAX} />
         <Button
           kind="secondary"
           title="Ekle"
           disabled={!newPlatform.trim()}
-          onPress={() =>
+          onPress={() => {
+            const name = newPlatform.replace(/\s+/g, ' ').trim().slice(0, PLATFORM_NAME_MAX);
+            const same = data.platforms.find((p) => fold(p.name) === fold(name));
+            if (same) {
+              Alert.alert('Bu platform zaten var', same.active ? `“${same.name}” listede.` : `“${same.name}” listede ama kapalı; anahtarından açabilirsin.`);
+              return;
+            }
             run(async () => {
-              await addPlatform(db, newPlatform.trim());
+              await addPlatform(db, name);
               setNewPlatform('');
-            })
-          }
+            });
+          }}
         />
       </Card>
 
