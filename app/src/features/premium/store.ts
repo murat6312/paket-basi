@@ -6,7 +6,7 @@ import type { Entitlement } from './plan';
 export type Offer = {
   id: string;
   period: 'ay' | 'yil';
-  /** Price as the store formats it for the courier's country, for example "₺79,99". */
+  /** Price as the store formats it for the courier's country. */
   priceText: string;
   /** Length of the free trial in days; 0 when there is none. */
   trialDays: number;
