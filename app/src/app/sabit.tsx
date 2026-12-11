@@ -4,11 +4,17 @@ import { Alert } from 'react-native';
 import { deleteRow, saveRecurring } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
+import { readAmount } from '@/features/ledger/validate';
 import { formatMonth, today } from '@/lib/dates';
-import { formatTL, parseKurus } from '@/lib/money';
+import { formatTL, numberSuffix } from '@/lib/money';
 import { Body, Button, Card, Chips, Field, Label, Line, Screen, Segmented } from '@/ui/kit';
 
 const FIXED_TYPES: ExpenseType[] = ['bagkur', 'muhasebeci', 'sigorta', 'telefon', 'oda', 'diger'];
+
+/** "Aralık 2026’dan", with the suffix the year takes when read aloud. */
+const monthFrom = (key: string) => `${formatMonth(key)}’${numberSuffix(Number(key.slice(0, 4)), 'from')}`;
+/** "Aralık 2026’ya" */
+const monthTo = (key: string) => `${formatMonth(key)}’${numberSuffix(Number(key.slice(0, 4)), 'to')}`;
 
 export default function RecurringScreen() {
   const { db, data, refresh } = useLedger();
@@ -21,11 +27,12 @@ export default function RecurringScreen() {
   const active = data.recurring.filter((r) => r.endMonth == null || r.endMonth >= thisMonth);
 
   const add = async () => {
-    const k = parseKurus(amount);
-    if (k == null) {
-      Alert.alert('Tutar eksik', 'Ödediğin tutarı yaz.');
+    const read = readAmount(amount, 'Tutar', 'Ödediğin tutarı yaz.');
+    if (!read.ok || read.value === 0) {
+      Alert.alert(read.ok ? 'Tutar sıfır' : read.problem.title, read.ok ? 'Ödediğin tutarı yaz.' : read.problem.message);
       return;
     }
+    const k = read.value;
     await saveRecurring(db, { type, amount: per === 'yil' ? Math.round(k / 12) : k, startMonth: thisMonth, endMonth: null });
     setAmount('');
     await refresh();
@@ -55,7 +62,7 @@ export default function RecurringScreen() {
   return (
     <Screen edges={[]}>
       <Card>
-        <Body>Bir kez gir, her ay kendiliğinden düşülsün. Ayın payı o ay çalıştığın günlere bölünür.</Body>
+        <Body>Bir kez gir, her ay kendiliğinden düşülsün. Biten bir ayın payı o ay çalıştığın günlere bölünür. İçinde bulunduğun ay ise bugüne kadar geçen günlere göre düşülür; ilk çalıştığın gün bütün ayı taşımasın diye.</Body>
       </Card>
 
       <Card>
@@ -64,7 +71,7 @@ export default function RecurringScreen() {
         {active.map((r) => (
           <Line
             key={r.id}
-            left={`${EXPENSE_LABELS[r.type]} · ${formatMonth(r.startMonth)}’dan${r.endMonth ? ` ${formatMonth(r.endMonth)}’a` : ''}`}
+            left={`${EXPENSE_LABELS[r.type]} · ${monthFrom(r.startMonth)}${r.endMonth ? ` ${monthTo(r.endMonth)}` : ''}`}
             right={`${formatTL(r.amount)}/ay`}
             onPress={() => manage(r.id, EXPENSE_LABELS[r.type])}
           />

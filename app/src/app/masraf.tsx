@@ -1,35 +1,41 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { deleteRow, saveExpense } from '@/features/ledger/db';
+import { deleteRow, saveExpense, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES, type ExpenseType } from '@/features/ledger/types';
+import { readExpense } from '@/features/ledger/validate';
 import { type Day, today } from '@/lib/dates';
-import { kurusToInput, parseDecimal, parseKurus } from '@/lib/money';
+import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
-import { Button, Card, Chips, Field, Label, Screen } from '@/ui/kit';
+import { Button, Card, Chips, closeForm, Field, Label, Screen } from '@/ui/kit';
 
 // Monthly items live under "Aylık sabit masraflar"; this form is for one-off costs.
 const ONE_OFF: ExpenseType[] = EXPENSE_TYPES.filter((t) => t !== 'bagkur' && t !== 'oda');
 
 export default function ExpenseScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { db, data, refresh } = useLedger();
-  const existing = data?.expenses.find((x) => String(x.id) === id);
+  const { data } = useLedger();
+  // The form starts from the saved data, so it waits for it (a link can open this screen before it is loaded).
+  if (!data) return <Screen edges={[]}>{null}</Screen>;
+  return <ExpenseForm key={id ?? 'yeni'} id={id} data={data} />;
+}
+
+function ExpenseForm({ id, data }: { id?: string; data: LedgerData }) {
+  const { db, refresh } = useLedger();
+  const existing = data.expenses.find((x) => String(x.id) === id);
 
   const [day, setDay] = useState<Day>(existing?.day ?? today());
   const [type, setType] = useState<ExpenseType>(existing?.type ?? 'yakit');
   const [amount, setAmount] = useState(kurusToInput(existing?.amount));
-  const [liters, setLiters] = useState(existing?.liters != null ? String(existing.liters).replace('.', ',') : '');
+  const [liters, setLiters] = useState(decimalToInput(existing?.liters));
   const [note, setNote] = useState(existing?.note ?? '');
 
-  if (!data) return <Screen edges={[]}>{null}</Screen>;
-
   const save = async () => {
-    const amountK = parseKurus(amount);
-    if (amountK == null) {
-      Alert.alert('Tutar eksik', 'Ödediğin tutarı yaz.');
+    const read = readExpense({ amount, liters }, type === 'yakit');
+    if (!read.ok) {
+      Alert.alert(read.problem.title, read.problem.message);
       return;
     }
     await saveExpense(
@@ -37,15 +43,14 @@ export default function ExpenseScreen() {
       {
         day,
         type,
-        amount: amountK,
-        liters: type === 'yakit' ? parseDecimal(liters) : null,
+        ...read.value,
         note: note.trim() || null,
         source: existing?.source ?? 'elle',
       },
       existing?.id,
     );
     await refresh();
-    router.back();
+    closeForm();
   };
 
   const remove = () =>
@@ -57,7 +62,7 @@ export default function ExpenseScreen() {
         onPress: async () => {
           await deleteRow(db, 'expense', existing!.id);
           await refresh();
-          router.back();
+          closeForm();
         },
       },
     ]);

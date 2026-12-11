@@ -122,3 +122,13 @@ export function formatClock(minute: number): string {
   const t = ((Math.round(minute) % 1440) + 1440) % 1440;
   return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
 }
+
+/** Reads hours worked: "8,5", "8.5" or "8" as hours, "8:30" as hours and minutes. Minutes, or null when unreadable. */
+export function parseHours(input: string | null | undefined): number | null {
+  if (input == null) return null;
+  const s = input.trim();
+  const hm = /^(\d{1,3}):(\d{2})$/.exec(s);
+  if (hm) return Number(hm[2]) > 59 ? null : Number(hm[1]) * 60 + Number(hm[2]);
+  if (!/^\d{1,3}([.,]\d{1,2})?$/.test(s)) return null;
+  return Math.round(Number(s.replace(',', '.')) * 60);
+}
