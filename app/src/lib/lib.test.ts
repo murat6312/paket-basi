@@ -1,4 +1,4 @@
-import { addDays, monthsIn, parseTurkishDate, weekdayIndex, weekOf } from './dates';
+import { addDays, formatClock, monthsIn, parseClock, parseTurkishDate, weekdayIndex, weekOf } from './dates';
 import { formatMinutes, formatTL, kurusToInput, parseDecimal, parseKurus } from './money';
 
 describe('parseKurus', () => {
@@ -53,5 +53,29 @@ describe('dates', () => {
     expect(parseTurkishDate('10/12/26')).toBe('2026-12-10');
     expect(parseTurkishDate('31.02.2026')).toBeNull();
     expect(parseTurkishDate('fiş no 1234')).toBeNull();
+  });
+});
+
+describe('clock times', () => {
+  it.each([
+    ['18:30', 1110],
+    ['18.30', 1110],
+    ['1830', 1110],
+    ['830', 510],
+    ['8', 480],
+    ['00:05', 5],
+    [' 23:59 ', 1439],
+  ])('%s → %d', (input, expected) => {
+    expect(parseClock(input)).toBe(expected);
+  });
+
+  it.each(['', '24:00', '18:60', '18:3', 'akşam', '183000', null])('rejects %p', (input) => {
+    expect(parseClock(input)).toBeNull();
+  });
+
+  it('formats minutes after midnight', () => {
+    expect(formatClock(1110)).toBe('18:30');
+    expect(formatClock(5)).toBe('00:05');
+    expect(formatClock(1440)).toBe('00:00');
   });
 });

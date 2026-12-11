@@ -10,8 +10,11 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 | --- | --- |
 | Mobile app (`app/`): photo entry, manual entry, monthly fixed costs, summaries, comparison, reminder, backup | Built. Verified end to end on the Android emulator (2026-12-10). |
 | Income tax estimate (2026 brackets), shareable weekly card, app icon | Built and verified on the emulator (2026-12-10) |
+| District and start time on an entry, comparison by district and time of day, cost per kilometre | Built. Unit tests, type check, lint and the Android and iOS JavaScript bundles pass; not yet run on an emulator or phone. |
 | iOS | Same code. An EAS iOS simulator build is the compile check; not yet run on an iPhone. |
-| Subscription, earnings map | Not started |
+| Subscription | App side built with sales switched off: nothing is locked and nothing can be bought (`docs/abonelik.md`). Not yet run on a device. |
+| Earnings map (shared, across couriers) | Not started. It needs a server and consent; the Compare tab ranks the courier's own districts on the phone. |
+| Store listing, privacy policy, data safety answers | Turkish drafts in `docs/magaza/`; what is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
 | Demand-test calculator (`hesaplayici/`) | Built and tested; not deployed |
 
 ## App
@@ -47,7 +50,8 @@ flowchart LR
 - **Earnings screens:** the platform is recognized by name. The total comes from labels such as "Toplam kazanç", "Kazanç" or "Hakediş". When the listed parts add up to the total, the tip is kept apart, so it is not counted twice. Packages and hours are also read ("9 sa 15 dk", "7:30", "8,5 saat").
 - **Receipts:** the type comes from keywords (fuel brands and words such as "benzin" or "motorin" mean fuel; "servis" or "zincir" mean maintenance). The amount comes from the TOPLAM line, never TOPKDV. Liters are read for fuel.
 - **Date:** read from the photo first, then from the screenshot's file name or EXIF, then today.
-- Text recognition runs offline and nothing leaves the phone. Reading platform apps directly (screen reading, accessibility access) is deliberately not used.
+- Text recognition runs offline. The photo and the text read from it stay on the phone, and the app's own code makes no network call. On Android, Google's ML Kit library sends Google diagnostics and usage metrics about itself (device model, app version, a per-installation ID, timings, error codes), according to Google's ML Kit data disclosure page; the Play data safety form has to declare that (`docs/magaza/veri-guvenligi-formu.md`).
+- Reading platform apps directly (screen reading, accessibility access) is deliberately not used.
 
 ### Bank and wallet statements
 
@@ -91,6 +95,9 @@ A known gap: if the courier collected cash from customers, the platform deducts 
   - A finished month's costs are spread over the days worked that month.
   - The current month is charged by calendar day, up to today. So the first workday of a month does not carry the whole month, and mid-month figures compare costs to date with income to date.
 - **Compare tab:** costs are split across platforms and weekdays by hours worked. The tab ranks them by net per hour.
+  - **District:** an entry can carry the district worked, typed once and then picked from the recent ones. Spelling differences ("Kadıköy", "kadikoy") count as one district. Entries without a district are left out of that ranking.
+  - **Time of day:** an entry can carry a start time. Its hours are split over five parts of the day (06–11, 11–15, 15–18, 18–23, 23–06), and its income is spread by minutes. A shift that starts at 17:00 and lasts four hours counts one hour in the afternoon and three in the evening.
+- **Cost per kilometre:** fuel, maintenance and tyres divided by the kilometres entered. Summary says so when some entries have no kilometres.
 
 ### Income tax estimate
 
@@ -100,6 +107,10 @@ The app gives an estimate only. The screens say so next to every figure and poin
 - **Real method:** the 2026 brackets for non-wage income apply: 15 / 20 / 27 / 35 / 40 %, with limits at 190k / 400k / 1M / 5.3M TL ([Tebliğ Seri No. 332](https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/)). The young entrepreneur exemption is optional: 400,000 TL in 2026 ([source](https://www.muhasebenews.com/2026-yili-genc-girisimci-vergi-tesviki-uygulamasi/)).
 - **Calculation:** the year's profit to date is scaled to twelve months, using at least 30 days of data. The tariff gives an effective rate, and that rate is applied to the selected period.
 - **Assumptions:** platform payouts are entered without VAT, Bağ-Kur is already a cost, and provisional tax is a prepayment of the same annual tax. The rules live in `src/features/tax/tax.ts`, one entry per year.
+
+### Subscription (switched off)
+
+The plan is a free tier (daily entries, summaries for the last 30 days) and a paid tier (full history, comparison, tax estimate, backup export). The rules are in `src/features/premium/plan.ts`, and the screens ask `can('…')` before showing a paid part. `PAYWALL_ENABLED` is `false`, so today every feature is open and the subscription screen sells nothing. No billing library is installed: `store.ts` is the single interface a billing adapter will implement. Restoring a backup is never locked. `docs/abonelik.md` lists the steps and the decisions that are the owner's (price, trial, store products).
 
 ### Weekly card
 
@@ -114,6 +125,7 @@ app/
   src/features/ledger/      Types, SQLite schema and queries, summaries (calc.ts)
   src/features/scan/        OCR text → draft (parse.ts), draft ↔ form (draft.ts)
   src/features/tax/         Income tax estimate (rules per year)
+  src/features/premium/     Free and paid rules, the store interface, the lock card
   src/features/             Daily reminder, JSON backup
   src/lib/                  Money and date helpers (Turkish formats)
   test-fixtures/scans/      Synthetic earnings screens and receipts (HTML + PNG)
@@ -127,7 +139,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 93 unit tests: money, dates, summaries, OCR parsing, bank statements, real-OCR fixtures, drafts, backup, tax
+npm test            # 141 unit tests: money, dates, summaries, districts, time of day, OCR parsing, bank statements, real-OCR fixtures, drafts, backup, tax, subscription rules, database migrations
 npx tsc --noEmit
 npx expo lint
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
@@ -150,6 +162,10 @@ On the Windows emulator, `adb reverse` did not work. The fix is to point the deb
 - Tax settings screen, tax lines on Summary, the weekly card with and without amounts, and sharing it as an image.
 
 **Not verified yet:** real platform screenshots (their exact layouts are unknown) and running on an iPhone.
+
+### Added on 2026-12-11, not yet run on a device
+
+District and start time (entry form and photo cards), the two new Compare rankings, cost per kilometre, the subscription screen and its locks, the privacy note in Settings, and schema migration 2. They were checked without a device: `npm test`, `npx tsc --noEmit`, `npx expo lint`, and `npx expo export` for Android and iOS (the JavaScript bundles build). The database tests run the real schema and queries on Node's built-in SQLite (Node 22.5 or newer; skipped on older versions), including an update from the first release's schema. `docs/yayin-kontrol-listesi.md` lists what to try on the emulator.
 
 ## Demand-test calculator
 

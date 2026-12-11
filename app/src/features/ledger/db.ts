@@ -59,6 +59,11 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  // District and shift start: the Compare tab ranks districts and times of day by net per hour.
+  `
+  ALTER TABLE work_entry ADD COLUMN area TEXT;
+  ALTER TABLE work_entry ADD COLUMN start_minute INTEGER;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
@@ -88,6 +93,8 @@ type WorkRow = {
   gross: number;
   tips: number;
   km: number | null;
+  area: string | null;
+  start_minute: number | null;
   note: string | null;
   source: Source;
 };
@@ -130,6 +137,8 @@ export async function loadAll(db: SQLiteDatabase): Promise<LedgerData> {
       gross: r.gross,
       tips: r.tips,
       km: r.km,
+      area: r.area,
+      startMinute: r.start_minute,
       note: r.note,
       source: r.source,
     })),
@@ -158,16 +167,16 @@ export type NewExpense = Omit<Expense, 'id'>;
 export type NewRecurring = Omit<RecurringExpense, 'id'>;
 
 export async function saveWorkEntry(db: SQLiteDatabase, e: NewWorkEntry, id?: number): Promise<void> {
-  const values = [e.day, e.platformId, e.minutes, e.packages, e.gross, e.tips, e.km, e.note, e.source] as const;
+  const values = [e.day, e.platformId, e.minutes, e.packages, e.gross, e.tips, e.km, e.area, e.startMinute, e.note, e.source] as const;
   if (id) {
     await db.runAsync(
-      'UPDATE work_entry SET day=?, platform_id=?, minutes=?, packages=?, gross=?, tips=?, km=?, note=?, source=? WHERE id=?',
+      'UPDATE work_entry SET day=?, platform_id=?, minutes=?, packages=?, gross=?, tips=?, km=?, area=?, start_minute=?, note=?, source=? WHERE id=?',
       ...values,
       id,
     );
   } else {
     await db.runAsync(
-      'INSERT INTO work_entry (day, platform_id, minutes, packages, gross, tips, km, note, source) VALUES (?,?,?,?,?,?,?,?,?)',
+      'INSERT INTO work_entry (day, platform_id, minutes, packages, gross, tips, km, area, start_minute, note, source) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
       ...values,
     );
   }

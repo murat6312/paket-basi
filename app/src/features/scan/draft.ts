@@ -3,6 +3,7 @@
 import { addDays, type Day } from '@/lib/dates';
 import { kurusToInput, parseDecimal, parseKurus } from '@/lib/money';
 
+import { cleanArea } from '../ledger/areas';
 import type { LedgerData, NewExpense, NewWorkEntry } from '../ledger/db';
 import type { ExpenseType } from '../ledger/types';
 import { type Draft, fold } from './parse';
@@ -15,6 +16,8 @@ export type DraftForm = {
   tips: string;
   packages: string;
   hours: string;
+  /** District worked in; not asked for a bank payout, which may cover several districts. */
+  area: string;
   type: ExpenseType;
   amount: string;
   liters: string;
@@ -33,7 +36,7 @@ export function matchPlatform(name: string | null, platforms: LedgerData['platfo
   return platforms.find((p) => fold(p.name).includes(key))?.id ?? null;
 }
 
-export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | null): DraftForm {
+export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | null, defaultArea: string | null = null): DraftForm {
   const empty: DraftForm = {
     kind: 'gelir',
     day: d.day,
@@ -42,6 +45,7 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
     tips: '',
     packages: '',
     hours: '',
+    area: '',
     type: 'yakit',
     amount: '',
     liters: '',
@@ -56,6 +60,7 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
       tips: d.tips ? kurusToInput(d.tips) : '',
       packages: d.packages ? String(d.packages) : '',
       hours: d.minutes ? String(Math.round((d.minutes / 60) * 100) / 100).replace('.', ',') : '',
+      area: d.payout === true ? '' : (defaultArea ?? ''),
       payout: d.payout === true,
     };
   }
@@ -89,6 +94,8 @@ export function fromForm(f: DraftForm): Saveable | null {
         packages: Number.parseInt(f.packages, 10) || 0,
         minutes: Math.round((parseDecimal(f.hours) ?? 0) * 60),
         km: null,
+        area: f.payout ? null : cleanArea(f.area),
+        startMinute: null,
         note: f.payout ? PAYOUT_NOTE : null,
         source: 'foto',
       },

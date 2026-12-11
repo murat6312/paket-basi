@@ -105,3 +105,20 @@ export function parseTurkishDate(s: string): Day | null {
   if (date.getMonth() !== mo - 1) return null;
   return toDay(date);
 }
+
+/** Reads a clock time such as "18:30", "18.30", "1830" or "18"; returns minutes after midnight, or null. */
+export function parseClock(input: string | null | undefined): number | null {
+  if (input == null) return null;
+  const m = /^(\d{1,2})(?:[:.,\s]?(\d{2}))?$/.exec(input.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = m[2] == null ? 0 : Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return h * 60 + min;
+}
+
+/** "18:30" from minutes after midnight. */
+export function formatClock(minute: number): string {
+  const t = ((Math.round(minute) % 1440) + 1440) % 1440;
+  return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`;
+}

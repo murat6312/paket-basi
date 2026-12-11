@@ -17,13 +17,23 @@ export async function exportBackup(db: SQLiteDatabase): Promise<void> {
   await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Yedeği kaydet' });
 }
 
+/**
+ * Reads a backup file. Fields added after a backup was written (district, shift start) come back empty,
+ * so an older file still restores.
+ */
 export function parseBackup(text: string): LedgerData {
-  const json = JSON.parse(text) as { app?: string; version?: number; data?: LedgerData };
+  const json = JSON.parse(text) as { app?: string; version?: number; data?: Partial<LedgerData> };
   const d = json.data;
   if (json.app !== APP || json.version !== 1 || !d || !Array.isArray(d.entries) || !Array.isArray(d.expenses)) {
     throw new Error('Bu dosya bir Kurye Defteri yedeği değil.');
   }
-  return d;
+  return {
+    platforms: Array.isArray(d.platforms) ? d.platforms : [],
+    entries: d.entries.map((e) => ({ ...e, km: e.km ?? null, area: e.area ?? null, startMinute: e.startMinute ?? null, note: e.note ?? null })),
+    expenses: d.expenses.map((x) => ({ ...x, liters: x.liters ?? null, note: x.note ?? null })),
+    recurring: Array.isArray(d.recurring) ? d.recurring.map((r) => ({ ...r, endMonth: r.endMonth ?? null })) : [],
+    settings: d.settings && typeof d.settings === 'object' ? d.settings : {},
+  };
 }
 
 /** Returns false when the user cancels the file picker. */

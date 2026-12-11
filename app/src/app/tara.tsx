@@ -62,6 +62,8 @@ export default function ScanScreen() {
     const fresh = result.assets.filter((a) => !items.some((i) => i.uri === a.uri));
     setItems((list) => [...list, ...fresh.map((a) => ({ key: a.uri, uri: a.uri, status: 'okunuyor' as const }))]);
     const defaultPlatform = data.entries[0]?.platformId ?? data.platforms.find((p) => p.active)?.id ?? null;
+    // The district is not on the screenshot: start from the last one used, shown on the card so it can be corrected.
+    const defaultArea = data.entries.find((e) => e.area)?.area ?? null;
     for (const asset of fresh) {
       try {
         const ocr = await TextReader.recognize(asset.uri);
@@ -74,7 +76,7 @@ export default function ScanScreen() {
             ? `Hesap hareketinden ${scan.drafts.length} kayıt${scan.skipped ? `, ${scan.skipped} ilgisiz satır atlandı` : ''}`
             : undefined;
         const cards: Item[] = scan.drafts.map((d, n) => {
-          const form = toForm(d, data, defaultPlatform);
+          const form = toForm(d, data, defaultPlatform, defaultArea);
           const saveable = fromForm(form);
           return {
             key: `${asset.uri}#${n}`,
@@ -195,6 +197,9 @@ export default function ScanScreen() {
                   <Field label="Bahşiş" value={item.form.tips} onChangeText={(tips) => setForm(item.key, { tips })} keyboardType="decimal-pad" placeholder="0" />
                   <Field label="Saat" value={item.form.hours} onChangeText={(hours) => setForm(item.key, { hours })} keyboardType="decimal-pad" placeholder="–" />
                   <Field label="Paket" value={item.form.packages} onChangeText={(packages) => setForm(item.key, { packages })} keyboardType="number-pad" placeholder="–" />
+                  {item.form.payout ? null : (
+                    <Field label="İlçe" hint="İsteğe bağlı" value={item.form.area} onChangeText={(area) => setForm(item.key, { area })} placeholder="–" autoCapitalize="words" maxLength={40} />
+                  )}
                 </>
               ) : (
                 <>

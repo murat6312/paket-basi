@@ -41,6 +41,8 @@ function ledger(days: string[], grossPerDay: number): LedgerData {
     gross: grossPerDay,
     tips: 0,
     km: null,
+    area: null,
+    startMinute: null,
     note: null,
     source: 'elle',
   }));
