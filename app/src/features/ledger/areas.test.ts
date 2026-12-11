@@ -48,9 +48,17 @@ describe('district names', () => {
     expect(recentAreas([])).toEqual([]);
   });
 
-  it('names each district by its latest spelling', () => {
+  it('names each district by its spelling with Turkish letters when used as often', () => {
     const labels = areaLabels(entries);
     expect(labels.get(areaKey('KADIKOY'))).toBe('Kadıköy');
     expect(labels.size).toBe(3);
+    // The ASCII spelling typed last does not replace the Turkish one.
+    expect(areaLabels([work('2026-12-11', 'kadikoy'), work('2026-12-10', 'KADIKÖY')]).get('kadikoy')).toBe('KADIKÖY');
+    expect(recentAreas([work('2026-12-11', 'kadikoy'), work('2026-12-10', 'KADIKÖY')])).toEqual(['KADIKÖY']);
+  });
+
+  it('prefers the spelling used most often', () => {
+    const list = [work('2026-12-11', 'KADIKÖY'), work('2026-12-10', 'Kadıköy'), work('2026-12-09', 'Kadıköy')];
+    expect(areaLabels(list).get('kadikoy')).toBe('Kadıköy');
   });
 });

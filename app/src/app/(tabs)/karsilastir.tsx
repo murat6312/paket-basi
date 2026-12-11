@@ -21,16 +21,19 @@ function Ranking({ title, rows, name, empty }: { title: string; rows: GroupRow[]
       {rows.length === 0 ? <Label>{empty ?? 'Bu dönemde saat girilmiş kayıt yok.'}</Label> : null}
       {rows.map((r) => (
         <View key={r.key} style={{ paddingVertical: 6, gap: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ color: c.text, fontWeight: '600' }}>{name(r.key)}</Text>
-            <Text style={{ color: c.text, fontWeight: '600' }}>{r.netPerHour == null ? '–' : `${formatTL(r.netPerHour)}/sa`}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+            {/* A long district name wraps; the figure on the right always stays visible. */}
+            <Text style={{ color: c.text, fontWeight: '600', flex: 1, flexShrink: 1 }}>{name(r.key)}</Text>
+            <Text style={{ color: c.text, fontWeight: '600', flexShrink: 0 }}>{r.netPerHour == null ? '–' : `${formatTL(r.netPerHour)}/sa`}</Text>
           </View>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: c.line }}>
             <View
               style={{ height: 8, borderRadius: 4, backgroundColor: c.accent, width: `${Math.max(0, ((r.netPerHour ?? 0) / best) * 100)}%` }}
             />
           </View>
-          <Text style={{ color: c.muted, fontSize: 12 }}>{`${formatMinutes(r.minutes)} · net ${formatTL(r.net)}`}</Text>
+          <Text style={{ color: c.muted, fontSize: 12 }}>
+            {r.minutes > 0 ? `${formatMinutes(r.minutes)} · net ${formatTL(r.net)}` : `saat girilmemiş · kazanç ${formatTL(r.income)}`}
+          </Text>
         </View>
       ))}
     </Card>
@@ -76,7 +79,7 @@ export default function CompareScreen() {
       <Ranking title="Haftanın gününe göre" rows={byWeekday(s, withHours, range)} name={(key) => WEEKDAYS[Number(key)]} />
       <Ranking
         title="İlçeye göre"
-        rows={byArea(s, withHours, range)}
+        rows={byArea(s, data.entries, range)}
         name={(key) => areas.get(key) ?? key}
         empty="Bu dönemde ilçe yazılmış kayıt yok. Kazanç yazarken ilçeyi de girersen burada sıralanır."
       />
@@ -84,10 +87,10 @@ export default function CompareScreen() {
         title="Günün saatine göre"
         rows={bySlot(s, withHours, range)}
         name={(key) => SLOTS.find((slot) => slot.key === key)?.label ?? key}
-        empty="Bu dönemde başlangıç saati yazılmış kayıt yok. Kazanç yazarken başlangıç saatini de girersen burada sıralanır."
+        empty="Bu dönemde hem başlangıç saati hem çalışılan saat yazılmış kayıt yok. Kazanç yazarken ikisini de girersen burada sıralanır."
       />
       <Label>
-        Masraflar platformlara, günlere, ilçelere ve saatlere çalışılan süreye göre paylaştırılır. Saat girilmeyen kayıtlar bu sıralamaya girmez.
+        Masraflar platformlara, günlere, ilçelere ve saatlere çalışılan süreye göre paylaştırılır. Saat girilmeyen kayıtlar saat başı sıralamaya girmez; ilçede “saat girilmemiş” diye ayrıca gösterilir.
         Günün saatinde bir vardiyanın kazancı süresine eşit yayılır; rakam o saatlerde çalışılan vardiyaların ortalamasıdır.
       </Label>
     </Screen>

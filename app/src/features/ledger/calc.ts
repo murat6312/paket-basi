@@ -166,9 +166,21 @@ export function byWeekday(summary: Summary, entries: WorkEntry[], range: Range):
   return groupBy(summary, entries, range, (e) => whole(e, String(weekdayIndex(e.day))));
 }
 
-/** By district; entries without a district are left out. Keys come from `areaKey`. */
+/**
+ * By district; entries without a district are left out. Keys come from `areaKey`. Hours are not needed to be
+ * listed: a district whose entries have no hours gets a row with its income and no figure per hour.
+ */
 export function byArea(summary: Summary, entries: WorkEntry[], range: Range): GroupRow[] {
-  return groupBy(summary, entries, range, (e) => (e.area ? whole(e, areaKey(e.area)) : []));
+  const withArea = entries.filter((e) => e.area && inRange(e.day, range));
+  const rows = groupBy(summary, withArea.filter((e) => e.minutes > 0), range, (e) => whole(e, areaKey(e.area!)));
+  const untimed = new Map<string, number>();
+  for (const e of withArea) {
+    const key = areaKey(e.area!);
+    if (e.minutes > 0 || rows.some((r) => r.key === key)) continue;
+    untimed.set(key, (untimed.get(key) ?? 0) + e.gross + e.tips);
+  }
+  for (const [key, income] of untimed) rows.push({ key, minutes: 0, income, net: income, netPerHour: null });
+  return rows;
 }
 
 /** Times of day, in minutes after midnight. Lunch and dinner are the delivery peaks; the night slot wraps past midnight. */

@@ -174,6 +174,19 @@ describe('byArea', () => {
     expect(rows[1].minutes).toBe(1200);
     expect(rows[1].netPerHour).toBe(21000);
   });
+
+  it('lists districts whose entries have no hours, after the ranked ones', () => {
+    const entries = [
+      work('2026-12-07', { area: 'Kadıköy', gross: 200000, minutes: 600 }),
+      work('2026-12-08', { area: 'Kadıköy', gross: 100000, minutes: 0 }),
+      work('2026-12-09', { area: 'Ümraniye', gross: 300000, minutes: 0 }),
+    ];
+    const rows = byArea(summarize(range, entries, [], []), entries, range);
+    expect(rows.map((r) => [r.key, r.minutes, r.income, r.netPerHour])).toEqual([
+      ['kadikoy', 600, 200000, 20000],
+      ['umraniye', 0, 300000, null],
+    ]);
+  });
 });
 
 describe('time of day', () => {
