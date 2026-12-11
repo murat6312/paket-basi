@@ -1,18 +1,18 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
 
 import { saveExpense, saveWorkEntry } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES } from '@/features/ledger/types';
-import { type DraftForm, fromForm, isDuplicate, overlapsPayout, toForm } from '@/features/scan/draft';
+import { batchFlags, type DraftForm, fromForm, readForm, toForm } from '@/features/scan/draft';
 import { dayFromPhoto } from '@/features/scan/parse';
 import { scanPhoto } from '@/features/scan/statement';
 import { today } from '@/lib/dates';
 import { DayPicker } from '@/ui/DayPicker';
-import { Body, Button, Card, Chips, Field, Label, Screen, Segmented } from '@/ui/kit';
+import { Body, Button, Card, Chips, closeForm, Field, Label, Screen, Segmented } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
 import TextReader from '../../modules/text-reader';
 
@@ -22,8 +22,6 @@ type Item = {
   uri: string;
   status: 'okunuyor' | 'hazir' | 'hata' | 'kaydedildi' | 'atlandi';
   form?: DraftForm;
-  duplicate?: boolean;
-  overlap?: boolean;
   note?: string;
 };
 
@@ -75,19 +73,13 @@ export default function ScanScreen() {
           scan.kind === 'ekstre'
             ? `Hesap hareketinden ${scan.drafts.length} kayıt${scan.skipped ? `, ${scan.skipped} ilgisiz satır atlandı` : ''}`
             : undefined;
-        const cards: Item[] = scan.drafts.map((d, n) => {
-          const form = toForm(d, data, defaultPlatform, defaultArea);
-          const saveable = fromForm(form);
-          return {
-            key: `${asset.uri}#${n}`,
-            uri: asset.uri,
-            status: 'hazir',
-            form,
-            note: n === 0 ? note : undefined,
-            duplicate: saveable ? isDuplicate(saveable, data) : false,
-            overlap: saveable ? overlapsPayout(saveable, data) : false,
-          };
-        });
+        const cards: Item[] = scan.drafts.map((d, n) => ({
+          key: `${asset.uri}#${n}`,
+          uri: asset.uri,
+          status: 'hazir',
+          form: toForm(d, data, defaultPlatform, defaultArea),
+          note: n === 0 ? note : undefined,
+        }));
         setItems((list) => list.flatMap((i) => (i.key === asset.uri ? cards : [i])));
       } catch {
         update(asset.uri, { status: 'hata' });
@@ -114,16 +106,21 @@ export default function ScanScreen() {
 
   const ready = items.filter((i) => i.status === 'hazir');
   const reading = items.some((i) => i.status === 'okunuyor');
+  // Checked on every change: against the ledger and against the other cards of this batch.
+  const saveables = ready.map((i) => (i.form ? fromForm(i.form) : null));
+  const flags = data ? batchFlags(saveables, data) : [];
+  const flagsOf = (item: Item) => flags[ready.indexOf(item)] ?? { duplicate: false, overlap: false };
+  // "Save all" leaves duplicates, double counts, and unsure cards until the courier has typed an amount.
+  const toSave = ready.filter((i, n) => !flags[n]?.duplicate && !flags[n]?.overlap && !(i.form?.unsure && saveables[n] == null));
 
   const saveAll = async () => {
-    const toSave = ready.filter((i) => !i.duplicate && !i.overlap && !i.form?.unsure);
     let missing = 0;
     for (const i of toSave) if (!(await saveOne(i))) missing++;
     await refresh();
     if (missing > 0) {
-      Alert.alert('Tutarı okunamayanlar var', `${missing} kartta tutar boş. Yazıp tek tek kaydedebilirsin.`);
+      Alert.alert('Eksik ya da okunamayan alan var', `${missing} kartta tutar boş ya da bir alan okunamadı. Düzeltip tek tek kaydedebilirsin.`);
     } else if (ready.length === toSave.length) {
-      router.back();
+      closeForm();
     }
   };
 
@@ -173,13 +170,14 @@ export default function ScanScreen() {
               {item.note ? <Label>{item.note}</Label> : null}
               {item.form.unsure ? (
                 <Text style={{ color: c.bad }}>
-                  Bu görüntüde kazanç ya da masraf bulamadım. Yanlış görüntüyse Atla; değilse tutarı kendin yaz. “Hepsini kaydet” bunu atlar.
+                  Bu görüntüde kazanç ya da masraf tutarı bulamadım. Yanlış görüntüyse Atla; değilse tutarı kendin yaz. Tutarı yazana kadar
+                  “Hepsini kaydet” bunu atlar.
                 </Text>
               ) : null}
               {item.form.payout ? <Label>Banka ödemesi: genelde bir haftalık hakediştir. Nakit sipariş topladıysan platformun düştüğü tutar burada görünmez.</Label> : null}
-              {item.duplicate ? (
+              {flagsOf(item).duplicate ? (
                 <Text style={{ color: c.bad }}>Bu kayıt zaten eklenmiş görünüyor; “Hepsini kaydet” bunu atlar.</Text>
-              ) : item.overlap ? (
+              ) : flagsOf(item).overlap ? (
                 <Text style={{ color: c.bad }}>
                   Bu platformun aynı haftası için hem günlük kazanç hem banka ödemesi var; ikisi birlikte kazancı iki kez sayar. “Hepsini kaydet” bunu
                   atlar, emin isen tek başına kaydet.
@@ -198,8 +196,20 @@ export default function ScanScreen() {
                   <Field label="Saat" value={item.form.hours} onChangeText={(hours) => setForm(item.key, { hours })} keyboardType="decimal-pad" placeholder="–" />
                   <Field label="Paket" value={item.form.packages} onChangeText={(packages) => setForm(item.key, { packages })} keyboardType="number-pad" placeholder="–" />
                   {item.form.payout ? null : (
-                    <Field label="İlçe" hint="İsteğe bağlı" value={item.form.area} onChangeText={(area) => setForm(item.key, { area })} placeholder="–" autoCapitalize="words" maxLength={40} />
+                    <>
+                      <Field
+                        label="Başlangıç saati"
+                        hint="İsteğe bağlı. Örnek: 1830"
+                        value={item.form.start}
+                        onChangeText={(start) => setForm(item.key, { start })}
+                        keyboardType="number-pad"
+                        placeholder="–"
+                        maxLength={5}
+                      />
+                      <Field label="İlçe" hint="İsteğe bağlı" value={item.form.area} onChangeText={(area) => setForm(item.key, { area })} placeholder="–" autoCapitalize="words" maxLength={40} />
+                    </>
                   )}
+                  <Field label="Kilometre" hint="İsteğe bağlı" value={item.form.km} onChangeText={(km) => setForm(item.key, { km })} keyboardType="decimal-pad" placeholder="–" />
                 </>
               ) : (
                 <>
@@ -223,8 +233,9 @@ export default function ScanScreen() {
                     kind="secondary"
                     title="Kaydet"
                     onPress={async () => {
-                      if (!(await saveOne(item))) Alert.alert('Tutar eksik', 'Kaydetmeden önce tutarı yaz.');
-                      else await refresh();
+                      const read = item.form ? readForm(item.form) : null;
+                      if (read && !read.ok) Alert.alert(read.problem.title, read.problem.message);
+                      else if (await saveOne(item)) await refresh();
                     }}
                   />
                 </View>
@@ -235,9 +246,9 @@ export default function ScanScreen() {
       ))}
 
       {ready.length > 0 ? (
-        <Button testID="hepsini-kaydet" title={`Hepsini kaydet (${ready.filter((i) => !i.duplicate && !i.overlap && !i.form?.unsure).length})`} onPress={saveAll} disabled={reading} />
+        <Button testID="hepsini-kaydet" title={`Hepsini kaydet (${toSave.length})`} onPress={saveAll} disabled={reading} />
       ) : null}
-      {items.length > 0 && ready.length === 0 && !reading ? <Button title="Bitti" onPress={() => router.back()} /> : null}
+      {items.length > 0 && ready.length === 0 && !reading ? <Button title="Bitti" onPress={closeForm} /> : null}
       <Label>Okunan rakamları kaydetmeden önce kontrol et. Yanlış okunan alana dokunup düzeltebilirsin.</Label>
     </Screen>
   );

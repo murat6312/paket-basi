@@ -32,3 +32,9 @@ const LIST = 'tr.com.param.android__05.img';
   );
   expect(wrong).toEqual([]);
 });
+
+(screens ? it : it.skip)('no bank screen becomes an income card, not even one without an amount ("işlemlerimden getir")', () => {
+  const others = Object.entries(screens ?? {}).filter(([name]) => name !== LIST);
+  const income = others.flatMap(([name, ocr]) => scanPhoto(ocr, '2026-12-10').drafts.filter((d) => d.kind === 'gelir').map(() => name));
+  expect(income).toEqual([]);
+});

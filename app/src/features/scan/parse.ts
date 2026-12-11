@@ -123,9 +123,24 @@ export const PLATFORMS: [string, string][] = [
   ['paket taxi', 'Paket Taxi'],
 ];
 
-/** Platform named in folded text, matched at a word start; "getiri" (investment return) is not Getir. */
-export function findPlatform(folded: string): string | null {
-  return PLATFORMS.find(([k]) => new RegExp(`(^|[^a-z])${k}`).test(folded.replace(/getiri/g, '')))?.[1] ?? null;
+/**
+ * "getir" is also the verb "bring" ("İşlemlerimden getir" in a bank app). It names the platform only as a word of
+ * its own written with a capital ("Getir", "GETİR PERAKENDE") and not after a word ending in "-den/-dan" ("from"),
+ * or alone on its line, as the lowercase logo is.
+ */
+function namesGetir(line: string): boolean {
+  const words = line.split(/[^A-Za-zÇĞİÖŞÜçğıöşü]+/).filter(Boolean);
+  if (words.length === 1 && fold(words[0]) === 'getir') return true;
+  return words.some((w, i) => /^(Getir|GET[İI]R)$/.test(w) && !(i > 0 && /[dt][ae]n$/.test(fold(words[i - 1]))));
+}
+
+/** Platform named in one line of text, matched at a word start; "getiri" (investment return) is not Getir. */
+export function findPlatform(line: string): string | null {
+  const folded = fold(line);
+  for (const [key, name] of PLATFORMS) {
+    if (key === 'getir' ? namesGetir(line) : new RegExp(`(^|[^a-z])${key}`).test(folded)) return name;
+  }
+  return null;
 }
 
 export const EXPENSE_KEYWORDS: [ExpenseType, string[]][] = [
@@ -201,8 +216,7 @@ function findPackages(rows: Row[]): number | null {
 }
 
 function parseIncome(rows: Row[], day: Day): IncomeDraft {
-  const all = rows.map((r) => r.folded).join(' ');
-  const platform = findPlatform(all);
+  const platform = rows.map((r) => findPlatform(r.text)).find((p) => p != null) ?? null;
   const tips = amountFor(rows, (r) => has(r, 'bahsis', 'tip'));
   const notTip = (r: Row) => !has(r, 'bahsis');
   let gross: number | null = null;
@@ -246,8 +260,13 @@ export function parseScan(ocr: OcrResult, fallbackDay: Day): Draft {
   const day = findDay(rows, fallbackDay) ?? fallbackDay;
   const any = (words: string[]) => rows.some((r) => words.some((w) => r.folded.includes(w)));
   const receipt = any(RECEIPT_WORDS) || (any(['kdv']) && any(['toplam']));
-  const platformNamed = rows.some((r) => findPlatform(r.folded) != null);
-  if (!receipt && (platformNamed || (any(EARNING_WORDS) && !any(NOT_COURIER_WORDS)))) return parseIncome(rows, day);
+  const platformNamed = rows.some((r) => findPlatform(r.text) != null);
+  if (!receipt && (platformNamed || (any(EARNING_WORDS) && !any(NOT_COURIER_WORDS)))) {
+    const income = parseIncome(rows, day);
+    // A word like "kazanç" alone is weak: without a platform name and an amount it is some other screen.
+    if (income.gross == null && !platformNamed) return { kind: 'bilinmiyor', day, amount: null };
+    return income;
+  }
   if (receipt) return parseExpense(rows, day);
   // Anything else (a bank dashboard, a wrong photo) gets no guessed amount: a wrong number would be saved silently.
   return { kind: 'bilinmiyor', day, amount: null };

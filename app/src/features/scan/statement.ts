@@ -122,7 +122,7 @@ export function parseStatement(rows: Row[], fallbackDay: Day): { drafts: Draft[]
       continue;
     }
     const txDay = day ?? current;
-    const platform = findPlatform(r.folded);
+    const platform = findPlatform(r.text);
     const expenseType = EXPENSE_KEYWORDS.find(([, words]) => words.some((w) => ` ${r.folded} `.includes(w)))?.[0] ?? null;
     const incoming = money.sign === 1 || (money.sign === 0 && has(r, INCOMING_WORDS));
     const outgoing = money.sign === -1 || (money.sign === 0 && has(r, OUTGOING_WORDS));

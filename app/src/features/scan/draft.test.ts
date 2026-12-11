@@ -1,5 +1,5 @@
 import type { LedgerData } from '../ledger/db';
-import { fromForm, isDuplicate, matchPlatform, overlapsPayout, toForm } from './draft';
+import { batchFlags, fromForm, isDuplicate, matchPlatform, overlapsPayout, readForm, toForm } from './draft';
 
 const data: LedgerData = {
   platforms: [
@@ -127,5 +127,64 @@ describe('isDuplicate', () => {
     expect(isDuplicate(income, data)).toBe(true);
     expect(isDuplicate(fuel, data)).toBe(true);
     expect(isDuplicate(other, data)).toBe(false);
+  });
+});
+
+describe('start time and kilometres on a photo card', () => {
+  const draft = { kind: 'gelir' as const, day: '2026-12-11', platform: null, gross: 1000, tips: null, packages: null, minutes: 480 };
+
+  it('start empty and are saved like the manual form', () => {
+    const form = toForm(draft, data, 5);
+    expect(form).toMatchObject({ start: '', km: '', hours: '8' });
+    expect(fromForm({ ...form, start: '8:30', km: '1.250' })).toMatchObject({ entry: { startMinute: 510, km: 1250 } });
+  });
+
+  it('refuse what cannot be read instead of dropping it', () => {
+    const form = toForm(draft, data, 5);
+    expect(readForm({ ...form, km: '12km' })).toMatchObject({ ok: false, problem: { title: 'Kilometre okunamadı' } });
+    expect(readForm({ ...form, gross: '-500' })).toMatchObject({ ok: false, problem: { title: 'Kazanç eksi olamaz' } });
+    expect(fromForm({ ...form, packages: '-3' })).toBeNull();
+  });
+
+  it('never puts a start time on a bank payout', () => {
+    const form = toForm({ ...draft, payout: true }, data, 5);
+    expect(fromForm({ ...form, start: '18:00' })).toMatchObject({ entry: { startMinute: null } });
+  });
+});
+
+describe('an earnings screen without a readable total', () => {
+  it('is marked unsure, and can be saved once an amount is typed', () => {
+    const form = toForm({ kind: 'gelir', day: '2026-12-11', platform: 'Getir', gross: null, tips: null, packages: null, minutes: null }, data, 5);
+    expect(form).toMatchObject({ kind: 'gelir', gross: '', unsure: true });
+    expect(fromForm(form)).toBeNull();
+    expect(fromForm({ ...form, gross: '1.500' })).toMatchObject({ entry: { gross: 150000 } });
+  });
+});
+
+describe('batchFlags', () => {
+  const income = (day: string, gross: number, payout = false) =>
+    fromForm(toForm({ kind: 'gelir', day, platform: 'Yemeksepeti', gross, tips: null, packages: null, minutes: null, payout }, data, 5))!;
+
+  it('flags the second copy of the same image in one batch', () => {
+    expect(batchFlags([income('2026-12-11', 184075), income('2026-12-11', 184075)], data)).toEqual([
+      { duplicate: false, overlap: false },
+      { duplicate: true, overlap: false },
+    ]);
+  });
+
+  it('flags a daily earning and a payout of the same platform picked together', () => {
+    expect(batchFlags([income('2026-12-08', 184075), income('2026-12-12', 950000, true), null], data)).toEqual([
+      { duplicate: false, overlap: true },
+      { duplicate: false, overlap: true },
+      { duplicate: false, overlap: false },
+    ]);
+  });
+
+  it('keeps the ledger checks', () => {
+    const saved = fromForm(toForm({ kind: 'gelir', day: '2026-12-10', platform: 'Trendyol', gross: 245000, tips: null, packages: null, minutes: null }, data, 5))!;
+    expect(batchFlags([saved, income('2026-12-11', 1000)], data)).toEqual([
+      { duplicate: true, overlap: false },
+      { duplicate: false, overlap: false },
+    ]);
   });
 });

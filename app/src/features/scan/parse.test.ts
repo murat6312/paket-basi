@@ -1,4 +1,4 @@
-import { amountsIn, dayFromPhoto, fold, type OcrResult, parseScan } from './parse';
+import { amountsIn, dayFromPhoto, findPlatform, fold, type OcrResult, parseScan } from './parse';
 
 /** Synthetic OCR output: one array per visual row; items are spaced left to right. */
 function ocr(rows: string[][]): OcrResult {
@@ -136,6 +136,35 @@ describe('unrelated bank screens', () => {
     ['a portfolio', [['Portföyüm'], ['134.030,69 TL'], ['Yatırım Fonları', '109.937,86 TL']]],
   ])('%s gives no amount', (_, rows) => {
     expect(parseScan(ocr(rows), TODAY)).toEqual({ kind: 'bilinmiyor', day: TODAY, amount: null });
+  });
+});
+
+describe('screens that only mention earnings', () => {
+  it('gives no income card for "kazanç" without a platform or an amount', () => {
+    const rows = [['Kampanyalar'], ['Arkadaşını getir, kazanç sağla'], ['Detaylar']];
+    expect(parseScan(ocr(rows), TODAY)).toEqual({ kind: 'bilinmiyor', day: TODAY, amount: null });
+  });
+
+  it('keeps a named platform screen without a total as income with no amount, for the card to flag', () => {
+    expect(parseScan(ocr([['Trendyol Go'], ['Kazançlarım'], ['Henüz kazanç yok']]), TODAY)).toMatchObject({ kind: 'gelir', platform: 'Trendyol Go', gross: null });
+  });
+});
+
+describe('findPlatform', () => {
+  it.each([
+    ['İşlemlerimden getir', null],
+    ['İşlemlerimden Getir', null],
+    ['Para getir', null],
+    ['Getiri oranı %45', null],
+    ['Getir', 'Getir'],
+    ['getir', 'Getir'],
+    ['GETİR PERAKENDE LOJ', 'Getir'],
+    ['GETIR PERAKENDE', 'Getir'],
+    ['Getir kurye kazancı', 'Getir'],
+    ['YEMEK SEPETI ELEKTRONIK', 'Yemeksepeti'],
+    ['Trendyol Go', 'Trendyol Go'],
+  ])('%s → %p', (text, expected) => {
+    expect(findPlatform(text)).toBe(expected);
   });
 });
 
