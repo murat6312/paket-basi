@@ -5,7 +5,7 @@ import { captureRef } from 'react-native-view-shot';
 
 import { byPlatform, summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
-import { formatDayShort, today, weekOf } from '@/lib/dates';
+import { addDays, formatDayShort, today } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { Body, Button, Card, Screen } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
@@ -19,7 +19,8 @@ export default function ShareWeekScreen() {
   const [hideMoney, setHideMoney] = useState(false);
   if (!data) return <Screen edges={[]}>{null}</Screen>;
 
-  const range = weekOf(today());
+  // The last seven days, not the calendar week: on a Monday the calendar week would be empty.
+  const range = { start: addDays(today(), -6), end: today() };
   const s = summarize(range, data.entries, data.expenses, data.recurring);
   const best = byPlatform(s, data.entries.filter((e) => e.minutes > 0), range)[0];
   const bestName = best ? data.platforms.find((p) => String(p.id) === best.key)?.name : null;
@@ -44,13 +45,12 @@ export default function ShareWeekScreen() {
     <Screen edges={[]}>
       {/* Captured as the shared image: fixed colours so it looks the same in dark mode. */}
       <View ref={card} collapsable={false} style={{ backgroundColor: ORANGE, borderRadius: 20, padding: 24, aspectRatio: 1 }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>Bu haftam</Text>
+        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>Son 7 günüm</Text>
         <Text style={{ color: '#FFE3D3', fontSize: 15 }}>{`${formatDayShort(range.start)} – ${formatDayShort(range.end)}`}</Text>
         {hideMoney ? (
           <>
             {big('Çalıştığım', `${s.workedDays} gün · ${s.minutes ? formatMinutes(s.minutes) : '0 sa'}`)}
             {big('Teslim ettiğim', `${s.packages} paket`)}
-            {s.income > 0 ? big('Masrafa giden', `%${Math.round((s.costs / s.income) * 100)}`) : null}
           </>
         ) : (
           <>
@@ -60,7 +60,7 @@ export default function ShareWeekScreen() {
           </>
         )}
         <View style={{ flex: 1 }} />
-        {bestName ? <Text style={{ color: '#FFFFFF', fontSize: 15 }}>{`En kârlı platformum: ${bestName}`}</Text> : null}
+        {bestName && !hideMoney ? <Text style={{ color: '#FFFFFF', fontSize: 15 }}>{`En kârlı platformum: ${bestName}`}</Text> : null}
         <Text style={{ color: '#FFE3D3', fontSize: 13, marginTop: 6 }}>Kurye Defteri ile hesaplandı · vergi hariç</Text>
       </View>
 
