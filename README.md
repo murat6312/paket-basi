@@ -69,7 +69,7 @@ Platforms pay couriers weekly by bank transfer, and fuel is usually paid by card
   - A date with a time under a row applies to that row.
   - In early January, "10 Ara" means the previous December.
 - **Amounts:** bank apps centre the amount next to a two-line description, so ML Kit reads it as a separate row. `mergeAmountRows` joins it back using the line positions.
-- **Double counting:** a weekly payout and the daily screenshots of the same platform describe the same work. When both exist within 9 days, the card warns and "save all" skips it.
+- **Double counting:** a weekly payout and the daily screenshots of the same platform describe the same work. When both exist within 9 days, in the ledger or among the cards picked together, the card warns and "save all" skips it. The same screenshot picked twice is flagged the same way.
 
 A known gap: if the courier collected cash from customers, the platform deducts it from the payout. In that case the bank shows less than the courier earned, and the card says so.
 
@@ -95,8 +95,9 @@ A known gap: if the courier collected cash from customers, the platform deducts 
   - A finished month's costs are spread over the days worked that month.
   - The current month is charged by calendar day, up to today. So the first workday of a month does not carry the whole month, and mid-month figures compare costs to date with income to date.
 - **Compare tab:** costs are split across platforms and weekdays by hours worked. The tab ranks them by net per hour.
-  - **District:** an entry can carry the district worked, typed once and then picked from the recent ones. Spelling differences ("Kadıköy", "kadikoy") count as one district. Entries without a district are left out of that ranking.
+  - **District:** an entry can carry the district worked, typed once and then picked from the recent ones. Spelling differences ("Kadıköy", "kadikoy") count as one district, shown in the spelling used most often (Turkish letters win a tie). Entries without a district are left out of that ranking; a district whose entries have no hours is listed with its income and no figure per hour.
   - **Time of day:** an entry can carry a start time. Its hours are split over five parts of the day (06–11, 11–15, 15–18, 18–23, 23–06), and its income is spread by minutes. A shift that starts at 17:00 and lasts four hours counts one hour in the afternoon and three in the evening.
+- **Typed numbers:** a comma is the decimal mark and a dot separates thousands, as in amounts: "1.250" km is 1250, "85,5" is 85.5. A dot not followed by groups of three digits still reads as a decimal ("85.5"); litres always read a dot as a decimal. Hours take "8,5" or "8:30". A field that cannot be read, a negative amount, a zero income or an amount over 1.000.000 TL is refused with a message, never saved as zero or empty.
 - **Cost per kilometre:** fuel, maintenance and tyres divided by the kilometres entered. Summary says so when some entries have no kilometres.
 
 ### Income tax estimate
@@ -105,7 +106,7 @@ The app gives an estimate only. The screens say so next to every figure and poin
 
 - **Methods:** the courier picks the simplified method (basit usul), the real method (gerçek usul) or "don't know". Simplified-method business income is exempt (GVK mükerrer 20/A). "Don't know" shows no tax figure.
 - **Real method:** the 2026 brackets for non-wage income apply: 15 / 20 / 27 / 35 / 40 %, with limits at 190k / 400k / 1M / 5.3M TL ([Tebliğ Seri No. 332](https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/)). The young entrepreneur exemption is optional: 400,000 TL in 2026 ([source](https://www.muhasebenews.com/2026-yili-genc-girisimci-vergi-tesviki-uygulamasi/)).
-- **Calculation:** the year's profit to date is scaled to twelve months, using at least 30 days of data. The tariff gives an effective rate, and that rate is applied to the selected period.
+- **Calculation:** the year's profit to date is scaled to twelve months over the days since the year's first record (at least 30), so a courier who started in December is not averaged over the whole year. The tariff gives an effective rate, and that rate is applied to the selected period.
 - **Assumptions:** platform payouts are entered without VAT, Bağ-Kur is already a cost, and provisional tax is a prepayment of the same annual tax. The rules live in `src/features/tax/tax.ts`, one entry per year.
 
 ### Subscription (switched off)
@@ -114,7 +115,7 @@ The plan is a free tier (daily entries, summaries for the last 30 days) and a pa
 
 ### Weekly card
 
-The card is a square image of the week: net, net per hour, days worked and the best platform. It is shared through the system share sheet. "Hide amounts" leaves only days, hours, packages and the cost share, so a courier can post it in a group.
+The card is a square image of the last seven days (a calendar week would be empty on a Monday): net, net per hour, days worked and the best platform. It is shared through the system share sheet. "Hide amounts" leaves only days, hours and packages, as the switch says, so a courier can post it in a group.
 
 ### Project structure
 
@@ -139,7 +140,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 141 unit tests: money, dates, summaries, districts, time of day, OCR parsing, bank statements, real-OCR fixtures, drafts, backup, tax, subscription rules, database migrations
+npm test            # 226 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, bank statements, real-OCR fixtures, drafts, backup, tax, subscription rules, database migrations
 npm run typecheck   # writes the typed routes (.expo/types) with `expo customize tsconfig.json`, then runs tsc; a stale .expo/types makes plain tsc fail
 npx expo lint
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
