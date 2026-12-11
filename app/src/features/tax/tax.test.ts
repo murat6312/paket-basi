@@ -94,6 +94,16 @@ describe('estimateTax', () => {
     expect(e.annualProfit).toBe(Math.round((TL(10_000) * 365) / 30));
   });
 
+  it('scales by the days since the first record, not since 1 January', () => {
+    // Started on 1 December: 11 days × 2.000 TL by 11 December, scaled over 30 days (the minimum).
+    const december = ledger(everyDay(2026).filter((d) => d >= '2026-12-01' && d <= '2026-12-11'), TL(2_000));
+    const e = estimateTax({ start: '2026-12-01', end: '2026-12-31' }, december, { method: 'gercek', young: false }, '2026-12-11');
+    expect(e.annualProfit).toBe(Math.round((TL(22_000) * 365) / 30));
+    // 60 days of data from 13 October: scaled over 60 days, the same as a full year of 2.000 TL a day.
+    const autumn = ledger(everyDay(2026).filter((d) => d >= '2026-10-13' && d <= '2026-12-11'), TL(2_000));
+    expect(estimateTax({ start: '2026-12-01', end: '2026-12-31' }, autumn, { method: 'gercek', young: false }, '2026-12-11').annualProfit).toBe(TL(730_000));
+  });
+
   it('charges nothing on a loss', () => {
     const loss = { ...data, expenses: [{ id: 1, day: '2026-06-01', type: 'bakim' as const, amount: TL(1_000_000), liters: null, note: null, source: 'elle' as const }] };
     expect(estimateTax(year, loss, { method: 'gercek', young: false }, '2027-02-01').tax).toBe(0);

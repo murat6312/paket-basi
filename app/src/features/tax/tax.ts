@@ -67,10 +67,21 @@ export type TaxEstimate = {
   year: number;
 };
 
+/** The first day of the year (up to `asOf`) with an entry, an expense or a fixed cost; `asOf` when there is none. */
+function firstRecord(data: LedgerData, yearStart: Day, asOf: Day): Day {
+  const days = [
+    ...data.entries.map((e) => e.day),
+    ...data.expenses.map((x) => x.day),
+    ...data.recurring.map((r) => `${r.startMonth}-01`),
+  ].map((d) => (d < yearStart ? yearStart : d));
+  return days.filter((d) => d <= asOf).sort()[0] ?? asOf;
+}
+
 /**
  * Tax for a range = range profit × the year's expected effective rate.
- * The current year's profit so far is scaled to a full year (at least 30 days of data, so a good first week
- * does not imply a huge year). Past years use their actual profit.
+ * The current year's profit so far is scaled to a full year by the days since the first record of the year
+ * (at least 30, so a good first week does not imply a huge year): a courier who started in December is not
+ * averaged over January to November. Past years use their actual profit.
  */
 export function estimateTax(range: Range, data: LedgerData, settings: TaxSettings, asOf: Day): TaxEstimate {
   const year = Number(range.end.slice(0, 4));
@@ -82,7 +93,7 @@ export function estimateTax(range: Range, data: LedgerData, settings: TaxSetting
 
   let annualProfit = toDate.net;
   if (isCurrent) {
-    const elapsed = Math.round((fromDay(asOf).getTime() - fromDay(yearStart).getTime()) / 86_400_000) + 1;
+    const elapsed = Math.round((fromDay(asOf).getTime() - fromDay(firstRecord(data, yearStart, asOf)).getTime()) / 86_400_000) + 1;
     annualProfit = Math.round((toDate.net * 365) / Math.max(elapsed, 30));
   }
   const empty = { annualProfit, effectiveRate: 0, year: rulesYear };
