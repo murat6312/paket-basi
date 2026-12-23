@@ -1,0 +1,79 @@
+# Runs the iPhone build in a simulator, since there is no Mac here: reads the sample images with Apple's text reader and
+# walks through the app, saving a screenshot of every step. Mac minutes count tenfold, so it only runs when asked.
+#   gh workflow run iphone.yml -f build=<URL of a finished "ios-simulator" EAS build>
+name: iPhone simulator
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: URL of the simulator build (.tar.gz) from EAS
+        required: true
+  push:
+    branches: [iphone-deneme]
+    paths: ['.github/workflows/iphone.yml', 'app/.maestro/**']
+
+env:
+  APP: com.mehmetmetintekin.kuryedefteri
+  BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/Toym5c2Cm09ccjgugrvSfQjMgK_I_Rb3Iztxrfmy-x0.tar.gz' }}
+  MAESTRO_CLI_NO_ANALYTICS: 1
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start a Turkish iPhone
+        run: |
+          mkdir -p ../out/ocr ../out/shots
+          sw_vers; xcodebuild -version
+          PHONE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone 1[5-9]( Pro)?$"))] | last | .udid')
+          xcrun simctl list devices available | grep "$PHONE"
+          echo "PHONE=$PHONE" >> "$GITHUB_ENV"
+          xcrun simctl boot "$PHONE" && xcrun simctl bootstatus "$PHONE" > /dev/null
+          xcrun simctl spawn "$PHONE" defaults write -g AppleLanguages -array tr-TR
+          xcrun simctl spawn "$PHONE" defaults write -g AppleLocale -string tr_TR
+          xcrun simctl shutdown "$PHONE" && xcrun simctl boot "$PHONE"
+
+      - name: Read the sample images with Apple's text reader
+        run: |
+          swiftc -parse-as-library -o /tmp/read-text scripts/read-text-mac.swift modules/text-reader/ios/TextLines.swift
+          /tmp/read-text ../out/ocr test-fixtures/scans/*.png
+
+      - name: Install the app and the test tool
+        run: |
+          curl -fsSL "$BUILD" -o /tmp/app.tar.gz && mkdir -p /tmp/app && tar -xzf /tmp/app.tar.gz -C /tmp/app
+          curl -fsSL https://get.maestro.mobile.dev | bash > /dev/null
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          xcrun simctl bootstatus "$PHONE" > /dev/null
+          xcrun simctl install "$PHONE" "$(find /tmp/app -maxdepth 2 -name '*.app' | head -1)"
+          xcrun simctl addmedia "$PHONE" test-fixtures/scans/magaza-kazanc.png test-fixtures/scans/magaza-yakit.png test-fixtures/scans/magaza-yemek.png
+          xcrun simctl status_bar "$PHONE" override --time 22:15 --batteryState charged --batteryLevel 100 --wifiBars 3
+
+      - name: Walk through the app
+        run: |
+          cd ../out/shots
+          for flow in ../../app/.maestro/*.yaml; do
+            name=$(basename "$flow" .yaml)
+            maestro --device "$PHONE" test "$flow" 2>&1 | tee "../$name.log" | grep -E "FAILED|COMPLETED|Error|Exception" | tail -40 || true
+            xcrun simctl io "$PHONE" screenshot "$name-son.png" > /dev/null 2>&1
+            maestro --device "$PHONE" hierarchy > "../$name-hierarchy.json" 2> /dev/null || true
+          done
+
+      - name: Collect records and errors
+        if: always()
+        run: |
+          DATA=$(xcrun simctl get_app_container "$PHONE" $APP data) && cp -R "$DATA/Documents" ../out/documents || true
+          cp ~/Library/Logs/DiagnosticReports/*Kurye* ../out/ 2> /dev/null || true
+          xcrun simctl spawn "$PHONE" log show --last 15m --style compact --predicate 'process CONTAINS "Kurye" AND messageType >= 16' > ../out/errors.log 2>&1 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: out
+          retention-days: 7

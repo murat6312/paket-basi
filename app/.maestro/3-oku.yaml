@@ -1,0 +1,23 @@
+appId: com.mehmetmetintekin.kuryedefteri
+---
+- tapOn:
+    text: "(Fotoğraf|Photo), .*"
+    index: 0
+- tapOn:
+    text: "(Fotoğraf|Photo), .*"
+    index: 1
+- tapOn:
+    text: "(Fotoğraf|Photo), .*"
+    index: 2
+- takeScreenshot: 3a-secim
+- tapOn: "Ekle|Add|Bitti|Done"
+- extendedWaitUntil:
+    visible:
+      id: hepsini-kaydet
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: 3b-okundu
+- tapOn:
+    id: hepsini-kaydet
+- waitForAnimationToEnd
+- takeScreenshot: 3c-kaydedildi

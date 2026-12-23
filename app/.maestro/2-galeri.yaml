@@ -1,0 +1,6 @@
+appId: com.mehmetmetintekin.kuryedefteri
+---
+- tapOn:
+    id: foto-ekle
+- waitForAnimationToEnd
+- takeScreenshot: 2a-galeri
