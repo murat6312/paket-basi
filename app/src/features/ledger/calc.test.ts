@@ -2,7 +2,7 @@ import { monthOf } from '@/lib/dates';
 import { formatTL } from '@/lib/money';
 
 import { byArea, byPlatform, bySlot, byWeekday, changeAmount, firstRecordDay, fixedCostShare, shown, splitBySlot, summarize } from './calc';
-import type { Expense, RecurringExpense, WorkEntry } from './types';
+import { type Expense, PAYOUT_NOTE, type RecurringExpense, WEEK_NOTE, type WorkEntry } from './types';
 
 let nextId = 1;
 const work = (day: string, p: Partial<WorkEntry> = {}): WorkEntry => ({
@@ -142,9 +142,9 @@ describe('hours or packages missing on some days', () => {
 
   it('counts the days whose hours are missing, a half-timed day included', () => {
     expect(s.workedDays).toBe(7);
-    expect(s.daysWithoutHours).toBe(6);
+    expect(s.entriesWithoutHours).toBe(6);
     const mixed = [work('2026-12-07'), work('2026-12-07', { minutes: 0 }), work('2026-12-08')];
-    expect(summarize(range, mixed, [], []).daysWithoutHours).toBe(1);
+    expect(summarize(range, mixed, [], []).entriesWithoutHours).toBe(1);
   });
 
   it('is the plain net over the hours when every day has them, costs of a day off included', () => {
@@ -339,5 +339,24 @@ describe('time of day', () => {
     const bySlotKey = Object.fromEntries(rows.map((r) => [r.key, r]));
     expect(bySlotKey.ikindi).toMatchObject({ minutes: 60, income: 10000, net: 7000, netPerHour: 7000 });
     expect(bySlotKey.aksam).toMatchObject({ minutes: 180, income: 30000, net: 21000, netPerHour: 7000 });
+  });
+});
+
+describe('income of several days', () => {
+  const entry = { platformId: 1, minutes: 0, packages: 0, gross: 1_400_000, tips: 0, km: null, area: null, startMinute: null, source: 'foto' as const };
+  const range = { start: '2026-12-01', end: '2026-12-31' };
+
+  it('is not counted as one worked day', () => {
+    const payout = { ...entry, id: 1, day: '2026-12-11', note: PAYOUT_NOTE };
+    const day = { ...entry, id: 2, day: '2026-12-14', note: null };
+    expect(summarize(range, [payout], [], []).workedDays).toBe(0);
+    expect(summarize(range, [payout, day], [], []).workedDays).toBe(1);
+  });
+
+  it('does not stand for its weekday', () => {
+    const week = { ...entry, id: 1, day: '2026-12-13', minutes: 2700, note: WEEK_NOTE };
+    const day = { ...entry, id: 2, day: '2026-12-14', minutes: 480, note: null };
+    const s = summarize(range, [week, day], [], []);
+    expect(byWeekday(s, [week, day], range).map((r) => r.key)).toEqual(['0']);
   });
 });

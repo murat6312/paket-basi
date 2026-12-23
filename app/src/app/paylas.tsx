@@ -55,10 +55,10 @@ export default function ShareWeekScreen() {
         </View>
         <Receipt paper={PAPER}>
           <Txt w="600" color="heroMuted">
-            {hideMoney ? 'Çalıştığım' : 'Cebime kalan'}
+            {!hideMoney ? 'Cebime kalan' : s.workedDays ? 'Çalıştığım' : 'Teslim ettiğim'}
           </Txt>
           <Txt size={48} w="800" color="heroText" numberOfLines={1} adjustsFontSizeToFit>
-            {hideMoney ? `${s.workedDays} gün` : formatTL(r.net)}
+            {!hideMoney ? formatTL(r.net) : s.workedDays ? `${s.workedDays} gün` : `${s.packages} paket`}
           </Txt>
           <ReceiptDivider />
           {hideMoney ? null : (
@@ -67,11 +67,11 @@ export default function ShareWeekScreen() {
               <ReceiptLine left="Masraf" right={`− ${formatTL(r.costs)}`} />
               {s.netPerHour == null ? null : <ReceiptLine left="Saat başı net" right={formatTL(s.netPerHour)} strong />}
               <ReceiptDivider />
-              <ReceiptLine left="Çalıştığım" right={`${s.workedDays} gün`} />
+              {s.workedDays ? <ReceiptLine left="Çalıştığım" right={`${s.workedDays} gün`} /> : null}
             </>
           )}
           {s.minutes ? <ReceiptLine left="Süre" right={formatMinutes(s.minutes)} /> : null}
-          {s.packages ? <ReceiptLine left="Teslim ettiğim" right={`${s.packages} paket`} /> : null}
+          {s.packages && !(hideMoney && !s.workedDays) ? <ReceiptLine left="Teslim ettiğim" right={`${s.packages} paket`} /> : null}
           {bestName && !hideMoney ? <ReceiptLine left="En kârlı platformum" right={bestName} /> : null}
         </Receipt>
         <Txt size={14} w="700" style={{ color: INK_SOFT, textAlign: 'center' }}>

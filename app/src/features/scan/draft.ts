@@ -5,7 +5,7 @@ import { decimalToInput, formatTL, kurusToInput } from '@/lib/money';
 
 import { areaKey, areaLabels, cleanArea } from '../ledger/areas';
 import type { LedgerData, NewExpense, NewWorkEntry } from '../ledger/db';
-import type { ExpenseType, WorkEntry } from '../ledger/types';
+import { type ExpenseType, isDaily, PAYOUT_NOTE, WEEK_NOTE, type WorkEntry } from '../ledger/types';
 import { type Read, readDay, readExpense, readWork } from '../ledger/validate';
 import { type Draft, fold } from './parse';
 import type { HoursDraft } from './rider';
@@ -43,9 +43,6 @@ export type DraftForm = {
   /** The amount as printed: a cut-out of the photo to compare with what was read. */
   strip: string | null;
 };
-
-export const PAYOUT_NOTE = 'Banka ödemesi';
-export const WEEK_NOTE = 'Haftalık toplam';
 
 /** Matches the platform name read from the photo to the courier's list ("Trendyol Go" ↔ "Trendyol"). */
 export function matchPlatform(name: string | null, platforms: LedgerData['platforms']): number | null {
@@ -149,9 +146,6 @@ export function fromForm(f: DraftForm): Saveable | null {
   const r = readForm(f);
   return r.ok ? r.value : null;
 }
-
-/** False for a bank payout or a week's total, which cover several days. */
-export const isDaily = (e: { note: string | null }) => e.note !== PAYOUT_NOTE && e.note !== WEEK_NOTE;
 
 /**
  * Cards for the days of a payments list. The list shows every past day each time, so most of it is usually known:

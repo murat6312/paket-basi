@@ -2,7 +2,7 @@ import { addMonths, type Day, daysInMonth, inRange, monthsIn, type Range, today,
 
 import { areaKey } from './areas';
 import type { LedgerData } from './db';
-import type { Expense, ExpenseType, RecurringExpense, WorkEntry } from './types';
+import { type Expense, type ExpenseType, isDaily, type RecurringExpense, type WorkEntry } from './types';
 
 export type Summary = {
   gross: number;
@@ -18,9 +18,10 @@ export type Summary = {
   net: number;
   minutes: number;
   packages: number;
+  /** Days with an earning of their own; a payout or a week's total does not say how many days were worked. */
   workedDays: number;
-  /** Worked days with an entry that lacks its hours: they have no part in the figures per hour. */
-  daysWithoutHours: number;
+  /** Entries that lack their hours: they have no part in the figures per hour. */
+  entriesWithoutHours: number;
   /** kuruş per hour, from the entries that carry hours; null when none does. */
   netPerHour: number | null;
   /** kuruş per package, from the entries that carry a package count. */
@@ -120,7 +121,7 @@ export function summarize(
   const tips = inside.reduce((s, e) => s + e.tips, 0);
   const minutes = inside.reduce((s, e) => s + e.minutes, 0);
   const packages = inside.reduce((s, e) => s + e.packages, 0);
-  const workedDays = new Set(inside.map((e) => e.day)).size;
+  const workedDays = new Set(inside.filter(isDaily).map((e) => e.day)).size;
 
   const costsByType: Partial<Record<ExpenseType, number>> = {};
   let variableCosts = 0;
@@ -159,7 +160,7 @@ export function summarize(
     minutes,
     packages,
     workedDays,
-    daysWithoutHours: new Set(inside.filter((e) => e.minutes === 0).map((e) => e.day)).size,
+    entriesWithoutHours: inside.filter((e) => e.minutes === 0).length,
     netPerHour: minutes > 0 ? Math.round((net * timedPart * 60) / minutes) : null,
     netPerPackage: packages > 0 ? Math.round((net * countedPart) / packages) : null,
     timedCosts: costs * timedPart,
@@ -216,7 +217,7 @@ export function byPlatform(summary: Summary, entries: WorkEntry[], range: Range)
 }
 
 export function byWeekday(summary: Summary, entries: WorkEntry[], range: Range): GroupRow[] {
-  return groupBy(summary, entries, range, (e) => whole(e, String(weekdayIndex(e.day))));
+  return groupBy(summary, entries.filter(isDaily), range, (e) => whole(e, String(weekdayIndex(e.day))));
 }
 
 /**

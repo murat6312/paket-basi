@@ -50,8 +50,18 @@ export default function BackupScreen() {
     }
     run('yedek', async () => {
       await exportBackup(db, locked ? password : null);
-      await setSetting(db, BACKUP_SETTING, today());
-      await refresh();
+      // The share menu does not tell whether it was closed without choosing a place for the file.
+      Alert.alert('Yedeği kaydettin mi?', 'Dosyayı Drive’a, bir klasöre ya da kendine gönderdiysen “Kaydettim”e dokun.', [
+        { text: 'Kaydetmedim', style: 'cancel' },
+        {
+          text: 'Kaydettim',
+          onPress: () =>
+            run('yedek', async () => {
+              await setSetting(db, BACKUP_SETTING, today());
+              await refresh();
+            }),
+        },
+      ]);
     });
   };
 

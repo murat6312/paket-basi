@@ -27,6 +27,13 @@ export type WorkEntry = {
   source: Source;
 };
 
+/** The notes that tell an income of several days apart from a day's. */
+export const PAYOUT_NOTE = 'Banka ödemesi';
+export const WEEK_NOTE = 'Haftalık toplam';
+
+/** False for a bank payout or a week's total, which cover several days. */
+export const isDaily = (e: { note: string | null }) => e.note !== PAYOUT_NOTE && e.note !== WEEK_NOTE;
+
 export const EXPENSE_TYPES = [
   'yakit',
   'motor',

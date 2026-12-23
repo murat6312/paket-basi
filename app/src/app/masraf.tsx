@@ -13,10 +13,11 @@ import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, Label, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
+import { useLeaveGuard } from '@/ui/useLeaveGuard';
 import { useSave } from '@/ui/useSave';
 import { useSaved } from '@/ui/useSaved';
 
-// Monthly items live under "Aylık sabit masraflar"; this form is for one-off costs.
+// Monthly items live under "Aylık ödemeler"; this form is for one-off costs.
 const ONE_OFF: ExpenseType[] = EXPENSE_TYPES.filter((t) => t !== 'bagkur' && t !== 'oda');
 
 export default function ExpenseScreen() {
@@ -38,6 +39,10 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
   const [amount, setAmount] = useState(kurusToInput(existing?.amount));
   const [liters, setLiters] = useState(decimalToInput(existing?.liters));
   const [note, setNote] = useState(existing?.note ?? '');
+
+  const typed = [day, type, amount, liters, note].join('|');
+  const [first] = useState(typed);
+  const allowLeaving = useLeaveGuard(existing ? typed !== first : [amount, liters, note].some(Boolean));
 
   const submit = () => {
     const when = readDay(day);
@@ -63,6 +68,7 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
         existing?.id,
       );
       await refresh();
+      allowLeaving();
       closeForm();
       if (existing) saved('Masraf değiştirildi', () => saveExpense(db, existing, existing.id));
       else saved('Masraf kaydedildi', () => deleteRow(db, 'expense', savedId));
@@ -80,6 +86,7 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
           save(async () => {
             await deleteRow(db, 'expense', existing!.id);
             await refresh();
+            allowLeaving();
             closeForm();
             saved('Masraf silindi', () => saveExpense(db, existing!));
           }),

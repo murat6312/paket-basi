@@ -327,7 +327,7 @@ export function PasswordField(props: { label: string; hint?: string; divider?: b
         accessibilityRole="button"
         accessibilityLabel={shown ? 'Parolayı gizle' : 'Parolayı göster'}
         onPress={() => setShown(!shown)}
-        style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 4 }}
+        style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingHorizontal: 4 }}
       >
         <Icon name={shown ? 'gizle' : 'goster'} size={18} color={c.muted} />
         <Txt size={13} w="700" color="muted">
@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   segmented: { flexDirection: 'row', borderRadius: 14, padding: 3 },
-  segment: { flex: 1, minHeight: 44, borderRadius: 11, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  segment: { flex: 1, minHeight: 48, borderRadius: 11, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, maxWidth: '100%' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 48, borderWidth: 1, borderRadius: 24, paddingHorizontal: 14, maxWidth: '100%' },
 });

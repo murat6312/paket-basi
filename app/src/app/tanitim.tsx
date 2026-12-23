@@ -8,7 +8,7 @@ import { saveRecurring, setPlatformActive, setSetting } from '@/features/ledger/
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
 import { readAmount } from '@/features/ledger/validate';
-import { askForReminders, REMINDER_SETTING } from '@/features/reminder';
+import { askForReminders, readReminder, REMINDER_SETTING } from '@/features/reminder';
 import { REMINDER_OFF, REMINDER_TIMES, reminderLabel } from '@/features/reminder-plan';
 import { Body, Button, Card, Chips, Field, Label, Receipt, ReceiptDivider, ReceiptLine, Txt } from '@/ui/kit';
 import { ScreenGuide } from '@/ui/ScreenGuide';
@@ -26,7 +26,8 @@ export default function IntroScreen() {
   const c = useColors();
   const [step, setStep] = useState(0);
   const [amounts, setAmounts] = useState<Partial<Record<ExpenseType, string>>>({});
-  const [reminder, setReminder] = useState(REMINDER_OFF);
+  /** Null until one is chosen here; opened again, the choice already made is shown. */
+  const [chosen, setReminder] = useState<string | null>(null);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -41,6 +42,8 @@ export default function IntroScreen() {
   // Opened again from settings: the monthly payments are already in the ledger and are changed on their own screen.
   const again = data.settings[INTRO_SETTING] === '1' || data.recurring.length > 0;
 
+  const reminder = chosen ?? readReminder(data.settings);
+
   const finish = (then?: '/tara?kaynak=galeri') =>
     save(async () => {
       if (!again) {
@@ -49,9 +52,9 @@ export default function IntroScreen() {
           if (read.ok && read.value > 0) await saveRecurring(db, { type, amount: read.value, startMonth: now.slice(0, 7), endMonth: null, note: null });
         }
       }
-      if (reminder !== REMINDER_OFF) {
-        await setSetting(db, REMINDER_SETTING, reminder);
-        await askForReminders();
+      if (chosen != null) {
+        await setSetting(db, REMINDER_SETTING, chosen);
+        if (chosen !== REMINDER_OFF) await askForReminders();
       }
       await setSetting(db, INTRO_SETTING, '1');
       await refresh();
@@ -123,7 +126,7 @@ export default function IntroScreen() {
                 <Txt color="heroMuted">9 saatte saat başı 198 TL</Txt>
               </Receipt>
               <Label>Hesap açmazsın. Kayıtların telefonunda durur, biz göremeyiz.</Label>
-              <Pressable accessibilityRole="link" onPress={() => router.push('/metin?ad=gizlilik')} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Pressable accessibilityRole="link" onPress={() => router.push('/metin?ad=gizlilik')} style={{ minHeight: 48, justifyContent: 'center' }}>
                 <Txt size={13} w="700" color="accent">
                   Gizlilik politikasını oku
                 </Txt>

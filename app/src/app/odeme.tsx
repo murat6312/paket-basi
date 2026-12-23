@@ -12,6 +12,7 @@ import { formatTL, kurusToInput } from '@/lib/money';
 import { Arrow } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, Label, Screen, Segmented, Txt } from '@/ui/kit';
 import { notify } from '@/ui/notify';
+import { useLeaveGuard } from '@/ui/useLeaveGuard';
 import { useSave } from '@/ui/useSave';
 
 const FIXED_TYPES: ExpenseType[] = ['bagkur', 'muhasebeci', 'motor', 'sigorta', 'mtv', 'telefon', 'oda', 'diger'];
@@ -41,10 +42,12 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
   const first = existing?.startMonth ?? addMonths(thisMonth, -12);
   const last = existing?.endMonth ?? addMonths(thisMonth, 12);
 
+  const allowLeaving = useLeaveGuard(amount !== kurusToInput(existing?.amount) || note !== (existing?.note ?? ''));
   const saveAndClose = (task: () => Promise<unknown>) =>
     save(async () => {
       await task();
       await refresh();
+      allowLeaving();
       closeForm();
     });
 

@@ -73,7 +73,7 @@ export function ToastHost() {
             setMessage(null);
             message.undo?.();
           }}
-          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, opacity: pressed ? 0.6 : 1 })}
+          style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, opacity: pressed ? 0.6 : 1 })}
         >
           <Txt w="800" color="bg" style={{ textDecorationLine: 'underline' }}>
             Geri al

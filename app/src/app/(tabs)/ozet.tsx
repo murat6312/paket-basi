@@ -126,7 +126,7 @@ export default function SummaryScreen() {
           <Stat label="Masrafa giden" value={s.income > 0 ? `%${Math.round((s.costs / s.income) * 100)}` : '–'} />
         </Stats>
         <Stats style={{ paddingTop: 12 }}>
-          <Stat label="Çalışılan gün" value={String(s.workedDays)} />
+          <Stat label="Çalışılan gün" value={s.workedDays ? String(s.workedDays) : '–'} />
           <Stat label="Toplam süre" value={s.minutes ? formatMinutes(s.minutes) : '–'} />
           <Stat label="Paket" value={String(s.packages)} />
         </Stats>

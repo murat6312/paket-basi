@@ -67,12 +67,12 @@ export default function TodayScreen() {
         <Stats style={{ paddingBottom: 10 }}>
           <Stat label="Net" value={formatTL(shown(week).net)} />
           <Stat label="Saat başı net" value={week.netPerHour == null ? '–' : formatTL(week.netPerHour)} />
-          <Stat label="Çalışılan gün" value={String(week.workedDays)} />
+          <Stat label="Çalışılan gün" value={week.workedDays ? String(week.workedDays) : '–'} />
         </Stats>
         <MissingHours summary={week} entries={data.entries} range={lastWeek} />
         <DayBars days={days} selected={day} onSelect={(d) => setPicked(d === now ? null : d)} />
         <Label>Bir güne dokun, o günün hesabını yukarıda gör.</Label>
-        <Button kind="secondary" icon="paylas" title="Haftanı paylaş" onPress={() => router.push('/paylas')} />
+        {week.entries > 0 ? <Button kind="secondary" icon="paylas" title="Haftanı paylaş" onPress={() => router.push('/paylas')} /> : null}
       </Card>
 
       <RecordList data={data} range={{ start: day, end: day }} />

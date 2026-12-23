@@ -113,12 +113,12 @@ function Calendar({ value, onPick, onClose }: { value: Day; onPick: (d: Day) => 
 }
 
 const styles = StyleSheet.create({
-  date: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, flexShrink: 1 },
+  date: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, flexShrink: 1 },
   arrow: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   sheet: { width: '100%', maxWidth: 400, borderRadius: 24, padding: 18, gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   head: { width: `${100 / 7}%`, textAlign: 'center', paddingVertical: 6 },
-  cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  cell: { width: `${100 / 7}%`, height: 48, alignItems: 'center', justifyContent: 'center' },
   dayDisc: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
 });

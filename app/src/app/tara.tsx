@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, usePreventRemove } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, View } from 'react-native';
 
 import { VAT_SETTING } from '@/features/ledger/calc';
 import { addPlatform, deleteRow, type LedgerData, saveExpense, saveWorkEntry } from '@/features/ledger/db';
@@ -73,7 +73,11 @@ export default function ScanScreen() {
     if (from === 'kamera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
-        notify('Kamera izni gerekli', 'Fişin fotoğrafını çekmek için kamera iznini ver ya da galeriden seç.');
+        // Once refused for good the phone does not ask again; only its settings can change that.
+        Alert.alert('Kamera izni kapalı', 'Fişin fotoğrafını çekmek için kamera iznini aç ya da galeriden seç.', [
+          { text: 'Vazgeç', style: 'cancel' },
+          perm.canAskAgain ? { text: 'İzin ver', onPress: () => pick('kamera') } : { text: 'Telefon ayarını aç', onPress: () => Linking.openSettings() },
+        ]);
         return;
       }
       result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
@@ -341,6 +345,7 @@ function PhotoHeader({ photo, count, onGuide, onView }: { photo: Photo; count: n
         {photo.notes.map((note) => (
           <Label key={note}>{note}</Label>
         ))}
+        {photo.status === 'hata' ? <Label>Dosya açılamadı ya da bozuk. Görüntüyü yeniden al ya da kaydı elle yaz.</Label> : null}
         {photo.info && onGuide ? (
           <Pressable accessibilityRole="button" onPress={onGuide} hitSlop={8}>
             <Txt size={14} w="700" color="accent">

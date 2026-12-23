@@ -5,14 +5,15 @@ import { Alert } from 'react-native';
 import { areaKey, cleanArea, recentAreas } from '@/features/ledger/areas';
 import { deleteRow, saveWorkEntry, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
+import { isDaily } from '@/features/ledger/types';
 import { readDay, readWork } from '@/features/ledger/validate';
 import { askForReview } from '@/features/review';
-import { isDaily } from '@/features/scan/draft';
 import { type Day, formatClock } from '@/lib/dates';
 import { decimalToInput, formatMinutes, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, ListRow, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
+import { useLeaveGuard } from '@/ui/useLeaveGuard';
 import { useSave } from '@/ui/useSave';
 import { useSaved } from '@/ui/useSaved';
 
@@ -57,6 +58,10 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
   const [note, setNote] = useState(existing?.note ?? '');
   const [more, setMore] = useState(existing != null);
 
+  const typed = [gross, tips, packages, typedHours, typedStart, area, km, note, platformId, day].join('|');
+  const [first] = useState(typed);
+  const allowLeaving = useLeaveGuard(existing ? typed !== first : [gross, tips, packages, km, note].some(Boolean));
+
   const fromLast = (value: string, key: keyof typeof suggested) => !existing && value !== '' && value === suggested[key];
 
   const submit = () => {
@@ -84,6 +89,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
         existing?.id,
       );
       await refresh();
+      allowLeaving();
       closeForm();
       if (existing) saved('Kazanç değiştirildi', () => saveWorkEntry(db, existing, existing.id));
       else saved('Kazanç kaydedildi', () => deleteRow(db, 'work_entry', savedId));
@@ -101,6 +107,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
           save(async () => {
             await deleteRow(db, 'work_entry', existing!.id);
             await refresh();
+            allowLeaving();
             closeForm();
             saved('Kazanç silindi', () => saveWorkEntry(db, existing!));
           }),

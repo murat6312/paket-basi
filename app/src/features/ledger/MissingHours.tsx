@@ -9,17 +9,15 @@ import type { WorkEntry } from './types';
 
 /** Says that the figure per hour leaves some days out. A tap opens the newest entry that lacks its hours. */
 export function MissingHours({ summary, entries, range }: { summary: Summary; entries: WorkEntry[]; range: Range }) {
-  const { workedDays, daysWithoutHours, minutes } = summary;
+  const { entries: all, entriesWithoutHours, minutes } = summary;
   const missing = entries.find((e) => e.minutes === 0 && inRange(e.day, range));
   if (!missing) return null;
   const text =
-    workedDays === 1
-      ? minutes === 0
-        ? 'Çalıştığın saat yazılı değil. Eklemek için dokun.'
-        : 'Bir kaydın saati yazılı değil; saat başı net öbür kayıttan hesaplandı. Eklemek için dokun.'
+    all === 1
+      ? 'Çalıştığın saat yazılı değil. Eklemek için dokun.'
       : minutes === 0
-        ? `${workedDays} günün hiçbirinde saat yazılı değil. Eklemek için dokun.`
-        : `${workedDays} günün ${daysWithoutHours} gününde saat yazılı değil; saat başı net, saati yazılı kayıtlardan hesaplandı. Eklemek için dokun.`;
+        ? `${all} kaydın hiçbirinde saat yazılı değil. Eklemek için dokun.`
+        : `${all} kaydın ${entriesWithoutHours} tanesinde saat yazılı değil; saat başı net öbürlerinden hesaplandı. Eklemek için dokun.`;
   return (
     <Pressable
       testID="saat-eksik"

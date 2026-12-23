@@ -4,7 +4,7 @@
     { "metin": ["{ad} uygulamasını {yayinci} yayımlar. Sorular için: {eposta}"] },
     {
       "baslik": "Kısaca",
-      "metin": ["Hesap açmazsın. Girdiğin kazanç ve masraf kayıtları telefonunda durur. Uygulamanın kendi sunucusu yoktur; kayıtlarını biz göremeyiz. Reklam ve izleme yoktur."]
+      "metin": ["Hesap açmazsın. Girdiğin kazanç ve masraf kayıtları telefonunda durur. Kayıtlarını biz göremeyiz; onları tutan bir sunucumuz yok. Reklam ve izleme yoktur."]
     },
     {
       "baslik": "Telefonunda duran bilgiler",
@@ -28,6 +28,10 @@
         "Android telefonda yazıyı Google’ın ML Kit kitaplığı okur. Okuma telefonda yapılır ve internet gerektirmez. Google’ın açıklamasına göre kitaplık kendi çalışmasını ölçmek için Google’a teknik bilgi gönderir: telefonun üreticisi, modeli ve sistem sürümü, uygulamanın adı ve sürümü, kuruluma özel bir kimlik, hız ölçümleri, girdinin ve çıktının boyutu, hata kodları. Fotoğraf ve okunan yazı bu listede yoktur.",
         "iPhone’da yazıyı telefonun kendi Vision özelliği okur."
       ]
+    },
+    {
+      "baslik": "Düzeltmeler",
+      "metin": ["Uygulama açılırken bir hatanın düzeltmesi yayımlanmış mı diye Expo adlı hizmete sorar. Bu istekte telefonun işletim sistemi, uygulamanın sürümü, kuruluma özel rastgele bir numara ve varsa uygulamayı kapatan son hatanın teknik adı bulunur. Kazanç, masraf ve fotoğraf bulunmaz. İnternet yoksa uygulama olduğu gibi açılır."]
     },
     { "baslik": "Hatırlatma", "metin": ["Günlük hatırlatma telefonun kendi bildirimidir; bir sunucudan gelmez."] },
     {

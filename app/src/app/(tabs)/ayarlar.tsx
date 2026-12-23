@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
-import { Alert, AppState, Linking, Share } from 'react-native';
+import { Alert, AppState, Linking, Platform, Share } from 'react-native';
 
 import { APP_NAME, APP_VERSION, STORE_PAGE } from '@/config';
 import { THEME_SETTING, THEMES, readTheme } from '@/features/appearance';
@@ -120,7 +120,7 @@ export default function SettingsScreen() {
             <Button kind="secondary" title="Telefon ayarını aç" onPress={() => Linking.openSettings()} />
           </>
         ) : null}
-        <Label>Kazanç girdiğin gün gelmez. Üç gün üst üste gelip uygulama açılmazsa susar, açınca yeniden başlar.</Label>
+        <Label>Kazanç girdiğin gün gelmez. Üç gün üst üste gelip uygulama açılmazsa susar, açınca yeniden başlar.{Platform.OS === 'android' ? ' Telefon pil için bildirimi bir saate kadar geciktirebilir.' : ''}</Label>
       </Card>
 
       <Card title="Günüm kaçta biter?">
