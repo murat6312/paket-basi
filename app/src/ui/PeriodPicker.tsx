@@ -1,9 +1,9 @@
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { addDays, type Day, formatDayShort, formatMonth, monthOf, type Range, weekOf, yearOf } from '@/lib/dates';
 
-import { Segmented } from './kit';
-import { useColors } from './theme';
+import { Arrow } from './DayPicker';
+import { Segmented, Txt } from './kit';
 
 export type Period = 'hafta' | 'ay' | 'yil';
 
@@ -36,13 +36,7 @@ export function PeriodPicker({
   anchor: Day;
   onChange: (period: Period, anchor: Day) => void;
 }) {
-  const c = useColors();
   const r = rangeFor(period, anchor);
-  const arrow = (text: string, dir: 1 | -1, a11y: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y} hitSlop={10} onPress={() => onChange(period, shift(period, anchor, dir))}>
-      <Text style={{ color: c.accent, fontSize: 24, paddingHorizontal: 12 }}>{text}</Text>
-    </Pressable>
-  );
   return (
     <View style={{ gap: 8 }}>
       <Segmented
@@ -55,9 +49,11 @@ export function PeriodPicker({
         onChange={(p) => onChange(p, anchor)}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        {arrow('‹', -1, 'Önceki dönem')}
-        <Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>{label(period, r)}</Text>
-        {arrow('›', 1, 'Sonraki dönem')}
+        <Arrow dir="geri" label="Önceki dönem" onPress={() => onChange(period, shift(period, anchor, -1))} />
+        <Txt size={17} w="700">
+          {label(period, r)}
+        </Txt>
+        <Arrow dir="ileri" label="Sonraki dönem" onPress={() => onChange(period, shift(period, anchor, 1))} />
       </View>
     </View>
   );

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { type Entitlement, PLAN_ROWS } from '@/features/premium/plan';
 import { usePremium } from '@/features/premium/PremiumProvider';
 import { getStore, type Offer } from '@/features/premium/store';
 import { formatDay } from '@/lib/dates';
-import { Body, Button, Card, Label, Screen } from '@/ui/kit';
+import { Body, Button, Card, Label, Screen, Txt } from '@/ui/kit';
 import { useColors } from '@/ui/theme';
 
 const PERIOD_LABELS: Record<Offer['period'], string> = { ay: 'Aylık', yil: 'Yıllık' };
@@ -39,13 +39,12 @@ export default function SubscriptionScreen() {
   };
 
   const store = getStore();
-  const cell = { width: 84, textAlign: 'right' as const, color: c.text, fontSize: 13 };
+  const cell = { width: 84, textAlign: 'right' as const };
 
   return (
     <Screen edges={[]}>
-      <Card accent>
-        <Body bold>Platform brüt kazancı gösterir; Kurye Defteri cebine kalanı.</Body>
-        <Body>
+      <Card title="Platform brütü gösterir, Kurye Defteri cebine kalanı" style={{ borderColor: c.accent, borderWidth: 1.5 }}>
+        <Body muted>
           Günlük kayıt ve masraf her zaman ücretsiz. Abonelik; tüm geçmişi, hangi platformun, günün, ilçenin ve saatin daha çok kazandırdığını,
           vergi tahminini ve yedeği açar.
         </Body>
@@ -54,14 +53,24 @@ export default function SubscriptionScreen() {
       <Card>
         <View style={{ flexDirection: 'row', paddingBottom: 4 }}>
           <View style={{ flex: 1 }} />
-          <Text style={[cell, { color: c.muted }]}>Ücretsiz</Text>
-          <Text style={[cell, { color: c.muted }]}>Abonelik</Text>
+          <Txt size={13} color="muted" style={cell}>
+            Ücretsiz
+          </Txt>
+          <Txt size={13} color="muted" style={cell}>
+            Abonelik
+          </Txt>
         </View>
         {PLAN_ROWS.map((row) => (
           <View key={row.label} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line }}>
-            <Text style={{ flex: 1, color: c.text, fontSize: 14 }}>{row.label}</Text>
-            <Text style={cell}>{row.free}</Text>
-            <Text style={[cell, { fontWeight: '600' }]}>{row.paid}</Text>
+            <Txt size={14} style={{ flex: 1 }}>
+              {row.label}
+            </Txt>
+            <Txt size={13} style={cell}>
+              {row.free}
+            </Txt>
+            <Txt size={13} w="700" style={cell}>
+              {row.paid}
+            </Txt>
           </View>
         ))}
       </Card>

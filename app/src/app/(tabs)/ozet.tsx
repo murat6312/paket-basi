@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
@@ -11,8 +12,32 @@ import { usePremium } from '@/features/premium/PremiumProvider';
 import { estimateTax, readTaxSettings } from '@/features/tax/tax';
 import { type Day, formatDayShort, today } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
-import { Big, Card, Label, Line, Screen, Title } from '@/ui/kit';
+import { IconDisc } from '@/ui/icons';
+import { Card, Label, Receipt, ReceiptDivider, ReceiptLine, Screen, Stat, Title, Txt } from '@/ui/kit';
 import { type Period, PeriodPicker, rangeFor } from '@/ui/PeriodPicker';
+import { useColors } from '@/ui/theme';
+
+/** Where the money went, largest first; the bar compares it with the largest. */
+function CostRow({ type, amount, most, total }: { type: ExpenseType; amount: number; most: number; total: number }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 }}>
+      <IconDisc name={type} size={36} />
+      <View style={{ flex: 1, gap: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Txt w="600" style={{ flex: 1 }}>
+            {EXPENSE_LABELS[type]}
+          </Txt>
+          <Txt color="muted">{`%${Math.round((amount / total) * 100)}`}</Txt>
+          <Txt w="700">{formatTL(amount)}</Txt>
+        </View>
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: c.line }}>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.accent, width: `${Math.max(1, (amount / most) * 100)}%` }} />
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export default function SummaryScreen() {
   const { data } = useLedger();
@@ -60,52 +85,61 @@ export default function SummaryScreen() {
         <Label>{`Ücretsiz sürüm son ${FREE_HISTORY_DAYS} günü gösterir: ${formatDayShort(range.start)} ve sonrası.`}</Label>
       ) : null}
 
-      <Card accent>
-        <Label>Cebine kalan (vergi hariç)</Label>
-        <Big negative={s.net < 0}>{formatTL(s.net)}</Big>
-        <Line left="Platform kazancı" right={formatTL(s.gross)} />
-        <Line left="Bahşiş" right={`+ ${formatTL(s.tips)}`} />
-        <Line left="Masraflar" right={`− ${formatTL(s.costs)}`} />
-        <Line left="Net (vergi öncesi)" right={formatTL(s.net)} strong />
+      <Receipt>
+        <Txt color="heroMuted" w="600">
+          Cebine kalan (vergi öncesi)
+        </Txt>
+        <Txt size={44} w="800" color="heroText" numberOfLines={1} adjustsFontSizeToFit>
+          {formatTL(s.net)}
+        </Txt>
+        <ReceiptDivider />
+        <ReceiptLine left="Platform kazancı" right={formatTL(s.gross)} />
+        <ReceiptLine left="Bahşiş" right={`+ ${formatTL(s.tips)}`} />
+        <ReceiptLine left="Masraflar" right={`− ${formatTL(s.costs)}`} />
+        <ReceiptDivider />
         {!can('vergi') ? (
-          <Line left="Tahmini gelir vergisi" right="Abonelikle ›" onPress={() => router.push('/abonelik')} />
+          <ReceiptLine left="Tahmini gelir vergisi" right="Abonelikle ›" onPress={() => router.push('/abonelik')} />
         ) : tax.tax == null ? (
-          <Line left="Tahmini gelir vergisi" right="Usulünü seç ›" onPress={() => router.push('/vergi')} />
+          <ReceiptLine left="Tahmini gelir vergisi" right="Usulünü seç ›" onPress={() => router.push('/vergi')} />
         ) : (
           <>
-            <Line
+            <ReceiptLine
               left={taxSettings.method === 'basit' ? 'Gelir vergisi (basit usulde istisna)' : 'Tahmini gelir vergisi'}
-              right={`− ${formatTL(tax.tax)}`}
+              right={`− ${formatTL(tax.tax)} ›`}
               onPress={() => router.push('/vergi')}
             />
-            <Line left="Vergi sonrası tahmini net" right={formatTL(s.net - tax.tax)} strong />
+            <ReceiptLine left="Vergi sonrası tahmini net" right={formatTL(s.net - tax.tax)} strong />
           </>
         )}
-      </Card>
+      </Receipt>
 
       <Card>
-        <Line left="Saat başı net" right={s.netPerHour == null ? '–' : formatTL(s.netPerHour, true)} strong />
-        <Line left="Paket başı net" right={s.netPerPackage == null ? '–' : formatTL(s.netPerPackage, true)} />
-        <Line left="Çalışılan gün" right={String(s.workedDays)} />
-        <Line left="Toplam süre" right={s.minutes ? formatMinutes(s.minutes) : '–'} />
-        <Line left="Teslim edilen paket" right={String(s.packages)} />
-        <Line left="Masrafa giden pay" right={s.income > 0 ? `%${Math.round((s.costs / s.income) * 100)}` : '–'} />
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Stat label="Saat başı net" value={s.netPerHour == null ? '–' : formatTL(s.netPerHour)} />
+          <Stat label="Paket başı net" value={s.netPerPackage == null ? '–' : formatTL(s.netPerPackage)} />
+          <Stat label="Masrafa giden" value={s.income > 0 ? `%${Math.round((s.costs / s.income) * 100)}` : '–'} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 12, paddingTop: 12 }}>
+          <Stat label="Çalışılan gün" value={String(s.workedDays)} />
+          <Stat label="Toplam süre" value={s.minutes ? formatMinutes(s.minutes) : '–'} />
+          <Stat label="Paket" value={String(s.packages)} />
+        </View>
         {s.costPerKm != null ? (
-          <>
-            <Line left="Kilometre başı maliyet (yakıt, bakım, lastik)" right={formatTL(s.costPerKm, true)} />
+          <View style={{ paddingTop: 12, gap: 4 }}>
+            <Stat label="Kilometre başı maliyet (yakıt, bakım, lastik)" value={formatTL(s.costPerKm, true)} />
             {s.entriesWithKm < s.entries ? (
               <Label>{`Kilometre ${s.entries} kaydın ${s.entriesWithKm} tanesinde yazılı; eksik günler yüzünden bu rakam olduğundan yüksek görünür.`}</Label>
             ) : null}
-          </>
+          </View>
         ) : null}
       </Card>
 
       {costRows.length > 0 ? (
-        <Card>
-          <Label>Masraf dökümü (aylık sabitlerin bu döneme düşen payı dahil)</Label>
+        <Card title="Para nereye gitti">
           {costRows.map(([type, amount]) => (
-            <Line key={type} left={EXPENSE_LABELS[type]} right={formatTL(amount)} />
+            <CostRow key={type} type={type} amount={amount} most={costRows[0][1]} total={s.costs} />
           ))}
+          <Label>Aylık ödemelerin bu döneme düşen payı dahildir.</Label>
         </Card>
       ) : null}
 

@@ -4,10 +4,13 @@ import { Platform } from 'react-native';
 
 const CHANNEL = 'gunluk-hatirlatma';
 
-/** Schedules one daily local notification; `null` turns it off. Returns false when permission is refused. */
-export async function setDailyReminder(time: { hour: number; minute: number } | null): Promise<boolean> {
+export const REMINDER_TIMES = ['20:00', '21:00', '22:00', '23:00'];
+
+/** Schedules one daily local notification at "21:00"; "kapali" turns it off. Returns false when permission is refused. */
+export async function setDailyReminder(value: string): Promise<boolean> {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!time) return true;
+  if (value === 'kapali') return true;
+  const [hour, minute] = value.split(':').map(Number);
   const { granted } = await Notifications.requestPermissionsAsync();
   if (!granted) return false;
   if (Platform.OS === 'android') {
@@ -22,7 +25,7 @@ export async function setDailyReminder(time: { hour: number; minute: number } | 
       body: 'Bugünün kazanç ekran görüntülerini ve fişlerini ekle; neti hemen gör.',
       data: { url: '/tara?kaynak=galeri' },
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: time.hour, minute: time.minute, channelId: CHANNEL },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL },
   });
   return true;
 }

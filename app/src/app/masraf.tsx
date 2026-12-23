@@ -9,24 +9,24 @@ import { readExpense } from '@/features/ledger/validate';
 import { type Day, today } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
-import { Button, Card, Chips, closeForm, Field, Label, Screen } from '@/ui/kit';
+import { Button, Card, Chips, closeForm, Field, Screen } from '@/ui/kit';
 
 // Monthly items live under "Aylık sabit masraflar"; this form is for one-off costs.
 const ONE_OFF: ExpenseType[] = EXPENSE_TYPES.filter((t) => t !== 'bagkur' && t !== 'oda');
 
 export default function ExpenseScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, gun } = useLocalSearchParams<{ id?: string; gun?: string }>();
   const { data } = useLedger();
   // The form starts from the saved data, so it waits for it (a link can open this screen before it is loaded).
   if (!data) return <Screen edges={[]}>{null}</Screen>;
-  return <ExpenseForm key={id ?? 'yeni'} id={id} data={data} />;
+  return <ExpenseForm key={id ?? 'yeni'} id={id} startDay={gun} data={data} />;
 }
 
-function ExpenseForm({ id, data }: { id?: string; data: LedgerData }) {
+function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data: LedgerData }) {
   const { db, refresh } = useLedger();
   const existing = data.expenses.find((x) => String(x.id) === id);
 
-  const [day, setDay] = useState<Day>(existing?.day ?? today());
+  const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? today());
   const [type, setType] = useState<ExpenseType>(existing?.type ?? 'yakit');
   const [amount, setAmount] = useState(kurusToInput(existing?.amount));
   const [liters, setLiters] = useState(decimalToInput(existing?.liters));
@@ -73,8 +73,7 @@ function ExpenseForm({ id, data }: { id?: string; data: LedgerData }) {
       <Card>
         <DayPicker value={day} onChange={setDay} />
       </Card>
-      <Card>
-        <Label>Tür</Label>
+      <Card title="Tür">
         <Chips options={types.map((t) => ({ value: t, label: EXPENSE_LABELS[t] }))} value={type} onChange={setType} />
       </Card>
       <Card>

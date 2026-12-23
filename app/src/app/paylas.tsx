@@ -1,20 +1,21 @@
 import * as Sharing from 'expo-sharing';
 import { type ComponentRef, useRef, useState } from 'react';
-import { Alert, Switch, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { byPlatform, summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { addDays, formatDayShort, today } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
-import { Body, Button, Card, Screen } from '@/ui/kit';
-import { useColors } from '@/ui/theme';
+import { Button, Card, Screen, SwitchRow, Txt } from '@/ui/kit';
 
-const ORANGE = '#D9480F';
+// Fixed colours, so the shared image looks the same in dark mode.
+const ORANGE = '#C73E0A';
+const PALE = { color: '#FFE9DE' };
+const WHITE = { color: '#FFFFFF' };
 
 export default function ShareWeekScreen() {
   const { data } = useLedger();
-  const c = useColors();
   const card = useRef<ComponentRef<typeof View>>(null);
   const [hideMoney, setHideMoney] = useState(false);
   if (!data) return <Screen edges={[]}>{null}</Screen>;
@@ -36,17 +37,23 @@ export default function ShareWeekScreen() {
 
   const big = (label: string, value: string) => (
     <View style={{ marginTop: 10 }}>
-      <Text style={{ color: '#FFE3D3', fontSize: 15 }}>{label}</Text>
-      <Text style={{ color: '#FFFFFF', fontSize: 30, fontWeight: '800' }}>{value}</Text>
+      <Txt w="600" style={PALE}>
+        {label}
+      </Txt>
+      <Txt size={32} w="800" style={WHITE} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Txt>
     </View>
   );
 
   return (
     <Screen edges={[]}>
-      {/* Captured as the shared image: fixed colours so it looks the same in dark mode. */}
-      <View ref={card} collapsable={false} style={{ backgroundColor: ORANGE, borderRadius: 20, padding: 24, aspectRatio: 1 }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '800' }}>Son 7 günüm</Text>
-        <Text style={{ color: '#FFE3D3', fontSize: 15 }}>{`${formatDayShort(range.start)} – ${formatDayShort(range.end)}`}</Text>
+      {/* Captured as the shared image. */}
+      <View ref={card} collapsable={false} style={{ backgroundColor: ORANGE, borderRadius: 24, padding: 26, aspectRatio: 1 }}>
+        <Txt size={24} w="800" style={WHITE}>
+          Son 7 günüm
+        </Txt>
+        <Txt style={PALE}>{`${formatDayShort(range.start)} – ${formatDayShort(range.end)}`}</Txt>
         {hideMoney ? (
           <>
             {big('Çalıştığım', `${s.workedDays} gün · ${s.minutes ? formatMinutes(s.minutes) : '0 sa'}`)}
@@ -60,20 +67,25 @@ export default function ShareWeekScreen() {
           </>
         )}
         <View style={{ flex: 1 }} />
-        {bestName && !hideMoney ? <Text style={{ color: '#FFFFFF', fontSize: 15 }}>{`En kârlı platformum: ${bestName}`}</Text> : null}
-        <Text style={{ color: '#FFE3D3', fontSize: 13, marginTop: 6 }}>Kurye Defteri ile hesaplandı · vergi hariç</Text>
+        {bestName && !hideMoney ? (
+          <Txt w="700" style={WHITE}>
+            {`En kârlı platformum: ${bestName}`}
+          </Txt>
+        ) : null}
+        <Txt size={13} style={[PALE, { marginTop: 6 }]}>
+          Kurye Defteri ile hesaplandı · vergi hariç
+        </Txt>
       </View>
 
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flex: 1, paddingRight: 12 }}>
-            <Body>Tutarları gizle</Body>
-            <Text style={{ color: c.muted, fontSize: 12 }}>Gruba atarken kazancını göstermek istemezsen yalnız gün, saat ve paket görünür.</Text>
-          </View>
-          <Switch value={hideMoney} onValueChange={setHideMoney} />
-        </View>
+        <SwitchRow
+          label="Tutarları gizle"
+          hint="Gruba atarken kazancını göstermek istemezsen yalnız gün, saat ve paket görünür."
+          value={hideMoney}
+          onValueChange={setHideMoney}
+        />
       </Card>
-      <Button testID="paylas" title="Paylaş" onPress={share} />
+      <Button testID="paylas" icon="paylas" title="Paylaş" onPress={share} />
     </Screen>
   );
 }

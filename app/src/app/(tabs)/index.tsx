@@ -1,65 +1,79 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { RecordList } from '@/features/ledger/RecordList';
-import { formatDay, today, weekOf } from '@/lib/dates';
+import { needsIntro } from '@/features/intro';
+import { addDays, type Day, formatDay, formatDayShort, today, WEEKDAYS, weekdayIndex } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
-import { Big, Body, Button, Card, Label, Line, Screen, Title } from '@/ui/kit';
+import { DayBars } from '@/ui/DayBars';
+import { ActionTile, Body, Button, Card, Label, Receipt, ReceiptDivider, Screen, Stat, Title, Txt } from '@/ui/kit';
 
 export default function TodayScreen() {
   const { data } = useLedger();
+  // Null is today, so the screen moves on at midnight; another day is picked from the bars.
+  const [picked, setPicked] = useState<Day | null>(null);
   if (!data) return <Screen>{null}</Screen>;
+  if (needsIntro(data)) return <Redirect href="/tanitim" />;
 
-  const day = today();
-  const todayRange = { start: day, end: day };
-  const s = summarize(todayRange, data.entries, data.expenses, data.recurring);
-  const week = summarize(weekOf(day), data.entries, data.expenses, data.recurring);
+  const now = today();
+  const day = picked ?? now;
+  const of = (start: Day, end: Day) => summarize({ start, end }, data.entries, data.expenses, data.recurring);
+  const s = of(day, day);
+  const week = of(addDays(now, -6), now);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(now, i - 6)).map((d) => ({ day: d, net: of(d, d).net }));
+  const name = day === now ? 'Bugün' : day === addDays(now, -1) ? 'Dün' : WEEKDAYS[weekdayIndex(day)];
 
   return (
     <Screen>
-      <Title sub={formatDay(day)}>Bugün</Title>
+      <Title sub={day === now || day === addDays(now, -1) ? `${formatDay(day)}, ${WEEKDAYS[weekdayIndex(day)]}` : formatDay(day)}>{name}</Title>
 
-      <Card accent>
-        <Label>Bugün cebine kalan (vergi hariç)</Label>
-        <Big negative={s.net < 0}>{formatTL(s.net)}</Big>
-        <Line left="Kazanç (bahşiş dahil)" right={formatTL(s.income)} />
-        <Line left="Masraf (sabitlerin bugünkü payı dahil)" right={formatTL(s.costs)} />
-        <Line
-          left={`Saat başı net${s.minutes ? ` · ${formatMinutes(s.minutes)}` : ''}`}
-          right={s.netPerHour == null ? '–' : formatTL(s.netPerHour, true)}
-        />
-      </Card>
+      <Receipt>
+        <Txt color="heroMuted" w="600">
+          {day === now ? 'Bugün cebine kalan' : 'O gün cebine kalan'}
+        </Txt>
+        <Txt testID="gun-net" size={44} w="800" color="heroText" numberOfLines={1} adjustsFontSizeToFit>
+          {formatTL(s.net)}
+        </Txt>
+        <Txt size={14} color="heroMuted">
+          {`Kazanç ${formatTL(s.income)} · Masraf ${formatTL(s.costs)}`}
+        </Txt>
+        <ReceiptDivider />
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Stat onHero label="Saat başı net" value={s.netPerHour == null ? '–' : formatTL(s.netPerHour)} />
+          <Stat onHero label="Süre" value={s.minutes ? formatMinutes(s.minutes) : '–'} />
+          <Stat onHero label="Paket" value={s.packages ? String(s.packages) : '–'} />
+        </View>
+      </Receipt>
 
-      <Button testID="foto-ekle" title="Ekran görüntüsü veya fiş ekle" onPress={() => router.push('/tara?kaynak=galeri')} />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Button kind="secondary" title="Fiş çek" onPress={() => router.push('/tara?kaynak=kamera')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button kind="secondary" title="Kazanç yaz" onPress={() => router.push('/kayit')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button kind="secondary" title="Masraf yaz" onPress={() => router.push('/masraf')} />
-        </View>
+      <Button testID="foto-ekle" icon="foto" title="Ekran görüntüsü veya fiş ekle" onPress={() => router.push('/tara?kaynak=galeri')} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <ActionTile icon="kamera" title="Fiş çek" onPress={() => router.push('/tara?kaynak=kamera')} />
+        <ActionTile icon="kazanc" title="Kazanç yaz" onPress={() => router.push({ pathname: '/kayit', params: { gun: day } })} />
+        <ActionTile icon="masraf" title="Masraf yaz" onPress={() => router.push({ pathname: '/masraf', params: { gun: day } })} />
       </View>
 
-      <Card>
-        <Label>Bu hafta</Label>
-        <Line left="Net" right={formatTL(week.net)} strong />
-        <Line left="Saat başı net" right={week.netPerHour == null ? '–' : formatTL(week.netPerHour, true)} />
-        <Line left="Çalışılan gün" right={`${week.workedDays}`} />
-        <Button kind="secondary" title="Haftanı paylaş" onPress={() => router.push('/paylas')} />
+      <Card title="Son 7 gün">
+        <View style={{ flexDirection: 'row', gap: 12, paddingBottom: 10 }}>
+          <Stat label="Net" value={formatTL(week.net)} />
+          <Stat label="Saat başı net" value={week.netPerHour == null ? '–' : formatTL(week.netPerHour)} />
+          <Stat label="Çalışılan gün" value={String(week.workedDays)} />
+        </View>
+        <DayBars days={days} selected={day} onSelect={(d) => setPicked(d === now ? null : d)} />
+        <Label>Bir güne dokun, o günün hesabını yukarıda gör.</Label>
+        <Button kind="secondary" icon="paylas" title="Haftanı paylaş" onPress={() => router.push('/paylas')} />
       </Card>
 
-      <RecordList data={data} range={todayRange} />
+      <RecordList data={data} range={{ start: day, end: day }} />
       {data.recurring.length === 0 ? (
-        <Card>
-          <Body>Bağ-Kur, muhasebeci, sigorta gibi aylık ödemelerini bir kez gir; her güne payı otomatik düşülsün.</Body>
-          <Button kind="secondary" title="Aylık sabit masrafları gir" onPress={() => router.push('/sabit')} />
+        <Card title="Aylık ödemelerin">
+          <Body muted>Bağ-Kur, muhasebeci, sigorta gibi aylık ödemelerini bir kez gir; her güne payı kendiliğinden düşülsün.</Body>
+          <Button kind="secondary" icon="sabit" title="Aylık ödemeleri gir" onPress={() => router.push('/sabit')} />
         </Card>
       ) : null}
+      <Label>{`Rakamlar vergi hariçtir. Aylık ödemelerin ${formatDayShort(day)} gününe düşen payı masrafa dahildir.`}</Label>
     </Screen>
   );
 }

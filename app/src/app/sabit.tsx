@@ -7,7 +7,8 @@ import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
 import { readAmount } from '@/features/ledger/validate';
 import { formatMonth, today } from '@/lib/dates';
 import { formatTL, numberSuffix } from '@/lib/money';
-import { Body, Button, Card, Chips, Field, Label, Line, Screen, Segmented } from '@/ui/kit';
+import { IconDisc } from '@/ui/icons';
+import { Body, Button, Card, Chips, Field, Label, ListRow, Screen, Segmented } from '@/ui/kit';
 
 const FIXED_TYPES: ExpenseType[] = ['bagkur', 'muhasebeci', 'sigorta', 'telefon', 'oda', 'diger'];
 
@@ -62,24 +63,25 @@ export default function RecurringScreen() {
   return (
     <Screen edges={[]}>
       <Card>
-        <Body>Bir kez gir, her ay kendiliğinden düşülsün. Biten bir ayın payı o ay çalıştığın günlere bölünür. İçinde bulunduğun ay ise bugüne kadar geçen günlere göre düşülür; ilk çalıştığın gün bütün ayı taşımasın diye.</Body>
+        <Body muted>Bir kez gir, her ay kendiliğinden düşülsün. Biten bir ayın payı o ay çalıştığın günlere bölünür. İçinde bulunduğun ay ise bugüne kadar geçen günlere göre düşülür; ilk çalıştığın gün bütün ayı taşımasın diye.</Body>
       </Card>
 
-      <Card>
-        <Label>Kayıtlı ödemeler</Label>
+      <Card title="Kayıtlı ödemeler">
         {active.length === 0 ? <Label>Henüz yok.</Label> : null}
         {active.map((r) => (
-          <Line
+          <ListRow
             key={r.id}
-            left={`${EXPENSE_LABELS[r.type]} · ${monthFrom(r.startMonth)}${r.endMonth ? ` ${monthTo(r.endMonth)}` : ''}`}
-            right={`${formatTL(r.amount)}/ay`}
+            start={<IconDisc name={r.type} />}
+            title={EXPENSE_LABELS[r.type]}
+            sub={`${monthFrom(r.startMonth)}${r.endMonth ? ` ${monthTo(r.endMonth)}` : ' beri'}`}
+            value={`${formatTL(r.amount)}/ay`}
+            valueColor="text"
             onPress={() => manage(r.id, EXPENSE_LABELS[r.type])}
           />
         ))}
       </Card>
 
-      <Card>
-        <Label>Yeni ödeme</Label>
+      <Card title="Yeni ödeme">
         <Chips options={FIXED_TYPES.map((t) => ({ value: t, label: EXPENSE_LABELS[t] }))} value={type} onChange={setType} />
         <Segmented
           options={[

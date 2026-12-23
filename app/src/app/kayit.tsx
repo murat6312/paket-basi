@@ -9,17 +9,17 @@ import { readWork } from '@/features/ledger/validate';
 import { type Day, formatClock, today } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
-import { Button, Card, Chips, closeForm, Field, Label, Screen } from '@/ui/kit';
+import { Button, Card, Chips, closeForm, Field, Screen } from '@/ui/kit';
 
 export default function WorkEntryScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, gun } = useLocalSearchParams<{ id?: string; gun?: string }>();
   const { data } = useLedger();
   // The form starts from the saved data, so it waits for it (a link can open this screen before it is loaded).
   if (!data) return <Screen edges={[]}>{null}</Screen>;
-  return <WorkEntryForm key={id ?? 'yeni'} id={id} data={data} />;
+  return <WorkEntryForm key={id ?? 'yeni'} id={id} startDay={gun} data={data} />;
 }
 
-function WorkEntryForm({ id, data }: { id?: string; data: LedgerData }) {
+function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; data: LedgerData }) {
   const { db, refresh } = useLedger();
   const existing = data.entries.find((e) => String(e.id) === id);
   // New entries start from the last entry's platform, hours, district and start time: most days look alike.
@@ -32,7 +32,7 @@ function WorkEntryForm({ id, data }: { id?: string; data: LedgerData }) {
     area: last?.area ?? '',
   };
 
-  const [day, setDay] = useState<Day>(existing?.day ?? today());
+  const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? today());
   const [platformId, setPlatformId] = useState<number | null>(base?.platformId ?? data.platforms[0]?.id ?? null);
   const [gross, setGross] = useState(kurusToInput(existing?.gross));
   const [tips, setTips] = useState(existing?.tips ? kurusToInput(existing.tips) : '');
@@ -91,20 +91,18 @@ function WorkEntryForm({ id, data }: { id?: string; data: LedgerData }) {
       <Card>
         <DayPicker value={day} onChange={setDay} />
       </Card>
-      <Card>
-        <Label>Platform</Label>
+      <Card title="Platform">
         <Chips
           options={data.platforms.filter((p) => p.active || p.id === platformId).map((p) => ({ value: p.id, label: p.name, color: p.color }))}
           value={platformId}
           onChange={setPlatformId}
         />
       </Card>
-      <Card>
-        <Label>Çalıştığın ilçe (isteğe bağlı)</Label>
+      <Card title="Çalıştığın ilçe">
         {areas.length > 0 ? <Chips options={areas.map((a) => ({ value: a, label: a }))} value={pickedArea} onChange={setArea} /> : null}
         <Field
           label="İlçe"
-          hint={fromLast(area, 'area') ? 'Son kayıttaki ilçe; bugün başka yerdeysen değiştir' : undefined}
+          hint={fromLast(area, 'area') ? 'Son kayıttaki ilçe; başka yerdeysen değiştir' : 'İsteğe bağlı'}
           suggested={fromLast(area, 'area')}
           value={area}
           onChangeText={setArea}
