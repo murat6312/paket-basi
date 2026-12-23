@@ -8,7 +8,7 @@ import { Card, Label, ListRow, Txt } from '@/ui/kit';
 import { PlatformDisc } from '@/ui/PlatformDisc';
 
 import type { LedgerData } from './db';
-import { EXPENSE_LABELS } from './types';
+import { costName } from './types';
 
 /** Income and expense rows in a range, newest first; tapping a row opens it for editing. */
 export function RecordList({ data, range, showDay, limit = 60 }: { data: LedgerData; range: Range; showDay?: boolean; limit?: number }) {
@@ -34,8 +34,8 @@ export function RecordList({ data, range, showDay, limit = 60 }: { data: LedgerD
         key: `x${x.id}`,
         day: x.day,
         start: <IconDisc name={x.type} />,
-        title: EXPENSE_LABELS[x.type],
-        sub: [x.liters ? `${x.liters.toLocaleString('tr-TR')} litre` : null, x.note].filter(Boolean).join(' · '),
+        title: costName(x),
+        sub: [x.liters ? `${x.liters.toLocaleString('tr-TR')} litre` : null, x.type === 'diger' ? null : x.note].filter(Boolean).join(' · '),
         value: `−${formatTL(x.amount)}`,
         color: 'text' as const,
         onPress: () => router.push({ pathname: '/masraf', params: { id: String(x.id) } }),

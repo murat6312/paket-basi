@@ -1,18 +1,20 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { AppState, Linking } from 'react-native';
 
 import { addPlatform, setPlatformActive, setSetting } from '@/features/ledger/db';
 import { DAY_END_SETTING, readDayEnd, useLedger } from '@/features/ledger/LedgerProvider';
 import { usePremium } from '@/features/premium/PremiumProvider';
-import { REMINDER_TIMES, setDailyReminder } from '@/features/reminder';
+import { askForReminders, readReminder, REMINDER_SETTING, remindersAllowed } from '@/features/reminder';
+import { REMINDER_OFF, REMINDER_TIMES, reminderLabel } from '@/features/reminder-plan';
 import { fold } from '@/features/scan/parse';
 import { readTaxSettings, TAX_METHOD_LABELS } from '@/features/tax/tax';
 import { formatTL } from '@/lib/money';
 import { IconDisc } from '@/ui/icons';
-import { Button, Card, Chips, Field, Label, ListRow, Screen, SwitchRow, Title } from '@/ui/kit';
+import { Button, Card, Chips, Field, Label, ListRow, Notice, Screen, SwitchRow, Title } from '@/ui/kit';
 import { PlatformDisc } from '@/ui/PlatformDisc';
-import { notify } from '@/ui/notify';
+import { notify, notifyFailed } from '@/ui/notify';
 
 const PLATFORM_NAME_MAX = 24;
 const DAY_ENDS = [0, 2, 4, 6];
@@ -21,28 +23,35 @@ export default function SettingsScreen() {
   const { db, data, refresh } = useLedger();
   const { paywall, entitlement } = usePremium();
   const [newPlatform, setNewPlatform] = useState('');
+  // The permission can be taken back in the phone's settings at any time, so it is looked up whenever this screen shows.
+  const [allowed, setAllowed] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      const check = () => remindersAllowed().then(setAllowed);
+      check();
+      const front = AppState.addEventListener('change', (state) => state === 'active' && check());
+      return () => front.remove();
+    }, []),
+  );
   if (!data) return <Screen>{null}</Screen>;
 
-  const reminder = data.settings.hatirlatma ?? 'kapali';
+  const reminder = readReminder(data.settings);
   const monthlyTotal = data.recurring.filter((r) => r.endMonth == null).reduce((s, r) => s + r.amount, 0);
-
-  const chooseReminder = async (value: string) => {
-    if (!(await setDailyReminder(value))) {
-      notify('Bildirim izni yok', 'Hatırlatma için telefon ayarlarından bildirim iznini aç.');
-      return;
-    }
-    await setSetting(db, 'hatirlatma', value);
-    await refresh();
-  };
 
   const run = async (task: () => Promise<unknown>) => {
     try {
       await task();
       await refresh();
     } catch (e) {
-      notify('Olmadı', e instanceof Error ? e.message : String(e));
+      notifyFailed('Olmadı', e);
     }
   };
+
+  const chooseReminder = (value: string) =>
+    run(async () => {
+      await setSetting(db, REMINDER_SETTING, value);
+      if (value !== REMINDER_OFF) setAllowed(await askForReminders());
+    });
 
   return (
     <Screen>
@@ -77,11 +86,17 @@ export default function SettingsScreen() {
 
       <Card title="Günlük hatırlatma">
         <Chips
-          options={[{ value: 'kapali', label: 'Kapalı' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: t }))]}
-          value={reminder}
+          options={[{ value: REMINDER_OFF, label: 'Kapalı' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: reminderLabel(t) }))]}
+          value={allowed ? reminder : REMINDER_OFF}
           onChange={chooseReminder}
         />
-        <Label>Bildirime dokununca galeri açılır; günün ekran görüntülerini seçmen yeter.</Label>
+        {reminder !== REMINDER_OFF && !allowed ? (
+          <>
+            <Notice>{`Telefonda bildirim izni kapalı; ${reminder} hatırlatması gelmiyor.`}</Notice>
+            <Button kind="secondary" title="Telefon ayarını aç" onPress={() => Linking.openSettings()} />
+          </>
+        ) : null}
+        <Label>Kazanç girdiğin gün gelmez. Üç gün üst üste gelip uygulama açılmazsa susar, açınca yeniden başlar.</Label>
       </Card>
 
       <Card title="Günüm kaçta biter?">

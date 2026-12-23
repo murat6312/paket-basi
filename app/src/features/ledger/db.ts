@@ -64,6 +64,8 @@ const MIGRATIONS: string[] = [
   ALTER TABLE work_entry ADD COLUMN area TEXT;
   ALTER TABLE work_entry ADD COLUMN start_minute INTEGER;
   `,
+  // The name of a monthly payment that is none of the listed kinds.
+  'ALTER TABLE recurring_expense ADD COLUMN note TEXT;',
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
@@ -80,6 +82,16 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       }
       await db.execAsync(`PRAGMA user_version = ${v + 1}`);
     });
+  }
+}
+
+/** Brings the ledger up to date at the start. One that fails is closed, so that a new try really opens it again. */
+export async function openLedger(db: SQLiteDatabase): Promise<void> {
+  try {
+    await migrate(db);
+  } catch (e) {
+    await db.closeAsync().catch(() => {});
+    throw e;
   }
 }
 
@@ -107,7 +119,7 @@ type ExpenseRow = {
   note: string | null;
   source: Source;
 };
-type RecurringRow = { id: number; type: ExpenseType; amount: number; start_month: string; end_month: string | null };
+type RecurringRow = { id: number; type: ExpenseType; amount: number; start_month: string; end_month: string | null; note: string | null };
 
 export type LedgerData = {
   platforms: Platform[];
@@ -157,6 +169,7 @@ export async function loadAll(db: SQLiteDatabase): Promise<LedgerData> {
       amount: r.amount,
       startMonth: r.start_month,
       endMonth: r.end_month,
+      note: r.note,
     })),
     settings: Object.fromEntries(settings.map((s) => [s.key, s.value])),
   };
@@ -192,11 +205,11 @@ export async function saveExpense(db: SQLiteDatabase, x: NewExpense, id?: number
 }
 
 export async function saveRecurring(db: SQLiteDatabase, r: NewRecurring, id?: number): Promise<void> {
-  const values = [r.type, r.amount, r.startMonth, r.endMonth] as const;
+  const values = [r.type, r.amount, r.startMonth, r.endMonth, r.note] as const;
   if (id) {
-    await db.runAsync('UPDATE recurring_expense SET type=?, amount=?, start_month=?, end_month=? WHERE id=?', ...values, id);
+    await db.runAsync('UPDATE recurring_expense SET type=?, amount=?, start_month=?, end_month=?, note=? WHERE id=?', ...values, id);
   } else {
-    await db.runAsync('INSERT INTO recurring_expense (type, amount, start_month, end_month) VALUES (?,?,?,?)', ...values);
+    await db.runAsync('INSERT INTO recurring_expense (type, amount, start_month, end_month, note) VALUES (?,?,?,?,?)', ...values);
   }
 }
 

@@ -6,7 +6,7 @@ import { usePremium } from '@/features/premium/PremiumProvider';
 import { getStore, type Offer } from '@/features/premium/store';
 import { formatDay } from '@/lib/dates';
 import { Body, Button, Card, Label, Screen, Txt } from '@/ui/kit';
-import { notify } from '@/ui/notify';
+import { notifyFailed } from '@/ui/notify';
 import { useColors } from '@/ui/theme';
 
 const PERIOD_LABELS: Record<Offer['period'], string> = { ay: 'Aylık', yil: 'Yıllık' };
@@ -33,7 +33,7 @@ export default function SubscriptionScreen() {
     try {
       setEntitlement(await task());
     } catch (e) {
-      notify(failed, e instanceof Error ? e.message : String(e));
+      notifyFailed(failed, e);
     } finally {
       setBusy(false);
     }

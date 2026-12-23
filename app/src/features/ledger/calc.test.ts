@@ -35,7 +35,7 @@ const monthly = (amount: number, p: Partial<RecurringExpense> = {}): RecurringEx
   type: 'bagkur',
   amount,
   startMonth: '2026-01',
-  endMonth: null,
+  endMonth: null, note: null,
   ...p,
 });
 
@@ -159,7 +159,24 @@ describe('shown figures', () => {
     const range = { start: '2026-12-07', end: '2026-12-07' };
     const s = summarize(range, [work('2026-12-07', { gross: 4276550 })], [cost('2026-12-07', 700040), cost('2026-12-07', 51400, { type: 'yemek' })], []);
     expect(formatTL(s.net)).toBe('35.251 TL'); // while the lines above it read 42.766 and 7.514
-    expect(shown(s)).toEqual({ gross: 4276600, tips: 0, income: 4276600, costs: 751400, net: 3525200 });
+    expect(shown(s)).toEqual({ gross: 4276600, tips: 0, income: 4276600, costs: 751400, vat: 0, net: 3525200 });
+  });
+});
+
+describe('platforms that pay with VAT', () => {
+  const day = { start: '2026-12-01', end: '2026-12-01' };
+  const paid = [cost('2026-12-01', 5_000, { type: 'kdv' }), cost('2026-12-01', 10_000)];
+
+  it('sets the VAT aside and does not take the VAT payment a second time', () => {
+    const s = summarize(day, [work('2026-12-01', { gross: 120_000, tips: 6_000 })], paid, [], '2026-12-01', true);
+    expect(s.vat).toBe(20_000); // a sixth of 1.200 TL, nothing from the tip
+    expect(s.net).toBe(120_000 + 6_000 - 20_000 - 10_000);
+    expect(shown(s)).toMatchObject({ vat: 20_000, costs: 30_000, net: 96_000 });
+  });
+
+  it('counts the VAT payment as any other cost when the option is off', () => {
+    const s = summarize(day, [work('2026-12-01', { gross: 120_000 })], paid, [], '2026-12-01');
+    expect(s).toMatchObject({ vat: 0, net: 105_000 });
   });
 });
 
@@ -170,7 +187,7 @@ describe('changing a monthly payment', () => {
     const rows = changeAmount(r, 1200000, '2027-01');
     expect(rows).toEqual([
       { ...r, endMonth: '2026-12' },
-      { type: 'bagkur', amount: 1200000, startMonth: '2027-01', endMonth: null },
+      { type: 'bagkur', amount: 1200000, startMonth: '2027-01', endMonth: null, note: null },
     ]);
     const saved = rows.map((x, i) => ({ ...x, id: i + 1 }));
     const charged = (month: string) => fixedCostShare(saved, '2026-01-01', monthOf(`${month}-01`), '2027-12-31').total;

@@ -1,6 +1,7 @@
 import { addMonths, type Day, daysInMonth, inRange, monthsIn, type Range, today, weekdayIndex } from '@/lib/dates';
 
 import { areaKey } from './areas';
+import type { LedgerData } from './db';
 import type { Expense, ExpenseType, RecurringExpense, WorkEntry } from './types';
 
 export type Summary = {
@@ -12,6 +13,8 @@ export type Summary = {
   /** Share of monthly recurring costs that falls on the range. */
   fixedCosts: number;
   costs: number;
+  /** VAT set aside from the platform income; part of the costs. */
+  vat: number;
   net: number;
   minutes: number;
   packages: number;
@@ -86,16 +89,31 @@ export function changeAmount(r: RecurringExpense, amount: number, month: string)
   if (month <= r.startMonth) return [{ ...r, amount }];
   return [
     { ...r, endMonth: addMonths(month, -1) },
-    { type: r.type, amount, startMonth: month, endMonth: r.endMonth },
+    { type: r.type, amount, startMonth: month, endMonth: r.endMonth, note: r.note },
   ];
 }
 
+/** Couriers' invoices carry the general VAT rate. */
+const VAT_PERCENT = 20;
+export const VAT_SETTING = 'vergi_kdv';
+
+/** The figures of a range, with the courier's own settings. */
+export function summaryOf(data: LedgerData, range: Range, asOf: Day): Summary {
+  const vatIncluded = data.settings[VAT_SETTING] === '1' && data.settings.vergi_usul !== 'basit';
+  return summarize(range, data.entries, data.expenses, data.recurring, asOf, vatIncluded);
+}
+
+/**
+ * `vatIncluded`: the platforms pay with VAT, which the courier passes on to the state. It is set aside as a cost of the
+ * day it is earned, so the VAT payments themselves are not counted a second time.
+ */
 export function summarize(
   range: Range,
   entries: WorkEntry[],
   expenses: Expense[],
   recurring: RecurringExpense[],
   asOf: Day = today(),
+  vatIncluded = false,
 ): Summary {
   const inside = entries.filter((e) => inRange(e.day, range));
   const gross = inside.reduce((s, e) => s + e.gross, 0);
@@ -107,7 +125,7 @@ export function summarize(
   const costsByType: Partial<Record<ExpenseType, number>> = {};
   let variableCosts = 0;
   for (const x of expenses) {
-    if (!inRange(x.day, range)) continue;
+    if (!inRange(x.day, range) || (vatIncluded && x.type === 'kdv')) continue;
     variableCosts += x.amount;
     costsByType[x.type] = (costsByType[x.type] ?? 0) + x.amount;
   }
@@ -116,8 +134,11 @@ export function summarize(
     costsByType[type] = (costsByType[type] ?? 0) + amount;
   }
 
+  const vat = vatIncluded ? Math.round((gross * VAT_PERCENT) / (100 + VAT_PERCENT)) : 0;
+  if (vat > 0) costsByType.kdv = vat;
+
   const income = gross + tips;
-  const costs = variableCosts + fixed.total;
+  const costs = variableCosts + fixed.total + vat;
   const net = income - costs;
   // Hours and packages are often missing on some days. The figures per hour and per package use the entries that have
   // them, each with the part of the costs its income is of the whole: a full tank or a repair serves more than its day.
@@ -133,6 +154,7 @@ export function summarize(
     variableCosts,
     fixedCosts: fixed.total,
     costs,
+    vat,
     net,
     minutes,
     packages,
@@ -155,7 +177,7 @@ export function shown(s: Summary) {
   const gross = lira(s.gross);
   const tips = lira(s.tips);
   const costs = Object.values(s.costsByType).reduce((sum, amount) => sum + lira(amount), 0);
-  return { gross, tips, income: gross + tips, costs, net: gross + tips - costs };
+  return { gross, tips, income: gross + tips, costs, vat: lira(s.vat), net: gross + tips - costs };
 }
 
 export type GroupRow = { key: string; minutes: number; income: number; net: number; netPerHour: number | null };

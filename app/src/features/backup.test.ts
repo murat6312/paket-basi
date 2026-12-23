@@ -43,7 +43,7 @@ describe('parseBackup', () => {
     ['a locked file read without its password', { app: 'kurye-defteri', version: 2, data }],
     ['missing rows', { app: 'kurye-defteri', version: 1, data: { platforms: [] } }],
   ])('rejects %s', (_, json) => {
-    expect(() => parseBackup(JSON.stringify(json))).toThrow('Kurye Defteri yedeği değil');
+    expect(() => parseBackup(JSON.stringify(json))).toThrow('bu uygulamanın yedeği değil');
   });
 
   it('restores a backup written before district and shift start existed', () => {
@@ -70,7 +70,7 @@ describe('parseBackup', () => {
   });
 
   it('rejects a file that is not JSON', () => {
-    expect(() => parseBackup('merhaba')).toThrow('Kurye Defteri yedeği değil');
+    expect(() => parseBackup('merhaba')).toThrow('bu uygulamanın yedeği değil');
   });
 });
 

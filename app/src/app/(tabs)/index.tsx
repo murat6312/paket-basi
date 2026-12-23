@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { shown, summarize } from '@/features/ledger/calc';
+import { shown, summaryOf } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { MissingHours } from '@/features/ledger/MissingHours';
 import { RecordList } from '@/features/ledger/RecordList';
@@ -10,7 +10,7 @@ import { needsIntro } from '@/features/intro';
 import { addDays, type Day, formatDay, WEEKDAYS, weekdayIndex } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { DayBars } from '@/ui/DayBars';
-import { ActionTile, Body, Button, Card, Label, Receipt, ReceiptDivider, Screen, Stat, Title, Txt } from '@/ui/kit';
+import { ActionTile, Body, Button, Card, Label, Receipt, ReceiptDivider, Screen, Stat, Stats, Title, Txt } from '@/ui/kit';
 
 export default function TodayScreen() {
   const { data, now } = useLedger();
@@ -20,7 +20,7 @@ export default function TodayScreen() {
   if (needsIntro(data)) return <Redirect href="/tanitim" />;
 
   const day = picked ?? now;
-  const of = (start: Day, end: Day) => summarize({ start, end }, data.entries, data.expenses, data.recurring, now);
+  const of = (start: Day, end: Day) => summaryOf(data, { start, end }, now);
   const s = of(day, day);
   const r = shown(s);
   const recorded = s.income > 0 || s.variableCosts > 0;
@@ -47,26 +47,26 @@ export default function TodayScreen() {
           </Txt>
         ) : null}
         <ReceiptDivider />
-        <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Stats>
           <Stat onHero label="Saat başı net" value={s.netPerHour == null ? '–' : formatTL(s.netPerHour)} />
           <Stat onHero label="Süre" value={s.minutes ? formatMinutes(s.minutes) : '–'} />
           <Stat onHero label="Paket" value={s.packages ? String(s.packages) : '–'} />
-        </View>
+        </Stats>
       </Receipt>
 
       <Button testID="foto-ekle" kind="dark" icon="foto" title="Ekran görüntüsü veya fiş ekle" onPress={() => router.push('/tara?kaynak=galeri')} />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <ActionTile icon="kamera" title="Fiş çek" onPress={() => router.push('/tara?kaynak=kamera')} />
         <ActionTile icon="kazanc" title="Kazanç yaz" onPress={() => router.push({ pathname: '/kayit', params: { gun: day } })} />
         <ActionTile icon="masraf" title="Masraf yaz" onPress={() => router.push({ pathname: '/masraf', params: { gun: day } })} />
       </View>
 
       <Card title="Son 7 gün">
-        <View style={{ flexDirection: 'row', gap: 12, paddingBottom: 10 }}>
+        <Stats style={{ paddingBottom: 10 }}>
           <Stat label="Net" value={formatTL(shown(week).net)} />
           <Stat label="Saat başı net" value={week.netPerHour == null ? '–' : formatTL(week.netPerHour)} />
           <Stat label="Çalışılan gün" value={String(week.workedDays)} />
-        </View>
+        </Stats>
         <MissingHours summary={week} entries={data.entries} range={lastWeek} />
         <DayBars days={days} selected={day} onSelect={(d) => setPicked(d === now ? null : d)} />
         <Label>Bir güne dokun, o günün hesabını yukarıda gör.</Label>

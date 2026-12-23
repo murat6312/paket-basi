@@ -108,4 +108,26 @@ describe('estimateTax', () => {
     const loss = { ...data, expenses: [{ id: 1, day: '2026-06-01', type: 'bakim' as const, amount: TL(1_000_000), liters: null, note: null, source: 'elle' as const }] };
     expect(estimateTax(year, loss, { method: 'gercek', young: false }, '2027-02-01').tax).toBe(0);
   });
+
+  it('takes the first days of a year from the last twelve months', () => {
+    // 2.000 TL a day through 2026, and two good days in January.
+    const january = ledger([...everyDay(2026), '2027-01-01', '2027-01-02'], TL(2_000));
+    const rate = (asOf: string) => estimateTax({ start: asOf, end: asOf }, january, { method: 'gercek', young: false }, asOf).effectiveRate;
+    expect(rate('2026-12-31')).toBeCloseTo(0.2186, 4);
+    expect(rate('2027-01-01')).toBeCloseTo(rate('2026-12-31'), 4);
+    expect(rate('2027-01-02')).toBeCloseTo(rate('2026-12-31'), 4);
+  });
+
+  it('takes the income tax already paid off the estimate, and does not deduct fines', () => {
+    const cost = (type: 'vergi' | 'ceza', amount: number) => ({ id: 1, day: '2026-06-01', type, amount, liters: null, note: null, source: 'elle' as const });
+    const estimate = (type: 'vergi' | 'ceza') =>
+      estimateTax(year, { ...data, expenses: [cost(type, TL(20_000))] }, { method: 'gercek', young: false }, '2027-02-01').tax;
+    expect(estimate('vergi')).toBe(fullYearTax - TL(20_000));
+    expect(estimate('ceza')).toBe(fullYearTax);
+  });
+
+  it('taxes the income without the VAT in it', () => {
+    const withVat = { ...ledger(everyDay(2026), TL(2_400)), settings: { vergi_kdv: '1', vergi_usul: 'gercek' } };
+    expect(estimateTax(year, withVat, { method: 'gercek', young: false }, '2027-02-01').tax).toBe(fullYearTax);
+  });
 });

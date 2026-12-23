@@ -3,12 +3,13 @@ import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { today } from '@/lib/dates';
+import { Problem } from '@/lib/problem';
 
 import { type LockedText, lockText, unlockText } from './backup-lock';
 import { type LedgerData, loadAll } from './ledger/db';
 
 const APP = 'kurye-defteri';
-const NOT_A_BACKUP = 'Bu dosya bir Kurye Defteri yedeği değil.';
+const NOT_A_BACKUP = 'Bu dosya bu uygulamanın yedeği değil.';
 
 // Version 1 holds the data as it is; version 2 holds a version 1 file locked with a password.
 type BackupFile = { app?: string; version?: number; data?: Partial<LedgerData>; locked?: LockedText };
@@ -37,9 +38,9 @@ function readFile(text: string): BackupFile {
   } catch {
     json = null;
   }
-  if (json?.app !== APP) throw new Error(NOT_A_BACKUP);
+  if (json?.app !== APP) throw new Problem(NOT_A_BACKUP);
   if (json.version !== 1 && json.version !== 2) {
-    throw new Error('Bu yedek uygulamanın daha yeni bir sürümüyle alınmış. Uygulamayı güncelleyip yeniden dene.');
+    throw new Problem('Bu yedek uygulamanın daha yeni bir sürümüyle alınmış. Uygulamayı güncelleyip yeniden dene.');
   }
   return json;
 }
@@ -50,17 +51,17 @@ export function isLocked(text: string): boolean {
 }
 
 /**
- * Reads a backup file. Fields added after a backup was written (district, shift start) come back empty,
+ * Reads a backup file. Fields added after a backup was written (district, shift start, a payment's name) come back empty,
  * so an older file still restores.
  */
 export function parseBackup(text: string): LedgerData {
   const { version, data: d } = readFile(text);
-  if (version !== 1 || !d || !Array.isArray(d.entries) || !Array.isArray(d.expenses)) throw new Error(NOT_A_BACKUP);
+  if (version !== 1 || !d || !Array.isArray(d.entries) || !Array.isArray(d.expenses)) throw new Problem(NOT_A_BACKUP);
   return {
     platforms: Array.isArray(d.platforms) ? d.platforms : [],
     entries: d.entries.map((e) => ({ ...e, km: e.km ?? null, area: e.area ?? null, startMinute: e.startMinute ?? null, note: e.note ?? null })),
     expenses: d.expenses.map((x) => ({ ...x, liters: x.liters ?? null, note: x.note ?? null })),
-    recurring: Array.isArray(d.recurring) ? d.recurring.map((r) => ({ ...r, endMonth: r.endMonth ?? null })) : [],
+    recurring: Array.isArray(d.recurring) ? d.recurring.map((r) => ({ ...r, endMonth: r.endMonth ?? null, note: r.note ?? null })) : [],
     settings: d.settings && typeof d.settings === 'object' ? d.settings : {},
   };
 }
@@ -69,12 +70,12 @@ export function parseBackup(text: string): LedgerData {
 export async function openBackup(text: string, password: string): Promise<LedgerData> {
   const { version, locked } = readFile(text);
   if (version === 1) return parseBackup(text);
-  if (!locked) throw new Error(NOT_A_BACKUP);
+  if (!locked) throw new Problem(NOT_A_BACKUP);
   let plain: string;
   try {
     plain = await unlockText(locked, password);
   } catch {
-    throw new Error('Parola yanlış ya da dosya bozulmuş.');
+    throw new Problem('Parola yanlış ya da dosya bozulmuş.');
   }
   return parseBackup(plain);
 }

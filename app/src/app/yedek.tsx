@@ -7,8 +7,10 @@ import { MIN_PASSWORD } from '@/features/backup-lock';
 import { restoreAll } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { usePremium } from '@/features/premium/PremiumProvider';
+import { askForReminders, readReminder } from '@/features/reminder';
+import { REMINDER_OFF } from '@/features/reminder-plan';
 import { Body, Button, Card, Field, Label, Notice, Screen, SwitchRow } from '@/ui/kit';
-import { notify } from '@/ui/notify';
+import { notify, notifyFailed } from '@/ui/notify';
 import { useColors } from '@/ui/theme';
 
 const passwordInput = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false, placeholder: '••••••' } as const;
@@ -30,7 +32,7 @@ export default function BackupScreen() {
     try {
       await task();
     } catch (e) {
-      notify('Olmadı', e instanceof Error ? e.message : String(e));
+      notifyFailed('Olmadı', e);
     } finally {
       setBusy(null);
     }
@@ -57,7 +59,14 @@ export default function BackupScreen() {
       setPicked(null);
       setOpenWith('');
       Alert.alert('Yedek geri yüklendi', `${backup.entries.length} kazanç ve ${backup.expenses.length} masraf kaydı geldi.`, [
-        { text: 'Tamam', onPress: () => router.replace('/') },
+        {
+          text: 'Tamam',
+          onPress: () => {
+            router.replace('/');
+            // The backup may bring a reminder to a phone that has not allowed notifications yet.
+            if (readReminder(backup.settings) !== REMINDER_OFF) askForReminders();
+          },
+        },
       ]);
     };
     if (!data || (data.entries.length === 0 && data.expenses.length === 0)) {

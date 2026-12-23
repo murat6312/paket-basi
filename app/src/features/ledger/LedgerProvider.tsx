@@ -19,6 +19,9 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [data, setData] = useState<LedgerData | null>(null);
   const [now, setNow] = useState<Day>(today);
+  const [error, setError] = useState<Error | null>(null);
+  // Thrown while drawing, so that the error screen takes over.
+  if (error) throw error;
 
   const show = useCallback((d: LedgerData) => {
     setDayEnd(readDayEnd(d.settings));
@@ -31,9 +34,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     loadAll(db).then(
       (d) => alive && show(d),
       // The database closes under a running query when the system rebuilds the screen (a new font size or display size).
-      (e) => {
-        if (alive) throw e;
-      },
+      (e) => alive && setError(e instanceof Error ? e : new Error(String(e))),
     );
     return () => {
       alive = false;

@@ -8,7 +8,8 @@ import { saveRecurring, setPlatformActive, setSetting } from '@/features/ledger/
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
 import { readAmount } from '@/features/ledger/validate';
-import { REMINDER_TIMES, setDailyReminder } from '@/features/reminder';
+import { askForReminders, REMINDER_SETTING } from '@/features/reminder';
+import { REMINDER_OFF, REMINDER_TIMES, reminderLabel } from '@/features/reminder-plan';
 import { Body, Button, Card, Chips, Field, Label, Receipt, ReceiptDivider, ReceiptLine, Txt } from '@/ui/kit';
 import { ScreenGuide } from '@/ui/ScreenGuide';
 import { notify } from '@/ui/notify';
@@ -25,7 +26,7 @@ export default function IntroScreen() {
   const c = useColors();
   const [step, setStep] = useState(0);
   const [amounts, setAmounts] = useState<Partial<Record<ExpenseType, string>>>({});
-  const [reminder, setReminder] = useState('kapali');
+  const [reminder, setReminder] = useState(REMINDER_OFF);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -45,10 +46,13 @@ export default function IntroScreen() {
       if (!again) {
         for (const type of MONTHLY) {
           const read = readAmount(amounts[type] ?? '', EXPENSE_LABELS[type], '');
-          if (read.ok && read.value > 0) await saveRecurring(db, { type, amount: read.value, startMonth: now.slice(0, 7), endMonth: null });
+          if (read.ok && read.value > 0) await saveRecurring(db, { type, amount: read.value, startMonth: now.slice(0, 7), endMonth: null, note: null });
         }
       }
-      if (reminder !== 'kapali' && (await setDailyReminder(reminder))) await setSetting(db, 'hatirlatma', reminder);
+      if (reminder !== REMINDER_OFF) {
+        await setSetting(db, REMINDER_SETTING, reminder);
+        await askForReminders();
+      }
       await setSetting(db, INTRO_SETTING, '1');
       await refresh();
       router.replace('/');
@@ -140,7 +144,7 @@ export default function IntroScreen() {
               </Card>
               <Card title="Akşam hatırlatayım mı?">
                 <Chips
-                  options={[{ value: 'kapali', label: 'Hayır' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: t }))]}
+                  options={[{ value: REMINDER_OFF, label: 'Hayır' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: reminderLabel(t) }))]}
                   value={reminder}
                   onChange={setReminder}
                 />

@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
+import { VAT_SETTING } from '@/features/ledger/calc';
 import { deleteRow, saveExpense, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES, type ExpenseType } from '@/features/ledger/types';
@@ -9,7 +10,7 @@ import { readDay, readExpense } from '@/features/ledger/validate';
 import type { Day } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
-import { Button, Card, Chips, closeForm, Field, Screen } from '@/ui/kit';
+import { Button, Card, Chips, closeForm, Field, Label, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
 import { useSave } from '@/ui/useSave';
 
@@ -80,21 +81,21 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
 
   const types = existing && !ONE_OFF.includes(existing.type) ? [...ONE_OFF, existing.type] : ONE_OFF;
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} footer={<Button testID="kaydet" title="Kaydet" disabled={saving} onPress={submit} />}>
       <Card>
         <DayPicker value={day} onChange={setDay} />
       </Card>
       <Card title="Tür">
         <Chips options={types.map((t) => ({ value: t, label: EXPENSE_LABELS[t] }))} value={type} onChange={setType} />
+        {type === 'kdv' && data.settings[VAT_SETTING] === '1' ? <Label>KDV kazancından her gün zaten ayrılıyor; bu ödeme ikinci kez düşülmez.</Label> : null}
       </Card>
       <Card>
         <Field label="Tutar" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0" autoFocus={!existing} />
         {type === 'yakit' ? (
           <Field label="Litre" hint="İsteğe bağlı" value={liters} onChangeText={setLiters} keyboardType="decimal-pad" placeholder="–" />
         ) : null}
-        <Field label="Not" value={note} onChangeText={setNote} placeholder="–" />
+        <Field label={type === 'diger' ? 'Ne için?' : 'Not'} value={note} onChangeText={setNote} placeholder="–" />
       </Card>
-      <Button testID="kaydet" title="Kaydet" disabled={saving} onPress={submit} />
       {existing ? <Button kind="danger" title="Sil" disabled={saving} onPress={remove} /> : null}
     </Screen>
   );

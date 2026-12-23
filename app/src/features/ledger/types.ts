@@ -29,30 +29,42 @@ export type WorkEntry = {
 
 export const EXPENSE_TYPES = [
   'yakit',
+  'motor',
   'bakim',
   'lastik',
   'sigorta',
+  'mtv',
+  'yol',
+  'ekipman',
   'ceza',
   'yemek',
   'telefon',
   'muhasebeci',
   'bagkur',
   'oda',
+  'kdv',
+  'vergi',
   'diger',
 ] as const;
 export type ExpenseType = (typeof EXPENSE_TYPES)[number];
 
 export const EXPENSE_LABELS: Record<ExpenseType, string> = {
   yakit: 'Yakıt',
+  motor: 'Motor kirası, taksiti',
   bakim: 'Bakım',
   lastik: 'Lastik',
   sigorta: 'Sigorta',
+  mtv: 'MTV, muayene',
+  yol: 'HGS, otopark',
+  ekipman: 'Ekipman',
   ceza: 'Ceza',
   yemek: 'Yemek',
   telefon: 'Telefon',
   muhasebeci: 'Muhasebeci',
   bagkur: 'Bağ-Kur',
   oda: 'Oda aidatı',
+  kdv: 'KDV',
+  vergi: 'Gelir vergisi',
   diger: 'Diğer',
 };
 
@@ -66,6 +78,9 @@ export type Expense = {
   source: Source;
 };
 
+/** What a cost is called in lists: an "other" cost goes by the name the courier gave it. */
+export const costName = (x: { type: ExpenseType; note: string | null }): string => (x.type === 'diger' && x.note) || EXPENSE_LABELS[x.type];
+
 /** A fixed cost that repeats every month from `startMonth` ("2026-12") until `endMonth` (inclusive) or forever. */
 export type RecurringExpense = {
   id: number;
@@ -73,4 +88,6 @@ export type RecurringExpense = {
   amount: number;
   startMonth: string;
   endMonth: string | null;
+  /** The name of an "other" payment. */
+  note: string | null;
 };

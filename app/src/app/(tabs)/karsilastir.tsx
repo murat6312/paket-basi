@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { areaLabels } from '@/features/ledger/areas';
-import { byArea, byPlatform, bySlot, byWeekday, type GroupRow, SLOTS, summarize } from '@/features/ledger/calc';
+import { byArea, byPlatform, bySlot, byWeekday, type GroupRow, SLOTS, summaryOf } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { MissingHours } from '@/features/ledger/MissingHours';
 import { Locked } from '@/features/premium/Locked';
@@ -94,7 +94,7 @@ export default function CompareScreen() {
   }
 
   const range = rangeFor(period, anchor);
-  const s = summarize(range, data.entries, data.expenses, data.recurring, now);
+  const s = summaryOf(data, range, now);
   const withHours = data.entries.filter((e) => e.minutes > 0);
   const platformName = (key: string) => data.platforms.find((p) => String(p.id) === key)?.name ?? 'Platform yok';
   const areas = areaLabels(data.entries);

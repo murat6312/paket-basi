@@ -1,44 +1,56 @@
 import { router } from 'expo-router';
-import { Children, cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Children, cloneElement, type ComponentRef, Fragment, isValidElement, type ReactElement, type ReactNode, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
   TextInput,
   type TextInputProps,
   type TextProps,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconDisc, type IconName } from './icons';
 import { type Colors, FONT, useColors } from './theme';
 
-export function Screen({ children, edges = ['top'] }: { children: ReactNode; edges?: ('top' | 'bottom')[] }) {
+/** Rows of a label and a value stand one under the other from this text size on. */
+export const useLargeText = () => useWindowDimensions().fontScale > 1.4;
+
+/** `footer`: the screen's main button; it stays in sight at the bottom, and above the keyboard while typing. */
+export function Screen({ children, footer, edges = ['top'] }: { children: ReactNode; footer?: ReactNode; edges?: ('top' | 'bottom')[] }) {
   const c = useColors();
   // From the window's known insets, so a screen never starts under the clock and jumps down.
   const insets = useSafeAreaInsets();
+  const [footerHeight, setFooterHeight] = useState(0);
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: edges.includes('top') ? insets.top : 0 }}>
-      {/* Edge-to-edge Android no longer resizes the window for the keyboard, so the screen makes room itself.
-          On the iPhone the list does it: it knows about the title bar above, and dragging down puts the number pad away. */}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? undefined : 'height'}>
-        <ScrollView
-          contentContainerStyle={styles.screen}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          // Room for the iPhone's floating tab bar, which covered the last lines.
-          contentInsetAdjustmentBehavior="automatic"
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
-        >
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <KeyboardAwareScrollView
+        contentContainerStyle={[styles.screen, styles.column]}
+        keyboardShouldPersistTaps="handled"
+        // The field being typed in stays above the keyboard and the button on it.
+        bottomOffset={footer ? footerHeight : 16}
+        // Room for the iPhone's floating tab bar, which covered the last lines.
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+      >
+        {children}
+      </KeyboardAwareScrollView>
+      {footer ? (
+        <KeyboardStickyView offset={{ opened: insets.bottom }}>
+          <View
+            onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+            style={[styles.footer, { backgroundColor: c.bg, borderTopColor: c.line, paddingBottom: insets.bottom + 10 }]}
+          >
+            <View style={styles.column}>{footer}</View>
+          </View>
+        </KeyboardStickyView>
+      ) : null}
     </View>
   );
 }
@@ -155,11 +167,17 @@ export function ReceiptDivider() {
   );
 }
 
-/** A small figure under its label; two or three stand side by side. */
+/** Small figures side by side; with large text they move to the next line. */
+export function Stats({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  return <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }, style]}>{children}</View>;
+}
+
+/** A small figure under its label. */
 export function Stat({ label, value, onHero }: { label: string; value: string; onHero?: boolean }) {
+  const { fontScale } = useWindowDimensions();
   return (
-    <View style={{ flex: 1, gap: 1 }}>
-      <Txt size={12} color={onHero ? 'heroMuted' : 'muted'} numberOfLines={1}>
+    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 84 * fontScale, gap: 1 }}>
+      <Txt size={12} color={onHero ? 'heroMuted' : 'muted'}>
         {label}
       </Txt>
       <Txt size={17} w="700" color={onHero ? 'heroText' : 'text'} numberOfLines={1} adjustsFontSizeToFit>
@@ -245,11 +263,12 @@ export function Button({
 /** A square button with an icon over its words; three stand side by side. */
 export function ActionTile({ icon, title, onPress }: { icon: IconName; title: string; onPress: () => void }) {
   const c = useColors();
+  const { fontScale } = useWindowDimensions();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, { backgroundColor: c.card, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.tile, { flexBasis: 90 * fontScale, backgroundColor: c.card, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}
     >
       <IconDisc name={icon} />
       <Txt size={13} w="700" style={{ textAlign: 'center' }}>
@@ -268,9 +287,16 @@ export function Field({
   ...input
 }: { label: string; hint?: string; suggested?: boolean; divider?: boolean } & TextInputProps) {
   const c = useColors();
+  const large = useLargeText();
+  const box = useRef<ComponentRef<typeof TextInput>>(null);
   return (
-    <View style={[styles.row, divider ? { borderTopColor: c.line } : { borderTopWidth: 0 }]}>
-      <View style={{ flex: 1 }}>
+    // The whole row is the field: a gloved thumb need not hit the box.
+    <Pressable
+      accessible={false}
+      onPress={() => box.current?.focus()}
+      style={[styles.row, divider ? { borderTopColor: c.line } : { borderTopWidth: 0 }, large && styles.stacked]}
+    >
+      <View style={large ? undefined : { flex: 1 }}>
         <Txt>{label}</Txt>
         {hint ? (
           <Txt size={12} color={suggested ? 'accent' : 'muted'} w={suggested ? '700' : '500'}>
@@ -279,13 +305,14 @@ export function Field({
         ) : null}
       </View>
       <TextInput
+        ref={box}
         accessibilityLabel={label}
         placeholderTextColor={c.muted}
         selectionColor={c.accent}
-        style={[styles.input, { backgroundColor: c.input, borderColor: c.line, color: c.text }]}
+        style={[styles.input, { backgroundColor: c.input, borderColor: c.line, color: c.text }, large && { width: '100%' }]}
         {...input}
       />
-    </View>
+    </Pressable>
   );
 }
 
@@ -310,7 +337,7 @@ export function SwitchRow({
     <View style={[styles.row, divider ? { borderTopColor: c.line } : { borderTopWidth: 0 }]}>
       {start}
       <View style={{ flex: 1 }}>
-        <Txt numberOfLines={hint ? undefined : 1}>{label}</Txt>
+        <Txt>{label}</Txt>
         {hint ? (
           <Txt size={12} color="muted" style={{ lineHeight: 17 }}>
             {hint}
@@ -380,6 +407,7 @@ export function Chips<T extends string | number>({
             key={String(o.value)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
+            hitSlop={2}
             onPress={() => onChange(o.value)}
             style={[styles.chip, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accentSoft : c.card }]}
           >
@@ -447,6 +475,12 @@ export function ListRow({
   divider?: boolean;
 }) {
   const c = useColors();
+  const large = useLargeText();
+  const figure = value ? (
+    <Txt w="700" color={valueColor}>
+      {value}
+    </Txt>
+  ) : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -461,12 +495,9 @@ export function ListRow({
             {sub}
           </Txt>
         ) : null}
+        {large ? figure : null}
       </View>
-      {value ? (
-        <Txt w="700" color={valueColor}>
-          {value}
-        </Txt>
-      ) : null}
+      {large ? null : figure}
       {arrow ? <Icon name="ileri" size={20} color={c.muted} /> : null}
     </Pressable>
   );
@@ -474,6 +505,9 @@ export function ListRow({
 
 const styles = StyleSheet.create({
   screen: { padding: 16, paddingBottom: 40, gap: 14 },
+  /** On a tablet or an unfolded phone the content stays a readable column in the middle. */
+  column: { width: '100%', maxWidth: 600, alignSelf: 'center' },
+  footer: { paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   card: { borderRadius: 20, padding: 16, gap: 6, borderWidth: StyleSheet.hairlineWidth },
   receipt: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 20 + TOOTH, overflow: 'hidden' },
   teeth: { position: 'absolute', left: -TOOTH / 2, right: 0, bottom: -TOOTH * 0.55, flexDirection: 'row', gap: TOOTH * 0.4142 },
@@ -490,8 +524,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
   },
-  tile: { flex: 1, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center', gap: 8 },
+  tile: { flexGrow: 1, flexShrink: 1, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 14, paddingHorizontal: 6, alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
   input: {
     width: 136,
     borderWidth: 1,
@@ -504,7 +539,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   segmented: { flexDirection: 'row', borderRadius: 14, padding: 3 },
-  segment: { flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  segment: { flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 40, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 14, maxWidth: '100%' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 14, maxWidth: '100%' },
 });

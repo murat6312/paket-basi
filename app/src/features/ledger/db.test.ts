@@ -113,7 +113,7 @@ describe('database', () => {
     await migrate(source);
     await saveWorkEntry(source, entry);
     await saveExpense(source, { day: '2026-12-10', type: 'yakit', amount: 39997, liters: 7.812, note: null, source: 'foto' });
-    await saveRecurring(source, { type: 'bagkur', amount: 1200000, startMonth: '2026-11', endMonth: null });
+    await saveRecurring(source, { type: 'bagkur', amount: 1200000, startMonth: '2026-11', endMonth: null, note: null });
     await setSetting(source, 'vergi', 'gercek');
     const backup = await loadAll(source);
 

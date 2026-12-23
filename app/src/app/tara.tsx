@@ -2,9 +2,11 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, usePreventRemove } from 'expo-router';
+import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
+import { VAT_SETTING } from '@/features/ledger/calc';
 import { addPlatform, type LedgerData, saveExpense, saveWorkEntry } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES } from '@/features/ledger/types';
@@ -29,8 +31,14 @@ import TextReader from '../../modules/text-reader';
 /** What is needed of a picked photo; also handed over as text when Android closed the app behind the camera. */
 type PickedPhoto = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'fileName' | 'exif'>;
 
+/** Photos sent from another app's share menu. */
+async function sharedPhotos(): Promise<PickedPhoto[]> {
+  const shared = await Sharing.getResolvedSharedPayloadsAsync();
+  return shared.flatMap((p) => (p.contentType === 'image' && p.contentUri ? [{ uri: p.contentUri, fileName: p.originalName }] : []));
+}
+
 export default function ScanScreen() {
-  const { kaynak, cekilen } = useLocalSearchParams<{ kaynak?: 'galeri' | 'kamera'; cekilen?: string }>();
+  const { kaynak, cekilen } = useLocalSearchParams<{ kaynak?: 'galeri' | 'kamera' | 'paylasim'; cekilen?: string }>();
   const { db, data, refresh } = useLedger();
   const [batch, setBatch] = useState<Batch>(EMPTY_BATCH);
   const [guide, setGuide] = useState(false);
@@ -90,6 +98,7 @@ export default function ScanScreen() {
     if (started.current || !data) return;
     started.current = true;
     if (cekilen) read(JSON.parse(cekilen), data);
+    else if (kaynak === 'paylasim') sharedPhotos().then((photos) => read(photos, data), notifyNotSaved);
     else pick(kaynak === 'kamera' ? 'kamera' : 'galeri');
     // Runs once when the screen opens; `pick` reads the latest state itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -214,7 +223,16 @@ export default function ScanScreen() {
   };
 
   return (
-    <Screen edges={[]}>
+    <Screen
+      edges={[]}
+      footer={
+        saveCount > 0 ? (
+          <Button testID="hepsini-kaydet" title={`Hepsini kaydet (${saveCount})`} onPress={saveAll} disabled={reading || saving} />
+        ) : batch.photos.length > 0 && !reading ? (
+          <Button kind={anySaved ? 'primary' : 'secondary'} title="Bitti" onPress={closeForm} />
+        ) : null
+      }
+    >
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Button kind="secondary" icon="foto" title="Galeriden seç" onPress={() => pick('galeri')} />
@@ -242,10 +260,6 @@ export default function ScanScreen() {
         </View>
       ))}
 
-      {saveCount > 0 ? <Button testID="hepsini-kaydet" title={`Hepsini kaydet (${saveCount})`} onPress={saveAll} disabled={reading || saving} /> : null}
-      {batch.photos.length > 0 && saveCount === 0 && !reading ? (
-        <Button kind={anySaved ? 'primary' : 'secondary'} title="Bitti" onPress={closeForm} />
-      ) : null}
       {ready.length > 0 ? <Label>Okunan rakamları kaydetmeden önce kontrol et. Yanlış okunanı “Düzelt” ile değiştirebilirsin.</Label> : null}
       {viewed ? <PhotoViewer uri={viewed} onClose={() => setViewed(null)} /> : null}
     </Screen>
@@ -422,7 +436,11 @@ function EntryCard({
             <Notice tone="bilgi">{`Defterindeki kaydı günceller: ${formatTL(f.replaces.gross + f.replaces.tips, true)} yerine bu tutar yazılır.`}</Notice>
           ) : null}
           {f.payout ? (
-            <Notice tone="bilgi">Banka ödemesi: genelde bir haftalık hakediştir. Nakit sipariş topladıysan platformun düştüğü tutar burada görünmez.</Notice>
+            <Notice tone="bilgi">
+              {`Banka ödemesi: genelde bir haftalık hakediştir. Nakit sipariş topladıysan platformun düştüğü tutar burada görünmez.${
+                data.settings[VAT_SETTING] == null && data.settings.vergi_usul !== 'basit' ? ' Yatan paranın içinde KDV varsa Ayarlar › Vergi’den ayırabilirsin.' : ''
+              }`}
+            </Notice>
           ) : null}
           {check.week ? (
             <Notice tone={check.week.ok ? 'tamam' : 'uyari'}>{check.week.text}</Notice>
@@ -486,10 +504,13 @@ function EntryCard({
               )}
             </>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: 4, justifyContent: 'flex-end' }}>
+          {/* "Atla" stands apart, so that it is not hit instead of the other two. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
             <TextButton title="Atla" onPress={onSkip} />
-            <TextButton title={item.open ? 'Kapat' : 'Düzelt'} onPress={onOpen} />
-            <TextButton title="Kaydet" strong onPress={onSave} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <TextButton title={item.open ? 'Kapat' : 'Düzelt'} onPress={onOpen} />
+              <TextButton title="Kaydet" strong onPress={onSave} />
+            </View>
           </View>
         </>
       )}
@@ -502,7 +523,7 @@ function TextButton({ title, strong, onPress }: { title: string; strong?: boolea
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({ minHeight: 50, justifyContent: 'center', paddingHorizontal: 14, opacity: pressed ? 0.6 : 1 })}
     >
       <Txt w="700" color={strong ? 'accent' : 'muted'}>
         {title}

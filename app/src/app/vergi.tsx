@@ -1,3 +1,4 @@
+import { VAT_SETTING } from '@/features/ledger/calc';
 import { setSetting } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { readTaxSettings, rulesFor, type TaxMethod } from '@/features/tax/tax';
@@ -38,6 +39,23 @@ export default function TaxSettingsScreen() {
         </Label>
       </Card>
 
+      {settings.method !== 'basit' ? (
+        <Card>
+          <SwitchRow
+            label="Platform bana KDV dahil ödüyor"
+            hint="Açarsan platform kazancının içindeki %20 KDV her gün kenara ayrılır ve cebine kalan ona göre hesaplanır. Emin değilsen kestiğin faturaya bak: yatan para faturanın KDV dahil toplamıysa aç."
+            value={data.settings[VAT_SETTING] === '1'}
+            onValueChange={(on) => save(VAT_SETTING, on ? '1' : '0')}
+          />
+          {data.settings[VAT_SETTING] === '1' ? (
+            <Label>
+              Yakıt gibi masraflarının faturasındaki KDV’yi düşebiliyorsan ya da platform KDV’nin bir kısmını kendisi yatırıyorsa ödeyeceğin daha az
+              çıkar.
+            </Label>
+          ) : null}
+        </Card>
+      ) : null}
+
       {settings.method === 'gercek' ? (
         <Card>
           <SwitchRow
@@ -62,9 +80,9 @@ export default function TaxSettingsScreen() {
       </Card>
 
       <Label>
-        Nasıl hesaplanır: yılbaşından bugüne kârın yıla yayılır, dilimlere göre yıllık vergi ve ortalama oran bulunur, seçtiğin döneme bu oran
-        uygulanır. Kabuller: platform ödemeleri KDV hariç girilir (KDV tahsil edilip devlete aktarılır); Bağ-Kur zaten masraf olarak düşülür;
-        geçici vergi aynı yıllık verginin peşin ödemesidir. Kaynak: Gelir Vergisi Genel Tebliği Seri No. 332.
+        Nasıl hesaplanır: yılbaşından bugüne kârın yıla yayılır (yılın ilk 60 gününde son bir yılına bakılır), dilimlere göre yıllık vergi ve
+        ortalama oran bulunur, seçtiğin döneme bu oran uygulanır. Bağ-Kur masraf olarak düşülür, trafik cezası düşülmez. Geçici vergi aynı yıllık
+        verginin peşin ödemesidir; “Gelir vergisi” masrafı olarak yazarsan tahminden iner. Kaynak: Gelir Vergisi Genel Tebliği Seri No. 332.
       </Label>
     </Screen>
   );

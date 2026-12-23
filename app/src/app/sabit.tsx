@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { useLedger } from '@/features/ledger/LedgerProvider';
-import { EXPENSE_LABELS, type RecurringExpense } from '@/features/ledger/types';
+import { costName, type RecurringExpense } from '@/features/ledger/types';
 import { formatMonth } from '@/lib/dates';
 import { formatTL, numberSuffix } from '@/lib/money';
 import { IconDisc } from '@/ui/icons';
@@ -24,7 +24,7 @@ export default function RecurringScreen() {
     <ListRow
       key={r.id}
       start={<IconDisc name={r.type} />}
-      title={EXPENSE_LABELS[r.type]}
+      title={costName(r)}
       sub={
         r.startMonth === r.endMonth
           ? `Yalnız ${formatMonth(r.startMonth)}`

@@ -1,9 +1,14 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { useWindowDimensions } from 'react-native';
+
 import { useColors } from '@/ui/theme';
 
 export default function TabLayout() {
   const c = useColors();
+  // The bar has a fixed height: beyond this size its words were cut short and pushed the icons out.
+  const { fontScale } = useWindowDimensions();
+  const fontSize = (12 * Math.min(fontScale, 1.2)) / fontScale;
   return (
     <NativeTabs
       backgroundColor={c.card}
@@ -11,7 +16,7 @@ export default function TabLayout() {
       indicatorColor={c.accentSoft}
       rippleColor={c.accentSoft}
       iconColor={{ default: c.muted, selected: c.accent }}
-      labelStyle={{ default: { color: c.muted }, selected: { color: c.text } }}
+      labelStyle={{ default: { color: c.muted, fontSize }, selected: { color: c.text, fontSize } }}
       labelVisibilityMode="labeled"
     >
       <NativeTabs.Trigger name="index">

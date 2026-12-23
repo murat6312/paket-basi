@@ -4,12 +4,12 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
-import { byPlatform, shown, summarize } from '@/features/ledger/calc';
+import { byPlatform, shown, summaryOf } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { addDays, formatDayShort } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { Button, Card, Screen, SwitchRow, Txt } from '@/ui/kit';
-import { notify } from '@/ui/notify';
+import { notifyFailed } from '@/ui/notify';
 
 // Fixed colours, so the shared image looks the same in dark mode.
 const ORANGE = '#C73E0A';
@@ -24,7 +24,7 @@ export default function ShareWeekScreen() {
 
   // The last seven days, not the calendar week: on a Monday the calendar week would be empty.
   const range = { start: addDays(now, -6), end: now };
-  const s = summarize(range, data.entries, data.expenses, data.recurring, now);
+  const s = summaryOf(data, range, now);
   const best = byPlatform(s, data.entries.filter((e) => e.minutes > 0), range)[0];
   const bestName = best ? data.platforms.find((p) => String(p.id) === best.key)?.name : null;
 
@@ -37,7 +37,7 @@ export default function ShareWeekScreen() {
       await image.move(named);
       await Sharing.shareAsync(named.uri, { mimeType: 'image/png', dialogTitle: 'Haftanı paylaş' });
     } catch (e) {
-      notify('Paylaşılamadı', e instanceof Error ? e.message : String(e));
+      notifyFailed('Paylaşılamadı', e);
     }
   };
 

@@ -184,11 +184,14 @@ export const EXPENSE_KEYWORDS: [ExpenseType, string[]][] = [
   ['yakit', ['benzin', 'kursunsuz', 'motorin', 'akaryakit', 'lpg', 'opet', 'shell', 'petrol ofisi', 'aytemiz', 'lukoil', 'yakit', 'total oil', ' bp ']],
   ['lastik', ['lastik']],
   ['bakim', ['bakim', 'servis', 'yag degisim', 'motor yagi', 'zincir', 'balata', 'fren', 'aku', 'tamir', 'yedek parca']],
-  ['sigorta', ['sigorta', 'police']],
+  ['sigorta', ['sigorta', 'police', 'kasko']],
+  ['mtv', ['muayene', 'tuvturk', 'tasitlar vergisi']],
+  ['yol', ['hgs', 'otopark', 'ispark']],
   ['ceza', ['ceza', 'idari para']],
   ['telefon', ['turkcell', 'vodafone', 'turk telekom', 'hat faturasi']],
   ['muhasebeci', ['muhasebe', 'mali musavir', 'musavirlik']],
   ['oda', ['esnaf odasi', 'sanatkarlar odasi', 'aidat']],
+  ['ekipman', [' kask ', 'eldiven', 'yagmurluk']],
   ['yemek', ['restoran', 'lokanta', 'kafe', 'cafe', 'doner', 'burger', 'pide', 'kebap', 'yemek']],
 ];
 

@@ -2,30 +2,39 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import type { LedgerData } from './ledger/db';
+import { planReminders, REMINDER_OFF } from './reminder-plan';
+
 const CHANNEL = 'gunluk-hatirlatma';
 
-export const REMINDER_TIMES = ['20:00', '21:00', '22:00', '23:00'];
+export const REMINDER_SETTING = 'hatirlatma';
+export const readReminder = (settings: Record<string, string>) => settings[REMINDER_SETTING] ?? REMINDER_OFF;
 
-/** Schedules one daily local notification at "21:00"; "kapali" turns it off. Returns false when permission is refused. */
-export async function setDailyReminder(value: string): Promise<boolean> {
+export const remindersAllowed = async () => (await Notifications.getPermissionsAsync()).granted;
+/** Asks for the permission; the phone shows its question only until it is refused. */
+export const askForReminders = async () => (await Notifications.requestPermissionsAsync()).granted;
+
+let last: Promise<void> = Promise.resolve();
+
+/**
+ * Replaces the waiting reminders with the next ones. Done at every opening and every change of the ledger, so a day
+ * with an earning is left out and the three start anew. One at a time: two at once would each add their own.
+ */
+export function setReminders(data: LedgerData): void {
+  last = last.then(() => replaceReminders(data)).catch(() => {});
+}
+
+async function replaceReminders(data: LedgerData): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (value === 'kapali') return true;
-  const [hour, minute] = value.split(':').map(Number);
-  const { granted } = await Notifications.requestPermissionsAsync();
-  if (!granted) return false;
+  const plan = planReminders(readReminder(data.settings), new Set(data.entries.map((e) => e.day)), new Date());
+  if (plan.length === 0 || !(await remindersAllowed())) return;
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'Günlük hatırlatma',
-      importance: AndroidImportance.DEFAULT,
+    await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Günlük hatırlatma', importance: AndroidImportance.DEFAULT });
+  }
+  for (const { at, title, body } of plan) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body, data: { url: '/tara?kaynak=galeri' } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
     });
   }
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Günü kaydet',
-      body: 'Bugünün kazanç ekran görüntülerini ve fişlerini ekle; neti hemen gör.',
-      data: { url: '/tara?kaynak=galeri' },
-    },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: CHANNEL },
-  });
-  return true;
 }

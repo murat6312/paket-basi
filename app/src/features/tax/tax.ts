@@ -6,12 +6,13 @@
 // - Simplified method (basit usul) business income is exempt (GVK mükerrer 20/A).
 // - Young entrepreneur exemption (GVK mükerrer 20): 400.000 TL for 2026,
 //   https://www.muhasebenews.com/2026-yili-genc-girisimci-vergi-tesviki-uygulamasi/
-// Assumptions: platform payouts are entered without VAT (VAT is collected and passed on); Bağ-Kur is already
-// deducted as a cost; provisional tax (geçici vergi) is a prepayment of the same annual tax.
+// - Fines and the income tax itself are not deductible (GVK 41).
+// Assumptions: platform payouts are entered without VAT, or the VAT in them is set aside (VAT_SETTING); Bağ-Kur is
+// already deducted as a cost; provisional tax (geçici vergi) is a prepayment of the same annual tax.
 
-import { type Day, fromDay, type Range } from '@/lib/dates';
+import { addDays, type Day, fromDay, type Range } from '@/lib/dates';
 
-import { firstRecordDay, summarize } from '../ledger/calc';
+import { firstRecordDay, summaryOf } from '../ledger/calc';
 import type { LedgerData } from '../ledger/db';
 
 export type TaxMethod = 'basit' | 'gercek' | 'bilmiyorum';
@@ -67,17 +68,28 @@ export type TaxEstimate = {
   year: number;
 };
 
-/** The first day of the year (up to `asOf`) that the ledger covers; `asOf` when it is empty. */
-function firstDay(data: LedgerData, yearStart: Day, asOf: Day): Day {
+const daysFrom = (start: Day, end: Day) => Math.round((fromDay(end).getTime() - fromDay(start).getTime()) / 86_400_000) + 1;
+
+/** Profit as the tax office counts it, and the income tax already paid in the range. */
+function taxableIn(data: LedgerData, range: Range, asOf: Day): { profit: number; paid: number } {
+  const s = summaryOf(data, range, asOf);
+  const paid = s.costsByType.vergi ?? 0;
+  return { profit: s.net + paid + (s.costsByType.ceza ?? 0), paid };
+}
+
+/** The first day from `start` on (up to `asOf`) that the ledger covers; `asOf` when it is empty. */
+function firstDay(data: LedgerData, start: Day, asOf: Day): Day {
   const first = firstRecordDay(data.entries, data.expenses) ?? asOf;
-  return first < yearStart ? yearStart : first > asOf ? asOf : first;
+  return first < start ? start : first > asOf ? asOf : first;
 }
 
 /**
  * Tax for a range = range profit × the year's expected effective rate.
  * The current year's profit so far is scaled to a full year by the days since the first record of the year
  * (at least 30, so a good first week does not imply a huge year): a courier who started in December is not
- * averaged over January to November. Past years use their actual profit.
+ * averaged over January to November. In the first 60 days of a year the last 365 days are taken instead: a few days
+ * of January say little about the year. Past years use their actual profit.
+ * Income tax payments already in the ledger lowered the net, so they come off the estimate.
  */
 export function estimateTax(range: Range, data: LedgerData, settings: TaxSettings, asOf: Day): TaxEstimate {
   const year = Number(range.end.slice(0, 4));
@@ -85,12 +97,12 @@ export function estimateTax(range: Range, data: LedgerData, settings: TaxSetting
   const yearStart = `${year}-01-01`;
   const yearEnd = `${year}-12-31`;
   const isCurrent = asOf >= yearStart && asOf <= yearEnd;
-  const toDate = summarize({ start: yearStart, end: isCurrent ? asOf : yearEnd }, data.entries, data.expenses, data.recurring, asOf);
-
-  let annualProfit = toDate.net;
+  let annualProfit: number;
   if (isCurrent) {
-    const elapsed = Math.round((fromDay(asOf).getTime() - fromDay(firstDay(data, yearStart, asOf)).getTime()) / 86_400_000) + 1;
-    annualProfit = Math.round((toDate.net * 365) / Math.max(elapsed, 30));
+    const from = firstDay(data, daysFrom(yearStart, asOf) < 60 ? addDays(asOf, -364) : yearStart, asOf);
+    annualProfit = Math.round((taxableIn(data, { start: from, end: asOf }, asOf).profit * 365) / Math.max(daysFrom(from, asOf), 30));
+  } else {
+    annualProfit = taxableIn(data, { start: yearStart, end: yearEnd }, asOf).profit;
   }
   const empty = { annualProfit, effectiveRate: 0, year: rulesYear };
   if (settings.method === 'bilmiyorum') return { ...empty, tax: null };
@@ -98,6 +110,6 @@ export function estimateTax(range: Range, data: LedgerData, settings: TaxSetting
 
   const taxable = Math.max(0, annualProfit - (settings.young ? rules.youngExemption : 0));
   const effectiveRate = tariff(taxable, rules) / annualProfit;
-  const rangeProfit = summarize(range, data.entries, data.expenses, data.recurring, asOf).net;
-  return { ...empty, effectiveRate, tax: Math.max(0, Math.round(rangeProfit * effectiveRate)) };
+  const { profit, paid } = taxableIn(data, range, asOf);
+  return { ...empty, effectiveRate, tax: Math.max(0, Math.round(profit * effectiveRate) - paid) };
 }

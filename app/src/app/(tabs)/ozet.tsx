@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { shown, summarize } from '@/features/ledger/calc';
+import { shown, summaryOf } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { MissingHours } from '@/features/ledger/MissingHours';
 import { RecordList } from '@/features/ledger/RecordList';
@@ -14,7 +14,7 @@ import { estimateTax, readTaxSettings } from '@/features/tax/tax';
 import { type Day, formatDayShort, inRange } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { IconDisc } from '@/ui/icons';
-import { Card, Label, Receipt, ReceiptDivider, ReceiptLine, Screen, Stat, Title, Txt } from '@/ui/kit';
+import { Card, Label, Receipt, ReceiptDivider, ReceiptLine, Screen, Stat, Stats, Title, Txt } from '@/ui/kit';
 import { type Period, PeriodPicker, rangeFor } from '@/ui/PeriodPicker';
 import { useColors } from '@/ui/theme';
 
@@ -75,7 +75,7 @@ export default function SummaryScreen() {
     );
   }
 
-  const s = summarize(range, data.entries, data.expenses, data.recurring, now);
+  const s = summaryOf(data, range, now);
   const r = shown(s);
   const taxSettings = readTaxSettings(data.settings);
   const tax = estimateTax(range, data, taxSettings, now);
@@ -100,7 +100,8 @@ export default function SummaryScreen() {
         <ReceiptDivider />
         <ReceiptLine left="Platform kazancı" right={formatTL(r.gross)} />
         <ReceiptLine left="Bahşiş" right={`+ ${formatTL(r.tips)}`} />
-        <ReceiptLine left="Masraflar" right={`− ${formatTL(r.costs)}`} />
+        {s.vat > 0 ? <ReceiptLine left="Devlete ayrılan KDV" right={`− ${formatTL(r.vat)}`} /> : null}
+        <ReceiptLine left="Masraflar" right={`− ${formatTL(r.costs - r.vat)}`} />
         <ReceiptDivider />
         {!can('vergi') ? (
           <ReceiptLine left="Tahmini gelir vergisi" right="Abonelikle ›" onPress={() => router.push('/abonelik')} />
@@ -119,16 +120,16 @@ export default function SummaryScreen() {
       </Receipt>
 
       <Card>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Stats>
           <Stat label="Saat başı net" value={s.netPerHour == null ? '–' : formatTL(s.netPerHour)} />
           <Stat label="Paket başı net" value={s.netPerPackage == null ? '–' : formatTL(s.netPerPackage)} />
           <Stat label="Masrafa giden" value={s.income > 0 ? `%${Math.round((s.costs / s.income) * 100)}` : '–'} />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 12, paddingTop: 12 }}>
+        </Stats>
+        <Stats style={{ paddingTop: 12 }}>
           <Stat label="Çalışılan gün" value={String(s.workedDays)} />
           <Stat label="Toplam süre" value={s.minutes ? formatMinutes(s.minutes) : '–'} />
           <Stat label="Paket" value={String(s.packages)} />
-        </View>
+        </Stats>
         <MissingHours summary={s} entries={data.entries} range={range} />
         {s.costPerKm != null ? (
           <View style={{ paddingTop: 12, gap: 4 }}>
@@ -153,7 +154,7 @@ export default function SummaryScreen() {
       {can('vergi') && tax.tax != null && taxSettings.method === 'gercek' && tax.year !== taxYear ? (
         <Label>{`${taxYear} gelir vergisi dilimleri bu sürümde yok; tahmin ${tax.year} dilimleriyle yapıldı.`}</Label>
       ) : null}
-      <Label>Vergi rakamları tahminidir; KDV dahil değildir. Kendi durumun için mali müşavirine danış.</Label>
+      <Label>Vergi rakamları tahminidir. Kendi durumun için mali müşavirine danış.</Label>
     </Screen>
   );
 }

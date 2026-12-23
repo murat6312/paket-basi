@@ -10,7 +10,7 @@ import { isDaily } from '@/features/scan/draft';
 import { type Day, formatClock } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
-import { Button, Card, Chips, closeForm, Field, Screen } from '@/ui/kit';
+import { Button, Card, Chips, closeForm, Field, ListRow, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
 import { useSave } from '@/ui/useSave';
 
@@ -48,6 +48,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
   const [area, setArea] = useState(existing ? (existing.area ?? '') : suggested.area);
   const [km, setKm] = useState(decimalToInput(existing?.km));
   const [note, setNote] = useState(existing?.note ?? '');
+  const [more, setMore] = useState(existing != null);
 
   const fromLast = (value: string, key: keyof typeof suggested) => !existing && value !== '' && value === suggested[key];
 
@@ -98,8 +99,10 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
   const areas = recentAreas(data.entries);
   const pickedArea = areas.find((a) => areaKey(a) === areaKey(area)) ?? null;
 
+  // Not asked at first: the amount and the button fit on one screen. Values taken over from the last entry are named here.
+  const details = [start && `Başlangıç ${start}`, area, km && `${km} km`, note].filter(Boolean).join(' · ');
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} footer={<Button testID="kaydet" title="Kaydet" disabled={saving} onPress={submit} />}>
       <Card>
         <DayPicker value={day} onChange={setDay} />
       </Card>
@@ -122,34 +125,40 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
           keyboardType="decimal-pad"
           placeholder="0"
         />
-        <Field
-          label="Başlangıç saati"
-          hint={fromLast(start, 'start') ? 'Son kayıttaki saat; farklıysa değiştir' : 'İsteğe bağlı. Örnek: 1830'}
-          suggested={fromLast(start, 'start')}
-          value={start}
-          onChangeText={setStart}
-          keyboardType="number-pad"
-          placeholder="–"
-          maxLength={5}
-        />
         <Field label="Paket" value={packages} onChangeText={setPackages} keyboardType="number-pad" placeholder="0" />
-        <Field label="Kilometre" hint="İsteğe bağlı. Örnek: 85 ya da 1.250" value={km} onChangeText={setKm} keyboardType="decimal-pad" placeholder="–" />
-        <Field label="Not" value={note} onChangeText={setNote} placeholder="–" />
+        {more ? null : <ListRow title="Ayrıntı ekle" sub={details || 'Başlangıç saati, ilçe, kilometre, not'} onPress={() => setMore(true)} />}
+        {more ? (
+          <>
+            <Field
+              label="Başlangıç saati"
+              hint={fromLast(start, 'start') ? 'Son kayıttaki saat; farklıysa değiştir' : 'İsteğe bağlı. Örnek: 1830'}
+              suggested={fromLast(start, 'start')}
+              value={start}
+              onChangeText={setStart}
+              keyboardType="number-pad"
+              placeholder="–"
+              maxLength={5}
+            />
+            <Field label="Kilometre" hint="İsteğe bağlı. Örnek: 85 ya da 1.250" value={km} onChangeText={setKm} keyboardType="decimal-pad" placeholder="–" />
+            <Field label="Not" value={note} onChangeText={setNote} placeholder="–" />
+          </>
+        ) : null}
       </Card>
-      <Card title="Çalıştığın ilçe">
-        {areas.length > 0 ? <Chips options={areas.map((a) => ({ value: a, label: a }))} value={pickedArea} onChange={setArea} /> : null}
-        <Field
-          label="İlçe"
-          hint={fromLast(area, 'area') ? 'Son kayıttaki ilçe; başka yerdeysen değiştir' : 'İsteğe bağlı'}
-          suggested={fromLast(area, 'area')}
-          value={area}
-          onChangeText={setArea}
-          placeholder="–"
-          autoCapitalize="words"
-          maxLength={40}
-        />
-      </Card>
-      <Button testID="kaydet" title="Kaydet" disabled={saving} onPress={submit} />
+      {more ? (
+        <Card title="Çalıştığın ilçe">
+          {areas.length > 0 ? <Chips options={areas.map((a) => ({ value: a, label: a }))} value={pickedArea} onChange={setArea} /> : null}
+          <Field
+            label="İlçe"
+            hint={fromLast(area, 'area') ? 'Son kayıttaki ilçe; başka yerdeysen değiştir' : 'İsteğe bağlı'}
+            suggested={fromLast(area, 'area')}
+            value={area}
+            onChangeText={setArea}
+            placeholder="–"
+            autoCapitalize="words"
+            maxLength={40}
+          />
+        </Card>
+      ) : null}
       {existing ? <Button kind="danger" title="Sil" disabled={saving} onPress={remove} /> : null}
     </Screen>
   );

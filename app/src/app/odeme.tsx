@@ -5,7 +5,7 @@ import { Alert, View } from 'react-native';
 import { changeAmount } from '@/features/ledger/calc';
 import { deleteRow, type LedgerData, saveRecurring } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
-import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
+import { costName, EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
 import { readAmount } from '@/features/ledger/validate';
 import { addMonths, formatMonth } from '@/lib/dates';
 import { formatTL, kurusToInput } from '@/lib/money';
@@ -14,7 +14,7 @@ import { Button, Card, Chips, closeForm, Field, Label, Screen, Segmented, Txt } 
 import { notify } from '@/ui/notify';
 import { useSave } from '@/ui/useSave';
 
-const FIXED_TYPES: ExpenseType[] = ['bagkur', 'muhasebeci', 'sigorta', 'telefon', 'oda', 'diger'];
+const FIXED_TYPES: ExpenseType[] = ['bagkur', 'muhasebeci', 'motor', 'sigorta', 'mtv', 'telefon', 'oda', 'diger'];
 
 /** One monthly payment: a new one, or a change to one that is already in the ledger. */
 export default function PaymentScreen() {
@@ -32,11 +32,11 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
 
   const [type, setType] = useState<ExpenseType>(existing?.type ?? 'bagkur');
   const [amount, setAmount] = useState(kurusToInput(existing?.amount));
+  const [note, setNote] = useState(existing?.note ?? '');
   const [per, setPer] = useState<'ay' | 'yil'>('ay');
   // A raise is usually entered in the month it starts; a payment that has ended is corrected from its first month.
   const [month, setMonth] = useState(existing?.endMonth && existing.endMonth < thisMonth ? existing.startMonth : thisMonth);
 
-  const name = EXPENSE_LABELS[type];
   // A year back for a payment that began before the app, a year ahead for a raise that is already known.
   const first = existing?.startMonth ?? addMonths(thisMonth, -12);
   const last = existing?.endMonth ?? addMonths(thisMonth, 12);
@@ -56,8 +56,9 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
     }
     const monthly = per === 'yil' ? Math.round(read.value / 12) : read.value;
     saveAndClose(async () => {
-      if (!existing) return saveRecurring(db, { type, amount: monthly, startMonth: month, endMonth: null });
-      const [kept, ...added] = changeAmount(existing, monthly, month);
+      const named = type === 'diger' ? note.trim() || null : null;
+      if (!existing) return saveRecurring(db, { type, amount: monthly, startMonth: month, endMonth: null, note: named });
+      const [kept, ...added] = changeAmount({ ...existing, note: named }, monthly, month);
       await db.withTransactionAsync(async () => {
         await saveRecurring(db, kept, existing.id);
         for (const r of added) await saveRecurring(db, r);
@@ -84,13 +85,14 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
     ]);
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} footer={<Button testID="kaydet" title="Kaydet" disabled={saving} onPress={submit} />}>
       {existing ? null : (
         <Card title="Tür">
           <Chips options={FIXED_TYPES.map((t) => ({ value: t, label: EXPENSE_LABELS[t] }))} value={type} onChange={setType} />
         </Card>
       )}
-      <Card title={existing ? name : undefined}>
+      <Card title={existing ? costName(existing) : undefined}>
+        {type === 'diger' ? <Field label="Ne için?" value={note} onChangeText={setNote} placeholder="Örneğin depo kirası" /> : null}
         <Segmented
           options={[
             { value: 'ay', label: 'Aylık tutar' },
@@ -125,7 +127,6 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
           </Label>
         ) : null}
       </Card>
-      <Button testID="kaydet" title="Kaydet" disabled={saving} onPress={submit} />
       {existing ? (
         <>
           {existing.endMonth && existing.endMonth < thisMonth ? null : <Button kind="secondary" title="Artık ödemiyorum" disabled={saving} onPress={finish} />}
