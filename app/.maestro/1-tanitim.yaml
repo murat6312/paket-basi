@@ -24,14 +24,18 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn:
     id: tanitim-devam
 - waitForAnimationToEnd
-- tapOn: "21:00"
 - takeScreenshot: 1d-hatirlatma
+- swipe:
+    direction: UP
+- waitForAnimationToEnd
+- tapOn: "21:00"
+- takeScreenshot: 1e-hatirlatma-secili
 - tapOn:
     id: tanitim-bitir
 - waitForAnimationToEnd
-- takeScreenshot: 1e-bildirim-izni
+- takeScreenshot: 1f-bildirim-izni
 - tapOn:
     text: "İzin Ver|Allow"
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: 1f-bugun
+- takeScreenshot: 1g-bugun

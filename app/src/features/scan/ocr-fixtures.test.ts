@@ -1,5 +1,6 @@
-// Regression tests on real ML Kit output: the synthetic images in test-fixtures/scans were read on the
-// Android emulator and the raw OCR saved to test-fixtures/ocr. Rule changes must keep these results.
+// Regression tests on real reader output. The synthetic images in test-fixtures/scans were read by ML Kit on the
+// Android emulator (test-fixtures/ocr) and by Apple's Vision on a Mac (test-fixtures/ocr-ios, scripts/read-text-mac.swift).
+// Rule changes must keep these results.
 
 import { addPhotos, addScan, EMPTY_BATCH } from './batch';
 import { batchFlags, compareWeek, fromForm } from './draft';
@@ -7,11 +8,11 @@ import type { OcrResult } from './parse';
 import { scanPhoto } from './statement';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const fixture = (name: string): OcrResult => require(`../../../test-fixtures/ocr/${name}.json`);
+const fixture = (name: string, folder = 'ocr'): OcrResult => require(`../../../test-fixtures/${folder}/${name}.json`);
 const TODAY = '2026-12-10';
 const income = { tips: null, packages: null, minutes: null, payout: true } as const;
 
-it.each([
+describe.each(['ocr', 'ocr-ios'])('%s', (folder) => it.each([
   [
     'kazanc-1',
     [{ kind: 'gelir', day: '2026-12-09', platform: 'Trendyol Go', gross: 245000, tips: 12000, packages: 38, minutes: 555 }],
@@ -40,8 +41,8 @@ it.each([
     ],
   ],
 ])('%s', (name, expected) => {
-  expect(scanPhoto(fixture(name), TODAY).drafts).toEqual(expected);
-});
+  expect(scanPhoto(fixture(name, folder), TODAY).drafts).toEqual(expected);
+}));
 
 // Photos of a courier's phone (Yemeksepeti's courier app, December 2026), taken at an angle through a cracked screen.
 // Amounts and the district were replaced after reading; positions, tilt and misread letters are as the phone gave them.

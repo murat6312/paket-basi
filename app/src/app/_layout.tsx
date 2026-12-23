@@ -43,7 +43,8 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: c.bg },
             }}
           >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            {/* The title is what the iPhone's back button is called when it is read aloud or held down. */}
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Ana ekran' }} />
             <Stack.Screen name="kayit" options={{ title: 'Kazanç' }} />
             <Stack.Screen name="masraf" options={{ title: 'Masraf' }} />
             <Stack.Screen name="tara" options={{ title: 'Fotoğraftan ekle' }} />

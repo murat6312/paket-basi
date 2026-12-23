@@ -25,9 +25,15 @@ export function Screen({ children, edges = ['top'] }: { children: ReactNode; edg
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: edges.includes('top') ? insets.top : 0 }}>
-      {/* Edge-to-edge Android no longer resizes the window for the keyboard, so the screen makes room itself. */}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+      {/* Edge-to-edge Android no longer resizes the window for the keyboard, so the screen makes room itself.
+          On the iPhone the list does it: it knows about the title bar above, and dragging down puts the number pad away. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? undefined : 'height'}>
+        <ScrollView
+          contentContainerStyle={styles.screen}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+        >
           {children}
         </ScrollView>
       </KeyboardAvoidingView>

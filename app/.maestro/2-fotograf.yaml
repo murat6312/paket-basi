@@ -1,5 +1,11 @@
 appId: com.mehmetmetintekin.kuryedefteri
 ---
+- launchApp:
+    stopApp: true
+- tapOn:
+    id: foto-ekle
+- waitForAnimationToEnd
+- takeScreenshot: 2a-galeri
 - tapOn:
     text: "(Fotoğraf|Photo), .*"
     index: 0
@@ -9,15 +15,16 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn:
     text: "(Fotoğraf|Photo), .*"
     index: 2
-- takeScreenshot: 3a-secim
 - tapOn: "Ekle|Add|Bitti|Done"
 - extendedWaitUntil:
-    visible:
-      id: hepsini-kaydet
+    visible: ".*Hepsini kaydet.*|Okundu"
     timeout: 60000
 - waitForAnimationToEnd
-- takeScreenshot: 3b-okundu
+- takeScreenshot: 2b-okundu
+- scrollUntilVisible:
+    element:
+      id: hepsini-kaydet
 - tapOn:
     id: hepsini-kaydet
 - waitForAnimationToEnd
-- takeScreenshot: 3c-kaydedildi
+- takeScreenshot: 2c-kaydedildi

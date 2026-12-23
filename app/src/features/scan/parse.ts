@@ -108,6 +108,8 @@ const MONEY =
 export function amountsIn(text: string): number[] {
   const clean = text
     .replace(DATE_OR_TIME, ' ')
+    // The iPhone reads ₺ as $ or € now and then.
+    .replace(/[$€](?=\s?\d)/g, '₺')
     .replace(/(\d)\s+(\d{3}[,.])/g, '$1.$2')
     // OCR sometimes puts a space after the decimal comma ("1.012, 40").
     .replace(/(\d),\s(\d{2})(?!\d)/g, '$1,$2');
@@ -211,7 +213,8 @@ export function findDay(rows: Row[], fallback: Day): Day | null {
 
 function findLiters(rows: Row[]): number | null {
   for (const r of rows) {
-    const m = /(\d{1,3}[,.]\d{1,3})\s*(?:lt|ltr|litre|l)\b/.exec(r.folded) ?? /(?:lt|litre|miktar)\s*:?\s*(\d{1,3}[,.]\d{1,3})/.exec(r.folded);
+    // "LI" is how the iPhone reads the "LT" of a receipt.
+    const m = /(\d{1,3}[,.]\d{1,3})\s*(?:lt|ltr|litre|li|l)\b/.exec(r.folded) ?? /(?:lt|litre|miktar)\s*:?\s*(\d{1,3}[,.]\d{1,3})/.exec(r.folded);
     if (m) {
       const v = Number(m[1].replace(',', '.'));
       if (v > 0 && v < 200) return v;

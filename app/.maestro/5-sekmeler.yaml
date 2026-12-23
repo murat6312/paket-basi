@@ -2,30 +2,34 @@ appId: com.mehmetmetintekin.kuryedefteri
 ---
 - launchApp:
     stopApp: true
-- extendedWaitUntil:
-    visible: ".*Kazanç yaz.*"
-    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 5a-bugun
 - tapOn: "Özet"
 - waitForAnimationToEnd
-- takeScreenshot: 5a-ozet
+- takeScreenshot: 5b-ozet
 - tapOn: "Karşılaştır"
 - waitForAnimationToEnd
-- takeScreenshot: 5b-karsilastir
+- takeScreenshot: 5c-karsilastir
 - tapOn: "Ayarlar"
 - waitForAnimationToEnd
-- takeScreenshot: 5c-ayarlar
+- takeScreenshot: 5d-ayarlar
 - tapOn: ".*Aylık ödemeler.*"
 - waitForAnimationToEnd
-- takeScreenshot: 5d-odemeler
-- swipe:
-    start: 1%, 50%
-    end: 90%, 50%
+- takeScreenshot: 5e-odemeler
+- tapOn:
+    id: BackButton
 - tapOn: ".*Vergi tahmini.*"
 - waitForAnimationToEnd
-- takeScreenshot: 5e-vergi
-- swipe:
-    start: 1%, 50%
-    end: 90%, 50%
-- tapOn: ".*Yedek.*"
+- takeScreenshot: 5f-vergi
+- tapOn:
+    id: BackButton
+- tapOn: "Bugün"
+- scrollUntilVisible:
+    element: ".*Haftanı paylaş.*"
+- tapOn: ".*Haftanı paylaş.*"
 - waitForAnimationToEnd
-- takeScreenshot: 5f-yedek
+- takeScreenshot: 5g-paylas
+- tapOn:
+    id: paylas
+- waitForAnimationToEnd
+- takeScreenshot: 5h-paylas-menusu

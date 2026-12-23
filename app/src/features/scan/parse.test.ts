@@ -23,6 +23,11 @@ describe('amountsIn', () => {
   ])('%s', (text, expected) => {
     expect(amountsIn(text)).toEqual(expected);
   });
+
+  it('takes $ and € for a lira sign: the iPhone reads ₺ that way', () => {
+    expect(amountsIn('Bahşiş $120')).toEqual([12000]);
+    expect(amountsIn('€1.476,20')).toEqual([147620]);
+  });
 });
 
 describe('fold', () => {

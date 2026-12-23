@@ -1,0 +1,23 @@
+appId: com.mehmetmetintekin.kuryedefteri
+---
+- launchApp:
+    stopApp: true
+- tapOn: ".*Kazanç yaz.*"
+- waitForAnimationToEnd
+- inputText: "1850,50"
+- takeScreenshot: 3a-kazanc
+- swipe:
+    start: 50%, 55%
+    end: 50%, 15%
+- swipe:
+    start: 50%, 55%
+    end: 50%, 15%
+- waitForAnimationToEnd
+- takeScreenshot: 3b-kazanc-alt
+- tapOn:
+    id: kaydet
+- waitForAnimationToEnd
+- takeScreenshot: 3c-bugun
+- tapOn: ".*Masraf yaz.*"
+- waitForAnimationToEnd
+- takeScreenshot: 3d-masraf
