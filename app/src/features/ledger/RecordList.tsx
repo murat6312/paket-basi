@@ -1,20 +1,37 @@
 import { router } from 'expo-router';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 
 import { formatDayName, inRange, type Range } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { IconDisc } from '@/ui/icons';
-import { Card, Label, ListRow, Txt } from '@/ui/kit';
+import { Button, Card, Chips, Label, ListRow, Segmented, Txt } from '@/ui/kit';
 import { PlatformDisc } from '@/ui/PlatformDisc';
 
 import type { LedgerData } from './db';
-import { costName } from './types';
+import { costName, EXPENSE_LABELS, EXPENSE_TYPES, type ExpenseType } from './types';
 
-/** Income and expense rows in a range, newest first; tapping a row opens it for editing. */
-export function RecordList({ data, range, showDay, limit = 60 }: { data: LedgerData; range: Range; showDay?: boolean; limit?: number }) {
+const PAGE = 60;
+type Kind = 'hepsi' | 'kazanc' | 'masraf';
+const KINDS: { value: Kind; label: string }[] = [
+  { value: 'hepsi', label: 'Hepsi' },
+  { value: 'kazanc', label: 'Kazanç' },
+  { value: 'masraf', label: 'Masraf' },
+];
+
+/** Income and expense rows in a range, newest first; tapping a row opens it for editing. `showDay`: a longer list, with the days and a filter. */
+export function RecordList({ data, range, showDay }: { data: LedgerData; range: Range; showDay?: boolean }) {
+  const [kind, setKind] = useState<Kind>('hepsi');
+  const [type, setType] = useState<ExpenseType | 'hepsi'>('hepsi');
+  const [limit, setLimit] = useState(PAGE);
+  const entries = data.entries.filter((e) => inRange(e.day, range));
+  const expenses = data.expenses.filter((x) => inRange(x.day, range));
+  const types = EXPENSE_TYPES.filter((t) => expenses.some((x) => x.type === t));
+  // A type chosen in one period may have no rows in the next.
+  const only = kind === 'masraf' && type !== 'hepsi' && types.includes(type) ? type : null;
+
   const rows = [
-    ...data.entries
-      .filter((e) => inRange(e.day, range))
+    ...entries
+      .filter(() => kind !== 'masraf')
       .map((e) => {
         const platform = data.platforms.find((p) => p.id === e.platformId);
         return {
@@ -28,8 +45,8 @@ export function RecordList({ data, range, showDay, limit = 60 }: { data: LedgerD
           onPress: () => router.push({ pathname: '/kayit', params: { id: String(e.id) } }),
         };
       }),
-    ...data.expenses
-      .filter((x) => inRange(x.day, range))
+    ...expenses
+      .filter((x) => kind !== 'kazanc' && (only == null || x.type === only))
       .map((x) => ({
         key: `x${x.id}`,
         day: x.day,
@@ -44,6 +61,10 @@ export function RecordList({ data, range, showDay, limit = 60 }: { data: LedgerD
 
   return (
     <Card title="Kayıtlar">
+      {showDay && entries.length > 0 && expenses.length > 0 ? <Segmented options={KINDS} value={kind} onChange={setKind} /> : null}
+      {kind === 'masraf' && types.length > 1 ? (
+        <Chips options={[{ value: 'hepsi' as const, label: 'Bütün masraflar' }, ...types.map((t) => ({ value: t, label: EXPENSE_LABELS[t] }))]} value={only ?? 'hepsi'} onChange={setType} />
+      ) : null}
       {rows.length === 0 ? <Label>Henüz kayıt yok.</Label> : null}
       {rows.slice(0, limit).map((r, i, list) => {
         const newDay = i === 0 || list[i - 1].day !== r.day;
@@ -58,7 +79,7 @@ export function RecordList({ data, range, showDay, limit = 60 }: { data: LedgerD
           </Fragment>
         );
       })}
-      {rows.length > limit ? <Label>{`+${rows.length - limit} kayıt daha`}</Label> : null}
+      {rows.length > limit ? <Button kind="secondary" title={`Daha göster (${rows.length - limit} kayıt)`} onPress={() => setLimit(limit + PAGE)} /> : null}
     </Card>
   );
 }

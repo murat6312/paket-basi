@@ -6,6 +6,7 @@ import { areaKey, cleanArea, recentAreas } from '@/features/ledger/areas';
 import { deleteRow, saveWorkEntry, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { readDay, readWork } from '@/features/ledger/validate';
+import { askForReview } from '@/features/review';
 import { isDaily } from '@/features/scan/draft';
 import { type Day, formatClock } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
@@ -13,6 +14,7 @@ import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, ListRow, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
 import { useSave } from '@/ui/useSave';
+import { useSaved } from '@/ui/useSaved';
 
 export default function WorkEntryScreen() {
   const { id, gun } = useLocalSearchParams<{ id?: string; gun?: string }>();
@@ -25,6 +27,7 @@ export default function WorkEntryScreen() {
 function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; data: LedgerData }) {
   const { db, now, refresh } = useLedger();
   const { saving, save } = useSave();
+  const saved = useSaved();
   const existing = data.entries.find((e) => String(e.id) === id);
   // New entries start from the last entry's platform, hours, district and start time: most days look alike.
   // The suggested values are marked on the form, so a different day's district is not saved unnoticed.
@@ -64,7 +67,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
       return;
     }
     save(async () => {
-      await saveWorkEntry(
+      const savedId = await saveWorkEntry(
         db,
         {
           day,
@@ -78,6 +81,9 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
       );
       await refresh();
       closeForm();
+      if (existing) saved('Kazanç değiştirildi', () => saveWorkEntry(db, existing, existing.id));
+      else saved('Kazanç kaydedildi', () => deleteRow(db, 'work_entry', savedId));
+      askForReview(db);
     });
   };
 
@@ -92,6 +98,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
             await deleteRow(db, 'work_entry', existing!.id);
             await refresh();
             closeForm();
+            saved('Kazanç silindi', () => saveWorkEntry(db, existing!));
           }),
       },
     ]);

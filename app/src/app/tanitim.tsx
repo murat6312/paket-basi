@@ -122,7 +122,12 @@ export default function IntroScreen() {
                 </Txt>
                 <Txt color="heroMuted">9 saatte saat başı 198 TL</Txt>
               </Receipt>
-              <Label>Hesap açmazsın. Kayıtların yalnız bu telefonda durur.</Label>
+              <Label>Hesap açmazsın. Kayıtların telefonunda durur, biz göremeyiz.</Label>
+              <Pressable accessibilityRole="link" onPress={() => router.push('/metin?ad=gizlilik')} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <Txt size={13} w="700" color="accent">
+                  Gizlilik politikasını oku
+                </Txt>
+              </Pressable>
             </>
           ) : step === 1 ? (
             <>

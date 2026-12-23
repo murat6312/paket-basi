@@ -1,28 +1,28 @@
-import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { AppState, Linking } from 'react-native';
+import { type ReactNode, useCallback, useState } from 'react';
+import { Alert, AppState, Linking, Share } from 'react-native';
 
-import { addPlatform, setPlatformActive, setSetting } from '@/features/ledger/db';
+import { APP_NAME, APP_VERSION, STORE_PAGE } from '@/config';
+import { THEME_SETTING, THEMES, readTheme } from '@/features/appearance';
+import { lastBackup } from '@/features/backup-date';
+import { eraseAll, setSetting } from '@/features/ledger/db';
 import { DAY_END_SETTING, readDayEnd, useLedger } from '@/features/ledger/LedgerProvider';
+import { deletePutAside } from '@/features/ledger/repair';
 import { usePremium } from '@/features/premium/PremiumProvider';
+import { forgetErrors, reportProblem } from '@/features/problems';
 import { askForReminders, readReminder, REMINDER_SETTING, remindersAllowed } from '@/features/reminder';
 import { REMINDER_OFF, REMINDER_TIMES, reminderLabel } from '@/features/reminder-plan';
-import { fold } from '@/features/scan/parse';
 import { readTaxSettings, TAX_METHOD_LABELS } from '@/features/tax/tax';
 import { formatTL } from '@/lib/money';
-import { IconDisc } from '@/ui/icons';
-import { Button, Card, Chips, Field, Label, ListRow, Notice, Screen, SwitchRow, Title } from '@/ui/kit';
-import { PlatformDisc } from '@/ui/PlatformDisc';
-import { notify, notifyFailed } from '@/ui/notify';
+import { IconDisc, type IconName } from '@/ui/icons';
+import { Button, Card, Chips, Label, ListRow, Notice, Screen, Segmented, Title } from '@/ui/kit';
+import { notifyFailed } from '@/ui/notify';
 
-const PLATFORM_NAME_MAX = 24;
 const DAY_ENDS = [0, 2, 4, 6];
 
 export default function SettingsScreen() {
-  const { db, data, refresh } = useLedger();
+  const { db, data, now, refresh } = useLedger();
   const { paywall, entitlement } = usePremium();
-  const [newPlatform, setNewPlatform] = useState('');
   // The permission can be taken back in the phone's settings at any time, so it is looked up whenever this screen shows.
   const [allowed, setAllowed] = useState(true);
   useFocusEffect(
@@ -35,6 +35,7 @@ export default function SettingsScreen() {
   );
   if (!data) return <Screen>{null}</Screen>;
 
+  const store = STORE_PAGE;
   const reminder = readReminder(data.settings);
   const monthlyTotal = data.recurring.filter((r) => r.endMonth == null).reduce((s, r) => s + r.amount, 0);
 
@@ -53,35 +54,58 @@ export default function SettingsScreen() {
       if (value !== REMINDER_OFF) setAllowed(await askForReminders());
     });
 
+  const erase = () =>
+    Alert.alert('Bütün kayıtlar silinsin mi?', 'Önce yedek alırsan istediğinde geri yükleyebilirsin.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Önce yedek al', onPress: () => router.push('/yedek') },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: () =>
+          Alert.alert(
+            'Bu işlem geri alınamaz',
+            `${data.entries.length} kazanç, ${data.expenses.length} masraf kaydın, aylık ödemelerin ve ayarların silinecek. Aldığın yedek dosyaları sende kalır.`,
+            [
+              { text: 'Vazgeç', style: 'cancel' },
+              {
+                text: 'Hepsini sil',
+                style: 'destructive',
+                onPress: () =>
+                  run(async () => {
+                    await eraseAll(db);
+                    deletePutAside();
+                    forgetErrors();
+                    router.replace('/');
+                  }),
+              },
+            ],
+          ),
+      },
+    ]);
+
+  const row = (icon: IconName, title: string, onPress: () => void, more?: { sub?: string; value?: string }): ReactNode => (
+    <ListRow start={<IconDisc name={icon} />} title={title} onPress={onPress} {...more} />
+  );
+
   return (
     <Screen>
       <Title>Ayarlar</Title>
 
-      <Card>
-        <ListRow
-          start={<IconDisc name="sabit" />}
-          title="Aylık ödemeler"
-          sub="Bağ-Kur, muhasebeci, sigorta"
-          value={monthlyTotal ? formatTL(monthlyTotal) : 'Gir'}
-          onPress={() => router.push('/sabit')}
-        />
-        <ListRow
-          start={<IconDisc name="vergi" />}
-          title="Vergi tahmini"
-          sub="Vergilendirme usulün"
-          value={TAX_METHOD_LABELS[readTaxSettings(data.settings).method]}
-          onPress={() => router.push('/vergi')}
-        />
-        <ListRow start={<IconDisc name="yedek" />} title="Yedek" sub="Yedek al ya da geri yükle" onPress={() => router.push('/yedek')} />
-        {paywall || __DEV__ ? (
-          <ListRow
-            start={<IconDisc name="yildiz" />}
-            title="Abonelik"
-            sub="Ücretsiz sürüm ve abonelik farkı"
-            value={!paywall ? 'Satışta değil' : entitlement.active ? (entitlement.trial ? 'Deneme' : 'Etkin') : 'Ücretsiz'}
-            onPress={() => router.push('/abonelik')}
-          />
-        ) : null}
+      <Card title="Defterin">
+        {row('sabit', 'Aylık ödemeler', () => router.push('/sabit'), { sub: 'Bağ-Kur, muhasebeci, sigorta', value: monthlyTotal ? formatTL(monthlyTotal) : 'Gir' })}
+        {row('vergi', 'Vergi ve KDV', () => router.push('/vergi'), { sub: 'Vergilendirme usulün', value: TAX_METHOD_LABELS[readTaxSettings(data.settings).method] })}
+        {row('motor', 'Platformların', () => router.push('/platformlar'), {
+          sub: data.platforms
+            .filter((p) => p.active)
+            .map((p) => p.name)
+            .join(', '),
+        })}
+        {paywall || __DEV__
+          ? row('yildiz', 'Abonelik', () => router.push('/abonelik'), {
+              sub: 'Ücretsiz sürüm ve abonelik farkı',
+              value: !paywall ? 'Satışta değil' : entitlement.active ? (entitlement.trial ? 'Deneme' : 'Etkin') : 'Ücretsiz',
+            })
+          : null}
       </Card>
 
       <Card title="Günlük hatırlatma">
@@ -108,51 +132,28 @@ export default function SettingsScreen() {
         <Label>Bu saatten önce girdiğin kayıt bir önceki güne yazılır. Görüntünün üstünde tarih yazıyorsa o geçerlidir.</Label>
       </Card>
 
-      <Card title="Platformların">
-        {data.platforms.map((p) => (
-          <SwitchRow
-            key={p.id}
-            start={<PlatformDisc platform={p} size={32} />}
-            label={p.name}
-            value={p.active}
-            onValueChange={(on) => run(() => setPlatformActive(db, p.id, on))}
-          />
-        ))}
-        <Field label="Yeni platform" value={newPlatform} onChangeText={setNewPlatform} placeholder="Ad" maxLength={PLATFORM_NAME_MAX} />
-        <Button
-          kind="secondary"
-          title="Ekle"
-          disabled={!newPlatform.trim()}
-          onPress={() => {
-            const name = newPlatform.replace(/\s+/g, ' ').trim().slice(0, PLATFORM_NAME_MAX);
-            const same = data.platforms.find((p) => fold(p.name) === fold(name));
-            if (same) {
-              notify('Bu platform zaten var', same.active ? `“${same.name}” listede.` : `“${same.name}” listede ama kapalı; anahtarından açabilirsin.`);
-              return;
-            }
-            run(async () => {
-              await addPlatform(db, name);
-              setNewPlatform('');
-            });
-          }}
-        />
+      <Card title="Görünüm">
+        <Segmented options={THEMES} value={readTheme(data.settings)} onChange={(theme) => run(() => setSetting(db, THEME_SETTING, theme))} />
       </Card>
 
-      <Card>
-        <ListRow start={<IconDisc name="bilgi" />} title="Tanıtımı yeniden göster" onPress={() => router.push('/tanitim')} />
-        <ListRow
-          start={<IconDisc name="gizlilik" />}
-          title="Gizlilik"
-          onPress={() =>
-            notify(
-              'Gizlilik',
-              'Hesap açmazsın. Kazançların, masrafların ve fotoğraflardan okunan yazılar yalnız bu telefonda durur; uygulama bunları hiçbir sunucuya göndermez. Yedek dosyasını nereye kaydedeceğini sen seçersin.',
-            )
-          }
-        />
+      <Card title="Kayıtların">
+        {row('yedek', 'Yedek', () => router.push('/yedek'), { sub: 'Yedek al ya da geri yükle', value: lastBackup(data.settings, now) ?? 'Henüz yok' })}
+        {row('sil', 'Bütün kayıtları sil', erase)}
       </Card>
 
-      <Label>{`Hesaplar vergi hariçtir. Uygulama vergi danışmanlığı vermez.\nKurye Defteri ${Constants.expoConfig?.version ?? ''}`}</Label>
+      <Card title="Uygulama">
+        {row('bilgi', 'Tanıtımı yeniden göster', () => router.push('/tanitim'))}
+        {row('sorun', 'Sorun bildir', () => run(reportProblem), { sub: 'Uygulama ve telefon sürümü hazır yazılır' })}
+        {store ? row('yildiz', 'Uygulamayı puanla', () => Linking.openURL(store.review).catch(() => Linking.openURL(store.link))) : null}
+        {store ? row('arkadas', 'Arkadaşına öner', () => Share.share({ message: `${APP_NAME}: motokuryenin cebine kalanı gösteren defter. ${store.link}` })) : null}
+        {row('gizlilik', 'Gizlilik politikası', () => router.push('/metin?ad=gizlilik'))}
+        {row('belge', 'Kullanım koşulları', () => router.push('/metin?ad=kosullar'))}
+        {row('kod', 'Açık kaynak lisansları', () => router.push('/lisanslar'))}
+      </Card>
+
+      <Label>
+        {`${APP_NAME} hiçbir kurye ya da sipariş platformuna bağlı değildir. Vergi rakamları tahmindir; uygulama vergi danışmanlığı vermez.\nSürüm ${APP_VERSION}`}
+      </Label>
     </Screen>
   );
 }

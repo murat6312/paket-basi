@@ -26,6 +26,11 @@ export function noteError(e: unknown): void {
   }
 }
 
+export function forgetErrors(): void {
+  const file = errorFile();
+  if (file.exists) file.delete();
+}
+
 /** Notes the errors that close the app, so a report after the next start still carries them. */
 export function watchErrors(): void {
   const before = ErrorUtils.getGlobalHandler();

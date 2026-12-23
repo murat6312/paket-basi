@@ -3,20 +3,20 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 
 import { exportBackup, isLocked, openBackup, pickBackup } from '@/features/backup';
+import { BACKUP_SETTING, lastBackup } from '@/features/backup-date';
 import { MIN_PASSWORD } from '@/features/backup-lock';
-import { restoreAll } from '@/features/ledger/db';
+import { restoreAll, setSetting } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { usePremium } from '@/features/premium/PremiumProvider';
 import { askForReminders, readReminder } from '@/features/reminder';
 import { REMINDER_OFF } from '@/features/reminder-plan';
-import { Body, Button, Card, Field, Label, Notice, Screen, SwitchRow } from '@/ui/kit';
+import { today } from '@/lib/dates';
+import { Body, Button, Card, Label, Notice, PasswordField, Screen, SwitchRow } from '@/ui/kit';
 import { notify, notifyFailed } from '@/ui/notify';
 import { useColors } from '@/ui/theme';
 
-const passwordInput = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false, placeholder: '••••••' } as const;
-
 export default function BackupScreen() {
-  const { db, data, refresh } = useLedger();
+  const { db, data, now, refresh } = useLedger();
   const { can } = usePremium();
   const c = useColors();
   const [locked, setLocked] = useState(false);
@@ -48,13 +48,18 @@ export default function BackupScreen() {
       notify('Parolalar aynı değil', 'İki kutuya da aynı parolayı yaz.');
       return;
     }
-    run('yedek', () => exportBackup(db, locked ? password : null));
+    run('yedek', async () => {
+      await exportBackup(db, locked ? password : null);
+      await setSetting(db, BACKUP_SETTING, today());
+      await refresh();
+    });
   };
 
   const restore = async (text: string, key: string) => {
     const backup = await openBackup(text, key);
     const replace = async () => {
       await restoreAll(db, backup);
+      await setSetting(db, BACKUP_SETTING, today());
       await refresh();
       setPicked(null);
       setOpenWith('');
@@ -98,7 +103,11 @@ export default function BackupScreen() {
   return (
     <Screen edges={[]}>
       <Card title="Yedek al">
-        <Body muted>Kayıtların yalnız bu telefonda durur. Telefon değiştirmeden önce yedeği Drive’a ya da kendine gönder.</Body>
+        <Body muted>
+          Kayıtların telefonunda durur, biz göremeyiz. Telefon kaybolursa geri getirmenin yolu bu dosyadır: ayda bir yedek al, Drive’a ya da kendine
+          gönder.
+        </Body>
+        {data ? <Body bold>{`Son yedek: ${lastBackup(data.settings, now)?.toLocaleLowerCase('tr-TR') ?? 'henüz yok'}`}</Body> : null}
         {can('yedek') ? (
           <>
             <SwitchRow
@@ -109,8 +118,8 @@ export default function BackupScreen() {
             />
             {locked ? (
               <>
-                <Field label="Parola" value={password} onChangeText={setPassword} {...passwordInput} />
-                <Field label="Parola yeniden" value={again} onChangeText={setAgain} {...passwordInput} returnKeyType="done" onSubmitEditing={save} />
+                <PasswordField label="Parola" hint={`En az ${MIN_PASSWORD} karakter`} value={password} onChangeText={setPassword} />
+                <PasswordField label="Parola yeniden" value={again} onChangeText={setAgain} returnKeyType="done" onSubmitEditing={save} />
                 <Notice>Parolanı bir yere not et. Unutursan bu yedeği kimse açamaz; uygulamada parola sıfırlama yok.</Notice>
               </>
             ) : (
@@ -128,7 +137,7 @@ export default function BackupScreen() {
         {picked ? (
           <>
             <Notice tone="bilgi">Bu yedek parolalı. Yedeği alırken yazdığın parolayı gir.</Notice>
-            <Field label="Parola" value={openWith} onChangeText={setOpenWith} autoFocus {...passwordInput} returnKeyType="done" onSubmitEditing={unlock} />
+            <PasswordField label="Parola" value={openWith} onChangeText={setOpenWith} autoFocus returnKeyType="done" onSubmitEditing={unlock} />
             <Button
               testID="yedek-ac"
               title={busy === 'yukle' ? 'Açılıyor…' : 'Yedeği aç'}

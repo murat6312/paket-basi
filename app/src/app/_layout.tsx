@@ -14,9 +14,13 @@ import { watchErrors } from '@/features/problems';
 import { setReminders } from '@/features/reminder';
 import { ErrorScreen } from '@/ui/ErrorScreen';
 import { FONT, useColors } from '@/ui/theme';
+import { ToastHost } from '@/ui/Toast';
 import { takeShortcut } from '../../modules/shortcuts';
 
 watchErrors();
+
+/** A link that opens a form puts the tabs under it: back leads there instead of out of the app. */
+export const unstable_settings = { anchor: '(tabs)' };
 
 /** expo-router shows it in place of the app when something below breaks. */
 export { ErrorScreen as ErrorBoundary };
@@ -116,10 +120,15 @@ export default function RootLayout() {
                 <Stack.Screen name="vergi" options={{ title: 'Vergi tahmini' }} />
                 <Stack.Screen name="paylas" options={{ title: 'Haftanı paylaş' }} />
                 <Stack.Screen name="yedek" options={{ title: 'Yedek' }} />
+                <Stack.Screen name="platformlar" options={{ title: 'Platformların' }} />
+                <Stack.Screen name="platform" options={{ title: 'Platform' }} />
+                <Stack.Screen name="metin" options={{ title: '' }} />
+                <Stack.Screen name="lisanslar" options={{ title: 'Açık kaynak lisansları' }} />
                 <Stack.Screen name="tanitim" options={{ headerShown: false, gestureEnabled: false }} />
                 <Stack.Screen name="abonelik" options={{ title: 'Abonelik' }} />
                 <Stack.Screen name="+not-found" options={{ headerShown: false }} />
               </Stack>
+              <ToastHost />
               <Reminders />
               <ReminderTap />
               <ShortcutTap />

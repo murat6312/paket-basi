@@ -3,14 +3,27 @@ import { defaultDatabaseDirectory, openDatabaseAsync } from 'expo-sqlite';
 
 import { DB_NAME, type LedgerData, migrate, restoreAll } from './db';
 
+function ledgerDirectory(): Directory {
+  const path = String(defaultDatabaseDirectory);
+  return new Directory(path.startsWith('file:') ? path : `file://${path}`);
+}
+
+const ASIDE = 'bozuk-';
+
+/** Files put aside hold records too, so they go when the courier erases everything. */
+export function deletePutAside(): void {
+  for (const file of ledgerDirectory().list()) {
+    if (file.name.startsWith(ASIDE)) file.delete();
+  }
+}
+
 /**
  * Starts a new ledger, from a backup or empty, when the present one cannot be opened. The old file is put aside, never
  * deleted: it may still be read by hand.
  */
 export async function startNewLedger(backup: LedgerData | null): Promise<void> {
-  const path = String(defaultDatabaseDirectory);
-  const directory = new Directory(path.startsWith('file:') ? path : `file://${path}`);
-  const aside = `bozuk-${Date.now()}-${DB_NAME}`;
+  const directory = ledgerDirectory();
+  const aside = `${ASIDE}${Date.now()}-${DB_NAME}`;
   for (const end of ['', '-wal', '-shm']) {
     const file = new File(directory, DB_NAME + end);
     if (file.exists) await file.move(new File(directory, aside + end));

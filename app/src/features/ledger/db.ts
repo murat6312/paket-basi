@@ -4,13 +4,15 @@ import type { Expense, ExpenseType, Platform, RecurringExpense, Source, WorkEntr
 
 export const DB_NAME = 'defter.db';
 
-const DEFAULT_PLATFORMS: [string, string][] = [
-  ['Trendyol Go', '#F27A1A'],
-  ['Yemeksepeti', '#EA004B'],
-  ['Getir', '#5D3EBC'],
-  ['Migros Hemen', '#FF7F00'],
-  ['Diğer', '#868E96'],
-];
+/** The app's own colours, on purpose not the brands' ones: the app belongs to none of the platforms. */
+const PLATFORM_COLORS = ['#1F6F8B', '#2F7D4F', '#8A5A2B', '#4B5FA8', '#A23E6C', '#5F6B2D'];
+const DEFAULT_PLATFORMS = ['Trendyol Go', 'Yemeksepeti', 'Getir', 'Migros Hemen', 'Diğer'];
+
+async function addDefaultPlatforms(db: SQLiteDatabase): Promise<void> {
+  for (const [i, name] of DEFAULT_PLATFORMS.entries()) {
+    await db.runAsync('INSERT INTO platform (name, color, sort) VALUES (?, ?, ?)', name, PLATFORM_COLORS[i], i);
+  }
+}
 
 /** Schema changes are appended here; `user_version` records how many have run. */
 const MIGRATIONS: string[] = [
@@ -66,6 +68,14 @@ const MIGRATIONS: string[] = [
   `,
   // The name of a monthly payment that is none of the listed kinds.
   'ALTER TABLE recurring_expense ADD COLUMN note TEXT;',
+  // Platforms started with their brand colours before.
+  `
+  UPDATE platform SET color = '#1F6F8B' WHERE color = '#F27A1A';
+  UPDATE platform SET color = '#2F7D4F' WHERE color = '#EA004B';
+  UPDATE platform SET color = '#8A5A2B' WHERE color = '#5D3EBC';
+  UPDATE platform SET color = '#4B5FA8' WHERE color = '#FF7F00';
+  UPDATE platform SET color = '#A23E6C' WHERE color = '#868E96';
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
@@ -75,11 +85,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   for (let v = version; v < MIGRATIONS.length; v++) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(MIGRATIONS[v]);
-      if (v === 0) {
-        for (const [i, [name, color]] of DEFAULT_PLATFORMS.entries()) {
-          await db.runAsync('INSERT INTO platform (name, color, sort) VALUES (?, ?, ?)', name, color, i);
-        }
-      }
+      if (v === 0) await addDefaultPlatforms(db);
       await db.execAsync(`PRAGMA user_version = ${v + 1}`);
     });
   }
@@ -179,7 +185,8 @@ export type NewWorkEntry = Omit<WorkEntry, 'id'>;
 export type NewExpense = Omit<Expense, 'id'>;
 export type NewRecurring = Omit<RecurringExpense, 'id'>;
 
-export async function saveWorkEntry(db: SQLiteDatabase, e: NewWorkEntry, id?: number): Promise<void> {
+/** Returns the id of the row. */
+export async function saveWorkEntry(db: SQLiteDatabase, e: NewWorkEntry, id?: number): Promise<number> {
   const values = [e.day, e.platformId, e.minutes, e.packages, e.gross, e.tips, e.km, e.area, e.startMinute, e.note, e.source] as const;
   if (id) {
     await db.runAsync(
@@ -187,21 +194,24 @@ export async function saveWorkEntry(db: SQLiteDatabase, e: NewWorkEntry, id?: nu
       ...values,
       id,
     );
-  } else {
-    await db.runAsync(
-      'INSERT INTO work_entry (day, platform_id, minutes, packages, gross, tips, km, area, start_minute, note, source) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-      ...values,
-    );
+    return id;
   }
+  const r = await db.runAsync(
+    'INSERT INTO work_entry (day, platform_id, minutes, packages, gross, tips, km, area, start_minute, note, source) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+    ...values,
+  );
+  return r.lastInsertRowId;
 }
 
-export async function saveExpense(db: SQLiteDatabase, x: NewExpense, id?: number): Promise<void> {
+/** Returns the id of the row. */
+export async function saveExpense(db: SQLiteDatabase, x: NewExpense, id?: number): Promise<number> {
   const values = [x.day, x.type, x.amount, x.liters, x.note, x.source] as const;
   if (id) {
     await db.runAsync('UPDATE expense SET day=?, type=?, amount=?, liters=?, note=?, source=? WHERE id=?', ...values, id);
-  } else {
-    await db.runAsync('INSERT INTO expense (day, type, amount, liters, note, source) VALUES (?,?,?,?,?,?)', ...values);
+    return id;
   }
+  const r = await db.runAsync('INSERT INTO expense (day, type, amount, liters, note, source) VALUES (?,?,?,?,?,?)', ...values);
+  return r.lastInsertRowId;
 }
 
 export async function saveRecurring(db: SQLiteDatabase, r: NewRecurring, id?: number): Promise<void> {
@@ -213,17 +223,19 @@ export async function saveRecurring(db: SQLiteDatabase, r: NewRecurring, id?: nu
   }
 }
 
-export async function deleteRow(db: SQLiteDatabase, table: 'work_entry' | 'expense' | 'recurring_expense', id: number) {
+export async function deleteRow(db: SQLiteDatabase, table: 'work_entry' | 'expense' | 'recurring_expense' | 'platform', id: number) {
   await db.runAsync(`DELETE FROM ${table} WHERE id = ?`, id);
 }
 
 export async function addPlatform(db: SQLiteDatabase, name: string): Promise<number> {
-  const r = await db.runAsync(
-    'INSERT INTO platform (name, color, sort) VALUES (?, ?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM platform))',
-    name,
-    '#495057',
-  );
+  const row = await db.getFirstAsync<{ next: number }>('SELECT COALESCE(MAX(sort), -1) + 1 AS next FROM platform');
+  const next = row?.next ?? 0;
+  const r = await db.runAsync('INSERT INTO platform (name, color, sort) VALUES (?, ?, ?)', name, PLATFORM_COLORS[next % PLATFORM_COLORS.length], next);
   return r.lastInsertRowId;
+}
+
+export async function renamePlatform(db: SQLiteDatabase, id: number, name: string) {
+  await db.runAsync('UPDATE platform SET name = ? WHERE id = ?', name, id);
 }
 
 export async function setPlatformActive(db: SQLiteDatabase, id: number, active: boolean) {
@@ -234,10 +246,21 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: string)
   await db.runAsync('INSERT INTO setting (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
 }
 
+const EMPTY_ALL = 'DELETE FROM work_entry; DELETE FROM expense; DELETE FROM recurring_expense; DELETE FROM setting; DELETE FROM platform;';
+
+/** Back to the first day: no records, no settings, the platforms the app starts with. The freed space is overwritten. */
+export async function eraseAll(db: SQLiteDatabase): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    await db.execAsync(EMPTY_ALL);
+    await addDefaultPlatforms(db);
+  });
+  await db.execAsync('VACUUM; PRAGMA wal_checkpoint(TRUNCATE);');
+}
+
 /** Replaces all data with a backup, in one transaction. */
 export async function restoreAll(db: SQLiteDatabase, data: LedgerData): Promise<void> {
   await db.withTransactionAsync(async () => {
-    await db.execAsync('DELETE FROM work_entry; DELETE FROM expense; DELETE FROM recurring_expense; DELETE FROM setting; DELETE FROM platform;');
+    await db.execAsync(EMPTY_ALL);
     for (const [i, p] of data.platforms.entries()) {
       await db.runAsync('INSERT INTO platform (id, name, color, active, sort) VALUES (?,?,?,?,?)', p.id, p.name, p.color, p.active ? 1 : 0, i);
     }

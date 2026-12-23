@@ -1,3 +1,4 @@
+import { File, Paths } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -7,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
 import { VAT_SETTING } from '@/features/ledger/calc';
-import { addPlatform, type LedgerData, saveExpense, saveWorkEntry } from '@/features/ledger/db';
+import { addPlatform, deleteRow, type LedgerData, saveExpense, saveWorkEntry } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES } from '@/features/ledger/types';
 import { askForReview } from '@/features/review';
@@ -25,6 +26,7 @@ import { Button, Card, Chips, closeForm, Field, Label, Notice, Screen, Segmented
 import { PlatformDisc } from '@/ui/PlatformDisc';
 import { ScreenGuide } from '@/ui/ScreenGuide';
 import { notify, notifyNotSaved } from '@/ui/notify';
+import { useSaved } from '@/ui/useSaved';
 import { useColors } from '@/ui/theme';
 import TextReader from '../../modules/text-reader';
 
@@ -34,18 +36,31 @@ type PickedPhoto = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'fileName' | 'exif
 /** Photos sent from another app's share menu. */
 async function sharedPhotos(): Promise<PickedPhoto[]> {
   const shared = await Sharing.getResolvedSharedPayloadsAsync();
-  return shared.flatMap((p) => (p.contentType === 'image' && p.contentUri ? [{ uri: p.contentUri, fileName: p.originalName }] : []));
+  return shared.flatMap((p) => (p.contentType === 'image' && p.contentUri ? [{ uri: p.contentUri.replace(/^file:\/(?!\/)/, 'file:///'), fileName: p.originalName }] : []));
+}
+
+function dropCopies(uris: string[]) {
+  for (const uri of uris) {
+    if (!uri.startsWith(Paths.cache.uri)) continue;
+    try {
+      new File(uri).delete();
+    } catch {
+      // Gone already.
+    }
+  }
+  Sharing.clearSharedPayloads();
 }
 
 export default function ScanScreen() {
-  const { kaynak, cekilen } = useLocalSearchParams<{ kaynak?: 'galeri' | 'kamera' | 'paylasim'; cekilen?: string }>();
+  const { kaynak, cekilen, an } = useLocalSearchParams<{ kaynak?: 'galeri' | 'kamera' | 'paylasim'; cekilen?: string; an?: string }>();
   const { db, data, refresh } = useLedger();
+  const saved = useSaved();
   const [batch, setBatch] = useState<Batch>(EMPTY_BATCH);
   const [guide, setGuide] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
   const [viewed, setViewed] = useState<string | null>(null);
-  const started = useRef(false);
+  const started = useRef<string | null>(null);
 
   const updateCard = (key: string, patch: Partial<CardItem>) =>
     setBatch((b) => ({ ...b, cards: b.cards.map((x) => (x.key === key ? { ...x, ...patch } : x)) }));
@@ -95,16 +110,29 @@ export default function ScanScreen() {
   };
 
   useEffect(() => {
-    if (started.current || !data) return;
-    started.current = true;
+    const request = an ?? 'ilk';
+    if (started.current === request || !data) return;
+    started.current = request;
     if (cekilen) read(JSON.parse(cekilen), data);
     else if (kaynak === 'paylasim') sharedPhotos().then((photos) => read(photos, data), notifyNotSaved);
     else pick(kaynak === 'kamera' ? 'kamera' : 'galeri');
-    // Runs once when the screen opens; `pick` reads the latest state itself.
+    // Runs once when the screen opens, and again for a new link to it; `pick` reads the latest state itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
+  }, [data, an]);
 
   const reading = batch.photos.some((p) => p.status === 'okunuyor');
+  // The phone hands over copies of the photos; they go when the screen closes.
+  const copies = useRef<string[]>([]);
+  useEffect(() => {
+    copies.current = [...batch.photos.map((p) => p.uri), ...batch.cards.flatMap((x) => x.form.strip ?? [])];
+  }, [batch]);
+  useEffect(
+    () => () => {
+      dropCopies(copies.current);
+    },
+    [],
+  );
+
   const ready = batch.cards.filter((x) => x.status === 'hazir');
   const forms = ready.map((x) => x.form);
   // Checked on every change: against the ledger and against the other cards of this batch.
@@ -138,22 +166,33 @@ export default function ScanScreen() {
 
   if (!data) return <Screen edges={[]}>{null}</Screen>;
 
+  type Saved = { missing: number; undo: (() => Promise<unknown>)[] };
   /** Saves the cards whose fields can be read and tells how many could not. The list changes once, when all are in. */
-  const save = async (items: CardItem[], late: typeof hoursToSave): Promise<number | 'olmadı'> => {
+  const save = async (items: CardItem[], late: typeof hoursToSave): Promise<Saved | 'olmadı'> => {
     if (busy.current) return 'olmadı';
     busy.current = true;
     setSaving(true);
     const done: string[] = [];
+    const undo: Saved['undo'] = [];
     try {
       for (const item of items) {
         const s = fromForm(item.form);
         if (!s) continue;
-        if (s.kind === 'gelir') await saveWorkEntry(db, s.entry, item.form.replaces?.id);
-        else await saveExpense(db, s.expense);
+        if (s.kind === 'gelir') {
+          const old = item.form.replaces;
+          const id = await saveWorkEntry(db, s.entry, old?.id);
+          undo.push(() => (old ? saveWorkEntry(db, old, old.id) : deleteRow(db, 'work_entry', id)));
+        } else {
+          const id = await saveExpense(db, s.expense);
+          undo.push(() => deleteRow(db, 'expense', id));
+        }
         done.push(item.key);
       }
-      for (const h of late) await saveWorkEntry(db, withHours(h.entry, h.hours, data), h.entry.id);
-      return items.length - done.length;
+      for (const h of late) {
+        await saveWorkEntry(db, withHours(h.entry, h.hours, data), h.entry.id);
+        undo.push(() => saveWorkEntry(db, h.entry, h.entry.id));
+      }
+      return { missing: items.length - done.length, undo };
     } catch (e) {
       notifyNotSaved(e);
       return 'olmadı';
@@ -167,18 +206,22 @@ export default function ScanScreen() {
   };
 
   const saveAll = async () => {
-    const missing = await save(toSave, hoursToSave);
-    if (missing === 'olmadı') return;
-    if (missing > 0) {
-      notify('Eksik ya da okunamayan alan var', `${missing} kartta tutar boş, tarih yanlış ya da bir alan okunamadı. Düzeltip tek tek kaydedebilirsin.`);
+    const result = await save(toSave, hoursToSave);
+    if (result === 'olmadı') return;
+    if (result.missing > 0) {
+      notify('Eksik ya da okunamayan alan var', `${result.missing} kartta tutar boş, tarih yanlış ya da bir alan okunamadı. Düzeltip tek tek kaydedebilirsin.`);
       return;
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     // A week's total that only confirms its days leaves nothing to do.
     if (ready.every((x, n) => checks[n].save || checks[n].week?.ok)) {
       allowLeaving();
       closeForm();
-      askForReview(db, data);
+      saved(`${saveCount} kayıt kaydedildi`, async () => {
+        for (const back of result.undo) await back();
+      });
+      askForReview(db);
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
   };
 
@@ -215,8 +258,11 @@ export default function ScanScreen() {
         onAddPlatform={addMissing}
         onSave={() => {
           const read = readForm(item.form);
-          if (read.ok) save([item], []);
-          else notify(read.problem.title, read.problem.message);
+          if (!read.ok) notify(read.problem.title, read.problem.message);
+          else
+            save([item], []).then((r) => {
+              if (r !== 'olmadı') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            });
         }}
       />
     );

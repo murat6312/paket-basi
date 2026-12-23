@@ -1,7 +1,9 @@
 import { View } from 'react-native';
 
+import { APP_NAME } from '@/config';
+
 import { Icon, type IconName } from './icons';
-import { Txt } from './kit';
+import { Label, Txt } from './kit';
 import { useColors } from './theme';
 
 const SCREENS: { icon: IconName; title: string; text: string }[] = [
@@ -28,6 +30,7 @@ export function ScreenGuide() {
           </View>
         </View>
       ))}
+      <Label>{`${APP_NAME} hiçbir platforma bağlı değildir. Görüntüyü sen seçersin; platform hesabına girmez, şifreni istemez.`}</Label>
     </View>
   );
 }

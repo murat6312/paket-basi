@@ -9,7 +9,7 @@ import { noteError, reportProblem } from '@/features/problems';
 import { explain } from '@/lib/problem';
 
 import { Icon } from './icons';
-import { Body, Button, Field, Txt } from './kit';
+import { Body, Button, PasswordField, Txt } from './kit';
 import { notify } from './notify';
 import { useColors } from './theme';
 
@@ -76,7 +76,7 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
       <Button kind="secondary" title="Yedekten geri yükle" disabled={busy} onPress={() => run(pick)} />
       {picked ? (
         <>
-          <Field label="Yedeğin parolası" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoFocus />
+          <PasswordField label="Yedeğin parolası" value={password} onChangeText={setPassword} autoFocus />
           <Button title="Yedeği aç" disabled={busy || !password} onPress={() => run(() => open(picked, password))} />
         </>
       ) : null}

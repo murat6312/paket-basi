@@ -7,12 +7,14 @@ import { deleteRow, saveExpense, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES, type ExpenseType } from '@/features/ledger/types';
 import { readDay, readExpense } from '@/features/ledger/validate';
+import { askForReview } from '@/features/review';
 import type { Day } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, Label, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
 import { useSave } from '@/ui/useSave';
+import { useSaved } from '@/ui/useSaved';
 
 // Monthly items live under "Aylık sabit masraflar"; this form is for one-off costs.
 const ONE_OFF: ExpenseType[] = EXPENSE_TYPES.filter((t) => t !== 'bagkur' && t !== 'oda');
@@ -28,6 +30,7 @@ export default function ExpenseScreen() {
 function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data: LedgerData }) {
   const { db, now, refresh } = useLedger();
   const { saving, save } = useSave();
+  const saved = useSaved();
   const existing = data.expenses.find((x) => String(x.id) === id);
 
   const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? now);
@@ -48,7 +51,7 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
       return;
     }
     save(async () => {
-      await saveExpense(
+      const savedId = await saveExpense(
         db,
         {
           day,
@@ -61,6 +64,9 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
       );
       await refresh();
       closeForm();
+      if (existing) saved('Masraf değiştirildi', () => saveExpense(db, existing, existing.id));
+      else saved('Masraf kaydedildi', () => deleteRow(db, 'expense', savedId));
+      askForReview(db);
     });
   };
 
@@ -75,6 +81,7 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
             await deleteRow(db, 'expense', existing!.id);
             await refresh();
             closeForm();
+            saved('Masraf silindi', () => saveExpense(db, existing!));
           }),
       },
     ]);

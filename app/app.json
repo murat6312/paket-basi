@@ -9,6 +9,11 @@
     "userInterfaceStyle": "automatic",
     "primaryColor": "#D9480F",
     "ios": {
+      "icon": {
+        "light": "./assets/images/icon.png",
+        "dark": "./assets/images/icon-dark.png",
+        "tinted": "./assets/images/icon-tinted.png"
+      },
       "bundleIdentifier": "com.mehmetmetintekin.kuryedefteri",
       "supportsTablet": false,
       "infoPlist": {

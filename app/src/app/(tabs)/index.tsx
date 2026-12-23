@@ -2,7 +2,9 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { BACKUP_LATER_SETTING, BACKUP_SETTING, backupDue, lastBackup } from '@/features/backup-date';
 import { shown, summaryOf } from '@/features/ledger/calc';
+import { setSetting } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { MissingHours } from '@/features/ledger/MissingHours';
 import { RecordList } from '@/features/ledger/RecordList';
@@ -13,7 +15,7 @@ import { DayBars } from '@/ui/DayBars';
 import { ActionTile, Body, Button, Card, Label, Receipt, ReceiptDivider, Screen, Stat, Stats, Title, Txt } from '@/ui/kit';
 
 export default function TodayScreen() {
-  const { data, now } = useLedger();
+  const { db, data, now, refresh } = useLedger();
   // Null is today, so the screen moves on with the day; another day is picked from the bars.
   const [picked, setPicked] = useState<Day | null>(null);
   if (!data) return <Screen>{null}</Screen>;
@@ -74,6 +76,22 @@ export default function TodayScreen() {
       </Card>
 
       <RecordList data={data} range={{ start: day, end: day }} />
+      {backupDue(data, now) ? (
+        <Card title="Yedek alma zamanı">
+          <Body muted>
+            {`${data.entries.length + data.expenses.length} kaydın var; ${data.settings[BACKUP_SETTING] ? `son yedeğin ${lastBackup(data.settings, now)} alındı` : 'henüz yedeğin yok'}. Telefon kaybolursa kayıtların yalnız yedekten geri gelir.`}
+          </Body>
+          <Button kind="secondary" icon="yedek" title="Yedek al" onPress={() => router.push('/yedek')} />
+          <Button
+            kind="secondary"
+            title="Bir ay sonra hatırlat"
+            onPress={async () => {
+              await setSetting(db, BACKUP_LATER_SETTING, now);
+              await refresh();
+            }}
+          />
+        </Card>
+      ) : null}
       {data.recurring.length === 0 ? (
         <Card title="Aylık ödemelerin">
           <Body muted>Bağ-Kur, muhasebeci, sigorta gibi aylık ödemelerini bir kez gir; her güne payı kendiliğinden düşülsün.</Body>

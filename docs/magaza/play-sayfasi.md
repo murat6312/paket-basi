@@ -7,51 +7,53 @@ Karakter sınırları ve görsel ölçüleri Google'ın "Best practice for your 
 ## Uygulama adı (en çok 30 karakter)
 
 ```
-Kurye Defteri: Net Kazanç
+Kurye Defteri: Gelir Gider
 ```
 
-25 karakter. Google başlıkta "ücretsiz", "en iyi", "1 numara" gibi sözleri ve gereksiz büyük harfi kabul etmiyor; bu adda yok.
+26 karakter. Adın kendisi kesin değil: Play'de “Kurye Kazanç Defteri” adında başka bir uygulama var, karar sende. Ad uygulamada tek yerden değişir (`app/app.json` › `name`); mağaza metinlerinde ve görsellerde ayrıca değişmesi gerekir. Google başlıkta "ücretsiz", "en iyi", "1 numara" gibi sözleri ve gereksiz büyük harfi kabul etmiyor; bu adda yok.
 
 ## Kısa açıklama (en çok 80 karakter)
 
 ```
-Brüt değil, masraflardan sonra cebine kalan: günlük net ve saat başı kazanç.
+Motokurye için gelir gider defteri: yakıt ve masraf düşünce cebine kalan net.
 ```
 
-76 karakter.
+77 karakter.
 
 ## Tam açıklama (en çok 4.000 karakter)
 
 ```
-Platform uygulaması sana brüt kazancını gösterir. Kurye Defteri yakıt, bakım ve aylık sabit giderlerden sonra cebine kalanı ve saat başı net kazancını gösterir.
+Platform uygulaması sana brüt kazancını gösterir. Kurye Defteri yakıt, bakım ve aylık ödemelerden sonra cebine kalanı ve saat başı net kazancını gösterir.
+
+Esnaf kurye için yapıldı: motosikletinle, kendi faturanla çalışıyorsan günün sonunda gerçekten ne kazandığını burada görürsün.
 
 Yazmadan kayıt
-Akşam, kazanç ekranının görüntüsünü ve gün içinde çektiğin yakıt ya da servis fişlerini seç. Uygulama yazıları telefonda okur ve her fotoğrafı bir kazanç ya da masraf kaydına çevirir. Ödemeler listesinin görüntüsünden bir haftanın bütün günleri, vardiya geçmişinden çalıştığın saatler tek seferde gelir. Sen rakamlara bakıp "hepsini kaydet"e basarsın. Banka uygulamasındaki hesap hareketlerinin görüntüsünden haftalık ödemeleri ve kartla aldığın yakıtı da çıkarır. İstersen her şeyi elle de girebilirsin.
+Akşam, kazanç ekranının görüntüsünü ve gün içinde çektiğin yakıt ya da servis fişlerini seç; istersen galeriden Paylaş › Kurye Defteri yap. Uygulama yazıları telefonda okur ve her fotoğrafı bir kazanç ya da masraf kaydına çevirir. Ödemeler listesinin görüntüsünden bir haftanın bütün günleri, vardiya geçmişinden çalıştığın saatler tek seferde gelir. Banka uygulamasındaki hesap hareketlerinden haftalık hakediş ödemelerini ve kartla aldığın yakıtı da çıkarır. Sen rakamlara bakıp kaydedersin. İstersen her şeyi elle de girebilirsin.
 
 Cebine kalan
 • Günlük, haftalık, aylık ve yıllık net kazanç
 • Saat başı ve paket başı net
-• Kilometre başı maliyet (yakıt, bakım, lastik)
-• Bağ-Kur, muhasebeci, sigorta gibi aylık giderleri bir kez girersin; uygulama günlere paylaştırır
+• Kilometre başı motosiklet maliyeti (yakıt, bakım, lastik)
+• Bağ-Kur, muhasebeci, sigorta, motor taksiti gibi aylık ödemeleri bir kez girersin; uygulama günlere paylaştırır
 
 Hangisi daha çok kazandırıyor
 Platformları, haftanın günlerini, çalıştığın ilçeleri ve günün saatlerini saat başı net kazanca göre sıralar.
 
-Vergi tahmini
-Basit usul ya da gerçek usul seçimine göre 2026 gelir vergisi dilimleriyle bir tahmin gösterir. Bu yalnız bir tahmindir; kesin tutar için mali müşavirine danış.
+Vergi ve KDV tahmini
+Basit usul ya da gerçek usul seçimine göre güncel gelir vergisi dilimleriyle bir tahmin gösterir. Hakedişin KDV dahil yatıyorsa KDV'yi kazancından ayırır. Bunlar yalnız tahmindir; kesin tutar için mali müşavirine danış.
 
 Haftalık kart
 Haftanı tek bir görsel olarak paylaş. "Tutarları gizle" seçeneğiyle yalnız gün, saat ve paket sayısı görünür.
 
 Kayıtların sende
-Hesap açmazsın. Kayıtların telefonunda durur. Yedek dosyasını nereye kaydedeceğini sen seçersin; istersen parola koyarsın.
+Hesap açmazsın, reklam yoktur. Kayıtların telefonunda durur, biz göremeyiz. Yedek dosyasını nereye kaydedeceğini sen seçersin; istersen parola koyarsın.
 
-Kurye Defteri hiçbir teslimat platformuna bağlı değildir ve platform uygulamalarına erişmez; yalnız senin seçtiğin fotoğrafları okur.
+Kurye Defteri hiçbir kurye ya da sipariş platformuna bağlı değildir ve platform uygulamalarına erişmez; yalnız senin seçtiğin fotoğrafları okur. Para taşımaz, kredi vermez, yatırım önermez; kişisel bir gelir gider defteridir.
 ```
 
 İlk cümle, uygulamanın şimdiki yola (platformun brüt ekranına) ne eklediğini söyleyen cümledir; metni kısaltırsan o cümle kalsın.
 
-Platformların marka adlarını bilerek yazmadım; başkasının markası mağaza sayfasında sorun çıkarabilir.
+Platformların marka adları bilerek yazılmadı; başkasının markası mağaza sayfasında sorun çıkarabilir. Yıl da yazılmadı: vergi dilimleri her yıl değişir, metin eskimesin.
 
 ### Abonelik açıldığında eklenecek paragraf
 
@@ -88,6 +90,6 @@ Görsellerdeki kazançlar, ilçeler ve platform adları uydurma; marka adı geç
 
 ## Sende olan seçimler
 
-- Kategori. Gelir ve gider takibi olduğu için Finans uygun görünüyor; seçim Play Console'da senin.
+- Kategori: **İş**. Finans seçilmesin: finans kuruluşu sorularını ve hesap türü şartlarını çeker. Finansal özellikler beyanında uygulamanın para taşımadığını, kredi vermediğini, yatırım önermediğini belirt.
 - İletişim e-postası. Mağaza sayfasında herkese görünür.
-- Gizlilik politikasının herkese açık adresi (`gizlilik-politikasi.md`).
+- Gizlilik politikasının ve kullanım koşullarının herkese açık adresi (`gizlilik-politikasi.md`).

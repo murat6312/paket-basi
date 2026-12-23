@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Renders the app icons from one SVG with headless Chrome (set CHROME to override the Windows path).
-//   node scripts/make-icons.js
-// Writes assets/images/{icon,android-icon-foreground,android-icon-background,android-icon-monochrome,notification-icon,splash-icon}.png
+//   node scripts/make-icons.js [name ...]
+// Writes assets/images/{icon,icon-dark,icon-tinted,android-icon-foreground,android-icon-background,android-icon-monochrome,notification-icon,splash-icon}.png
 
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -29,8 +29,11 @@ function svg({ bg, paper, scale = 1 }) {
     </g></svg>`;
 }
 
+const wanted = process.argv.slice(2);
+
 /** Chrome opens windows at least 500px wide, so every icon is rendered at 512px or more. */
 function render(name, markup, size) {
+  if (wanted.length > 0 && !wanted.includes(name)) return;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'icon-'));
   const html = path.join(dir, 'i.html');
   fs.writeFileSync(
@@ -50,6 +53,9 @@ function render(name, markup, size) {
 }
 
 render('icon', svg({ bg: ORANGE, paper: '#FFFFFF', scale: 1.3 }), 1024);
+// The iPhone's dark and tinted home screens: it draws its own background behind the first and colours the second.
+render('icon-dark', svg({ paper: '#FF8A4C', scale: 1.3 }), 1024);
+render('icon-tinted', svg({ bg: '#000000', paper: '#FFFFFF', scale: 1.3 }), 1024);
 // Adaptive icon: launchers mask to a circle or squircle, so the receipt stays inside the central safe zone.
 render('android-icon-foreground', svg({ paper: '#FFFFFF', scale: 0.85 }), 512);
 render('android-icon-background', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="${ORANGE}"/></svg>`, 512);

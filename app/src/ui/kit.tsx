@@ -98,7 +98,7 @@ function flatten(children: ReactNode, prefix = ''): ReactNode[] {
 }
 
 /** Rows that draw a divider above themselves; the first row of a card has nothing to divide from. */
-const hasDivider = (type: unknown) => type === Field || type === Line || type === ListRow || type === SwitchRow;
+const hasDivider = (type: unknown) => type === Field || type === PasswordField || type === Line || type === ListRow || type === SwitchRow;
 
 export function Card({ children, style, title }: { children: ReactNode; style?: ViewStyle; title?: string }) {
   const c = useColors();
@@ -122,14 +122,14 @@ export function Card({ children, style, title }: { children: ReactNode; style?: 
 const TOOTH = 12;
 
 /** The orange receipt with a torn lower edge, as on the app icon. It carries the one figure a screen is about. */
-export function Receipt({ children }: { children: ReactNode }) {
+export function Receipt({ children, paper }: { children: ReactNode; /** The colour behind it, when it is not the screen's. */ paper?: string }) {
   const c = useColors();
   return (
     <View style={[styles.receipt, { backgroundColor: c.hero }]}>
       {children}
       <View style={styles.teeth} accessible={false} importantForAccessibility="no-hide-descendants">
         {Array.from({ length: 60 }, (_, i) => (
-          <View key={i} style={[styles.tooth, { backgroundColor: c.bg }]} />
+          <View key={i} style={[styles.tooth, { backgroundColor: paper ?? c.bg }]} />
         ))}
       </View>
     </View>
@@ -247,7 +247,7 @@ export function Button({
         styles.button,
         {
           backgroundColor: bg,
-          borderColor: bg === c.card ? c.line : bg,
+          borderColor: bg === c.card ? c.edge : bg,
           opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
         },
       ]}
@@ -309,10 +309,32 @@ export function Field({
         accessibilityLabel={label}
         placeholderTextColor={c.muted}
         selectionColor={c.accent}
-        style={[styles.input, { backgroundColor: c.input, borderColor: c.line, color: c.text }, large && { width: '100%' }]}
+        style={[styles.input, { backgroundColor: c.input, borderColor: c.edge, color: c.text }, large && { width: '100%' }]}
         {...input}
       />
     </Pressable>
+  );
+}
+
+/** A password: hidden while it is typed, with a button that shows it. */
+export function PasswordField(props: { label: string; hint?: string; divider?: boolean } & Pick<TextInputProps, 'value' | 'onChangeText' | 'autoFocus' | 'returnKeyType' | 'onSubmitEditing'>) {
+  const c = useColors();
+  const [shown, setShown] = useState(false);
+  return (
+    <View>
+      <Field {...props} secureTextEntry={!shown} autoCapitalize="none" autoCorrect={false} autoComplete="off" />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={shown ? 'Parolayı gizle' : 'Parolayı göster'}
+        onPress={() => setShown(!shown)}
+        style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 4 }}
+      >
+        <Icon name={shown ? 'gizle' : 'goster'} size={18} color={c.muted} />
+        <Txt size={13} w="700" color="muted">
+          {shown ? 'Gizle' : 'Göster'}
+        </Txt>
+      </Pressable>
+    </View>
   );
 }
 
@@ -348,7 +370,7 @@ export function SwitchRow({
         accessibilityLabel={label}
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ true: c.accent, false: c.line }}
+        trackColor={{ true: c.accent, false: c.edge }}
         thumbColor={Platform.OS === 'android' ? '#FFFFFF' : undefined}
       />
     </View>
@@ -375,7 +397,7 @@ export function Segmented<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, on && { backgroundColor: c.card }]}
+            style={[styles.segment, on && { backgroundColor: c.card, borderColor: c.edge }]}
           >
             <Txt size={14} w={on ? '700' : '500'} color={on ? 'text' : 'muted'}>
               {o.label}
@@ -409,7 +431,7 @@ export function Chips<T extends string | number>({
             accessibilityState={{ selected: on }}
             hitSlop={2}
             onPress={() => onChange(o.value)}
-            style={[styles.chip, { borderColor: on ? c.accent : c.line, backgroundColor: on ? c.accentSoft : c.card }]}
+            style={[styles.chip, { borderColor: on ? c.accent : c.edge, backgroundColor: on ? c.accentSoft : c.card }]}
           >
             {o.color ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: o.color }} /> : null}
             <Txt numberOfLines={1} size={14} w={on ? '700' : '500'} style={{ flexShrink: 1 }}>
@@ -539,7 +561,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   segmented: { flexDirection: 'row', borderRadius: 14, padding: 3 },
-  segment: { flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  segment: { flex: 1, minHeight: 44, borderRadius: 11, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderWidth: 1.5, borderRadius: 20, paddingHorizontal: 14, maxWidth: '100%' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, maxWidth: '100%' },
 });

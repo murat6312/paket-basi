@@ -2,6 +2,8 @@ import { type SQLiteDatabase, useSQLiteContext } from 'expo-sqlite';
 import { createContext, type ReactNode, use, useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { applyTheme } from '@/features/appearance';
+import { noteOpening } from '@/features/review';
 import { DAY_END, type Day, setDayEnd, today, untilDayEnds } from '@/lib/dates';
 
 import { type LedgerData, loadAll } from './db';
@@ -25,6 +27,7 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((d: LedgerData) => {
     setDayEnd(readDayEnd(d.settings));
+    applyTheme(d.settings);
     setNow(today());
     setData(d);
   }, []);
@@ -52,6 +55,10 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       front.remove();
     };
   }, [now, dayEnd]);
+
+  useEffect(() => {
+    noteOpening(db, now).catch(() => {});
+  }, [db, now]);
 
   return <LedgerContext value={{ db, data, now, refresh }}>{children}</LedgerContext>;
 }

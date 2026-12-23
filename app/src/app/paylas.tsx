@@ -4,17 +4,18 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
+import { APP_NAME } from '@/config';
 import { byPlatform, shown, summaryOf } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { addDays, formatDayShort } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
-import { Button, Card, Screen, SwitchRow, Txt } from '@/ui/kit';
+import { Button, Card, Receipt, ReceiptDivider, ReceiptLine, Screen, SwitchRow, Txt } from '@/ui/kit';
 import { notifyFailed } from '@/ui/notify';
 
-// Fixed colours, so the shared image looks the same in dark mode.
-const ORANGE = '#C73E0A';
-const PALE = { color: '#FFE9DE' };
-const WHITE = { color: '#FFFFFF' };
+// Fixed colours, so the paper around the receipt looks the same in dark mode.
+const PAPER = '#F4F1EC';
+const INK = '#1B1A18';
+const INK_SOFT = '#66625B';
 
 export default function ShareWeekScreen() {
   const { data, now } = useLedger();
@@ -41,45 +42,40 @@ export default function ShareWeekScreen() {
     }
   };
 
-  const big = (label: string, value: string) => (
-    <View style={{ marginTop: 10 }}>
-      <Txt w="600" style={PALE}>
-        {label}
-      </Txt>
-      <Txt size={32} w="800" style={WHITE} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Txt>
-    </View>
-  );
-
+  const r = shown(s);
   return (
     <Screen edges={[]}>
-      {/* Captured as the shared image. */}
-      <View ref={card} collapsable={false} style={{ backgroundColor: ORANGE, borderRadius: 24, padding: 26, minHeight: 340 }}>
-        <Txt size={24} w="800" style={WHITE}>
-          Son 7 günüm
-        </Txt>
-        <Txt style={PALE}>{`${formatDayShort(range.start)} – ${formatDayShort(range.end)}`}</Txt>
-        {hideMoney ? (
-          <>
-            {big('Çalıştığım', `${s.workedDays} gün · ${s.minutes ? formatMinutes(s.minutes) : '0 sa'}`)}
-            {s.packages ? big('Teslim ettiğim', `${s.packages} paket`) : null}
-          </>
-        ) : (
-          <>
-            {big('Cebime kalan', formatTL(shown(s).net))}
-            {big('Saat başı net', s.netPerHour == null ? '–' : formatTL(s.netPerHour))}
-            {big('Çalıştığım', `${s.workedDays} gün${s.packages ? ` · ${s.packages} paket` : ''}`)}
-          </>
-        )}
-        <View style={{ flexGrow: 1, minHeight: 16 }} />
-        {bestName && !hideMoney ? (
-          <Txt w="700" style={WHITE}>
-            {`En kârlı platformum: ${bestName}`}
+      {/* Captured as the shared image: the app's receipt on its paper background. */}
+      <View ref={card} collapsable={false} style={{ backgroundColor: PAPER, padding: 18, gap: 14 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingHorizontal: 4 }}>
+          <Txt size={22} w="800" style={{ color: INK }}>
+            Son 7 günüm
           </Txt>
-        ) : null}
-        <Txt size={13} style={[PALE, { marginTop: 6 }]}>
-          Kurye Defteri ile hesaplandı · vergi hariç
+          <Txt size={14} w="600" style={{ color: INK_SOFT }}>{`${formatDayShort(range.start)} – ${formatDayShort(range.end)}`}</Txt>
+        </View>
+        <Receipt paper={PAPER}>
+          <Txt w="600" color="heroMuted">
+            {hideMoney ? 'Çalıştığım' : 'Cebime kalan'}
+          </Txt>
+          <Txt size={48} w="800" color="heroText" numberOfLines={1} adjustsFontSizeToFit>
+            {hideMoney ? `${s.workedDays} gün` : formatTL(r.net)}
+          </Txt>
+          <ReceiptDivider />
+          {hideMoney ? null : (
+            <>
+              <ReceiptLine left="Kazanç" right={formatTL(r.income)} />
+              <ReceiptLine left="Masraf" right={`− ${formatTL(r.costs)}`} />
+              {s.netPerHour == null ? null : <ReceiptLine left="Saat başı net" right={formatTL(s.netPerHour)} strong />}
+              <ReceiptDivider />
+              <ReceiptLine left="Çalıştığım" right={`${s.workedDays} gün`} />
+            </>
+          )}
+          {s.minutes ? <ReceiptLine left="Süre" right={formatMinutes(s.minutes)} /> : null}
+          {s.packages ? <ReceiptLine left="Teslim ettiğim" right={`${s.packages} paket`} /> : null}
+          {bestName && !hideMoney ? <ReceiptLine left="En kârlı platformum" right={bestName} /> : null}
+        </Receipt>
+        <Txt size={14} w="700" style={{ color: INK_SOFT, textAlign: 'center' }}>
+          {`${APP_NAME} ile hesaplandı${hideMoney ? '' : ' · vergi hariç'}`}
         </Txt>
       </View>
 

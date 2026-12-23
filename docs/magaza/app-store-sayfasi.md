@@ -1,0 +1,63 @@
+# App Store sayfası taslağı
+
+Bu dosya taslaktır. Metni App Store Connect'e girmek ve incelemeye göndermek sende. Alan sınırları Apple'ın App Store Connect yardım sayfalarındaki sınırlardır: ad 30, alt başlık 30, tanıtım metni 170, açıklama 4.000 karakter; anahtar sözcükler 100 bayt.
+
+## Ad (en çok 30 karakter)
+
+```
+Kurye Defteri: Gelir Gider
+```
+
+## Alt başlık (en çok 30 karakter)
+
+```
+Motokuryenin net kazancı
+```
+
+## Tanıtım metni (en çok 170 karakter, sürüm göndermeden değişir)
+
+```
+Kazanç ekranının görüntüsünü seç, gerisini defter yapsın: yakıt, Bağ-Kur ve öbür masraflar düşülür, cebine kalan ve saat başı net görünür.
+```
+
+## Anahtar sözcükler (en çok 100 bayt)
+
+Ad ve alt başlıkta geçen sözcükler burada tekrarlanmadı; Apple onları zaten arıyor. Türkçe harfler iki bayt sayar.
+
+```
+esnaf,hakediş,masraf,yakıt,motosiklet,paket,teslimat,vergi,kdv,bahşiş,moto,cüzdan,fiş,vardiya
+```
+
+## Açıklama
+
+Play sayfasındaki tam açıklama aynen kullanılır (`play-sayfasi.md`).
+
+## Kategori ve yaş
+
+- Birinci kategori: **İş**. İkinci kategori boş bırakılabilir. Finans seçilmesin; Apple finans uygulamalarında finans kuruluşu olmayı soruyor.
+- Yaş anketinde bütün sorulara "yok"; sonuç en düşük yaş grubu çıkar.
+
+## Gizlilik etiketi
+
+iPhone sürümünde yazıyı telefonun kendi Vision özelliği okur; uygulama hiçbir veriyi dışarı göndermez. Yanıt: **Veri toplanmıyor**. (Android'deki ML Kit iPhone sürümünde yok.)
+
+## Destek ve gizlilik adresi
+
+İkisi de zorunlu. `scripts/make-legal-pages.js` iki sayfayı hazırlar; herkese açık bir yere konunca adresleri buraya yaz.
+
+## İnceleme notu
+
+```
+Kurye Defteri is a personal income and expense log for self-employed motorcycle couriers in Turkey. No account or login is needed.
+
+- The app does not move money, take payments, give loans or investment advice. Tax figures are labelled as estimates.
+- Platform names are only the user's own labels for their records. The app has no connection to those platforms and never asks for their credentials.
+- To try the photo feature: open the photo tab button "Ekran görüntüsü veya fiş ekle", choose the attached sample screenshot, check the figures and tap "Hepsini kaydet".
+- Text in photos is read on the device with Vision. Nothing leaves the phone.
+```
+
+Nota örnek görüntü olarak `app/test-fixtures/scans/magaza-kazanc.png` eklenebilir (uydurma rakamlar, marka adı yok).
+
+## Görseller
+
+`docs/magaza/gorseller/` içinde: `iphone-69-1…7.png` (1320 × 2868) ve `iphone-61-1…7.png` (1206 × 2622). Sırası Play'dekiyle aynı.

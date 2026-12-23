@@ -1,0 +1,56 @@
+{
+  "baslik": "Gizlilik politikası",
+  "bolumler": [
+    { "metin": ["{ad} uygulamasını {yayinci} yayımlar. Sorular için: {eposta}"] },
+    {
+      "baslik": "Kısaca",
+      "metin": ["Hesap açmazsın. Girdiğin kazanç ve masraf kayıtları telefonunda durur. Uygulamanın kendi sunucusu yoktur; kayıtlarını biz göremeyiz. Reklam ve izleme yoktur."]
+    },
+    {
+      "baslik": "Telefonunda duran bilgiler",
+      "liste": [
+        "Kazanç kayıtların: tarih, platform, kazanç, bahşiş, çalışılan süre, paket sayısı ve istersen kilometre, ilçe, başlangıç saati ve not.",
+        "Masraf kayıtların ve aylık ödemelerin.",
+        "Ayarların: vergi usulün, hatırlatma saatin, son yedek tarihin gibi.",
+        "Uygulamada oluşan son beş hatanın teknik kaydı. İçinde kazanç ve masrafların yazmaz."
+      ]
+    },
+    {
+      "baslik": "Fotoğraflar",
+      "metin": [
+        "Kazanç ekranının görüntüsünü ya da bir fişin fotoğrafını sen seçersin; istersen başka bir uygulamanın paylaş menüsünden gönderirsin. Uygulama galerinin tamamına erişim istemez, yalnız seçtiklerini görür. Yazı telefonda okunur. Fotoğraf ve okunan yazı bize gönderilmez; fotoğrafın kopyası defterde saklanmaz, yalnız onayladığın rakamlar kaydedilir.",
+        "Kamera yalnız fiş fotoğrafı çekmek istediğinde açılır."
+      ]
+    },
+    {
+      "baslik": "Yazı okuma",
+      "metin": [
+        "Android telefonda yazıyı Google’ın ML Kit kitaplığı okur. Okuma telefonda yapılır ve internet gerektirmez. Google’ın açıklamasına göre kitaplık kendi çalışmasını ölçmek için Google’a teknik bilgi gönderir: telefonun üreticisi, modeli ve sistem sürümü, uygulamanın adı ve sürümü, kuruluma özel bir kimlik, hız ölçümleri, girdinin ve çıktının boyutu, hata kodları. Fotoğraf ve okunan yazı bu listede yoktur.",
+        "iPhone’da yazıyı telefonun kendi Vision özelliği okur."
+      ]
+    },
+    { "baslik": "Hatırlatma", "metin": ["Günlük hatırlatma telefonun kendi bildirimidir; bir sunucudan gelmez."] },
+    {
+      "baslik": "Yedek ve paylaşım",
+      "metin": [
+        "Yedek aldığında kayıtların tek bir dosyaya yazılır ve telefonun paylaşım ekranı açılır. Dosyanın nereye gideceğini sen seçersin. Parola koyarsan dosya telefonda şifrelenir ve parolayı bilmeyen açamaz; parola hiçbir yere kaydedilmez. Parola koymazsan dosyayı eline geçiren herkes kayıtlarını okuyabilir.",
+        "Haftalık kartı da yalnız sen paylaşırsın. “Tutarları gizle” seçeneği kartta para göstermez."
+      ]
+    },
+    {
+      "baslik": "Telefonun kendi yedeği",
+      "metin": ["Telefonunda Google ya da iCloud yedeklemesi açıksa uygulamanın verileri senin hesabındaki o yedeğe girebilir. Bu yedeği telefonun yönetir, biz erişemeyiz; telefonunun ayarlarından kapatabilirsin."]
+    },
+    {
+      "baslik": "Sorun bildirme",
+      "metin": ["“Sorun bildir”e dokununca uygulamanın ve telefonun sürümü ile son hataların teknik kaydı yazılı bir ileti hazırlanır. İletinin tamamını görürsün; göndermezsen bize bir şey ulaşmaz."]
+    },
+    { "baslik": "Puan verme", "metin": ["Uygulama mağazanın kendi puan penceresini açabilir. Puan verip vermediğini öğrenmez."] },
+    {
+      "baslik": "Kayıtlarını silmek",
+      "metin": ["Kayıtları tek tek ya da Ayarlar’daki “Bütün kayıtları sil” ile topluca silebilirsin. Uygulamayı kaldırınca da silinir. Aldığın yedek dosyaları ve telefonunun kendi yedeği sende kalır; onları ayrıca silmen gerekir."]
+    },
+    { "baslik": "Çocuklar", "metin": ["Uygulama çalışan kuryeler içindir; çocuklara yönelik değildir."] },
+    { "baslik": "Değişiklikler", "metin": ["Bu metin değişirse yeni hali uygulamada ve aynı adreste yayımlanır."] }
+  ]
+}

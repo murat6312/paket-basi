@@ -2,6 +2,7 @@
 // <documents>/ocr-out.json, so a batch of real screenshots can become parser fixtures. Copy images in with:
 //   adb push x.png /data/local/tmp/ && adb shell run-as <package> cp /data/local/tmp/x.png files/ocr-in/
 import { Directory, File, Paths } from 'expo-file-system';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 
 import { scanPhoto } from '@/features/scan/statement';
@@ -11,7 +12,7 @@ import TextReader from '../../modules/text-reader';
 
 export default function DevOcrScreen() {
   const [status, setStatus] = useState('');
-  if (!__DEV__) return <Screen>{null}</Screen>;
+  if (!__DEV__) return <Redirect href="/" />;
 
   const run = async () => {
     const dir = new Directory(Paths.document, 'ocr-in');

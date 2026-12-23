@@ -1,0 +1,32 @@
+{
+  "baslik": "Kullanım koşulları",
+  "bolumler": [
+    { "metin": ["{ad} uygulamasını {yayinci} yayımlar. Sorular için: {eposta}"] },
+    {
+      "baslik": "Ne işe yarar",
+      "metin": ["{ad}, motokuryenin kendi kazancını ve masrafını yazdığı kişisel bir gelir gider defteridir. Para taşımaz, ödeme almaz, kredi vermez, yatırım önermez."]
+    },
+    {
+      "baslik": "Rakamlar",
+      "metin": [
+        "Cebine kalan, senin girdiğin kayıtlardan hesaplanır. Fotoğraftan okunan rakam yanlış olabilir; kaydetmeden önce kontrol et.",
+        "Vergi ve KDV rakamları tahmindir. Beyanname, muhasebe kaydı ya da vergi danışmanlığı yerine geçmez. Ödeyeceğin vergiyi mali müşavirin hesaplar."
+      ]
+    },
+    {
+      "baslik": "Kayıtların ve yedek",
+      "metin": ["Kayıtlar senindir ve telefonunda durur. Telefon kaybolur ya da bozulursa kayıtlarını ancak aldığın yedekten geri getirebilirsin. Düzenli yedek almak ve yedek parolanı saklamak sana aittir."]
+    },
+    {
+      "baslik": "Platformlar",
+      "metin": ["{ad} hiçbir kurye ya da sipariş platformuna bağlı değildir ve onlar tarafından onaylanmamıştır. Platform adları yalnız kendi kayıtlarını ayırabilmen için geçer ve sahiplerine aittir. Yalnız kendi hesabının ekran görüntülerini ekle."]
+    },
+    { "baslik": "Ücret", "metin": ["Bu sürüm ücretsizdir; uygulama içinde satış yoktur."] },
+    {
+      "baslik": "Sorumluluk",
+      "metin": ["Uygulamayı doğru çalışması için özenle hazırlıyoruz, ama hatasız olacağına söz veremeyiz. Önemli bir karardan önce rakamları kendi belgelerinle karşılaştır. Yasanın tüketiciye tanıdığı haklar saklıdır."]
+    },
+    { "baslik": "Değişiklikler", "metin": ["Koşullar değişirse yeni hali uygulamada ve aynı adreste yayımlanır."] },
+    { "baslik": "Uygulanacak hukuk", "metin": ["Bu koşullara Türkiye Cumhuriyeti hukuku uygulanır."] }
+  ]
+}
