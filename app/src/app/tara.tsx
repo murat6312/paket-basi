@@ -28,6 +28,7 @@ export default function ScanScreen() {
   const { db, data, refresh } = useLedger();
   const [batch, setBatch] = useState<Batch>(EMPTY_BATCH);
   const [guide, setGuide] = useState(false);
+  const [saving, setSaving] = useState(false);
   const started = useRef(false);
 
   const updateCard = (key: string, patch: Partial<CardItem>) =>
@@ -105,20 +106,29 @@ export default function ScanScreen() {
   const saveCount = toSave.length + hoursToSave.length;
   const anySaved = batch.cards.some((x) => x.status === 'kaydedildi');
 
-  const saveOne = async (item: CardItem): Promise<boolean> => {
-    const s = fromForm(item.form);
-    if (!s) return false;
-    if (s.kind === 'gelir') await saveWorkEntry(db, s.entry, item.form.replaces?.id);
-    else await saveExpense(db, s.expense);
-    updateCard(item.key, { status: 'kaydedildi', open: false });
-    return true;
+  /** Saves the cards whose fields can be read and returns how many could not. The list changes once, when all are in. */
+  const save = async (items: CardItem[], late: typeof hoursToSave): Promise<number> => {
+    setSaving(true);
+    try {
+      const done: string[] = [];
+      for (const item of items) {
+        const s = fromForm(item.form);
+        if (!s) continue;
+        if (s.kind === 'gelir') await saveWorkEntry(db, s.entry, item.form.replaces?.id);
+        else await saveExpense(db, s.expense);
+        done.push(item.key);
+      }
+      for (const h of late) await saveWorkEntry(db, withHours(h.entry, h.hours, data), h.entry.id);
+      await refresh();
+      setBatch((b) => ({ ...b, cards: b.cards.map((x) => (done.includes(x.key) ? { ...x, status: 'kaydedildi', open: false } : x)) }));
+      return items.length - done.length;
+    } finally {
+      setSaving(false);
+    }
   };
 
   const saveAll = async () => {
-    let missing = 0;
-    for (const x of toSave) if (!(await saveOne(x))) missing++;
-    for (const h of hoursToSave) await saveWorkEntry(db, withHours(h.entry, h.hours, data), h.entry.id);
-    await refresh();
+    const missing = await save(toSave, hoursToSave);
     if (missing > 0) {
       Alert.alert('Eksik ya da okunamayan alan var', `${missing} kartta tutar boş ya da bir alan okunamadı. Düzeltip tek tek kaydedebilirsin.`);
       return;
@@ -142,10 +152,11 @@ export default function ScanScreen() {
         onForm={(patch) => setForm(item.key, patch)}
         onOpen={() => updateCard(item.key, { open: !item.open })}
         onSkip={() => updateCard(item.key, { status: 'atlandi', open: false })}
-        onSave={async () => {
+        onSave={() => {
+          if (saving) return;
           const read = readForm(item.form);
-          if (!read.ok) Alert.alert(read.problem.title, read.problem.message);
-          else if (await saveOne(item)) await refresh();
+          if (read.ok) save([item], []);
+          else Alert.alert(read.problem.title, read.problem.message);
         }}
       />
     );
@@ -180,7 +191,7 @@ export default function ScanScreen() {
         </View>
       ))}
 
-      {saveCount > 0 ? <Button testID="hepsini-kaydet" title={`Hepsini kaydet (${saveCount})`} onPress={saveAll} disabled={reading} /> : null}
+      {saveCount > 0 ? <Button testID="hepsini-kaydet" title={`Hepsini kaydet (${saveCount})`} onPress={saveAll} disabled={reading || saving} /> : null}
       {batch.photos.length > 0 && saveCount === 0 && !reading ? (
         <Button kind={anySaved ? 'primary' : 'secondary'} title="Bitti" onPress={closeForm} />
       ) : null}
@@ -232,7 +243,7 @@ function PhotoHeader({ photo, count, onGuide }: { photo: Photo; count: number; o
 function HoursRow({ plan }: { plan: HoursPlan }) {
   const { day, minutes, startMinute } = plan.hours;
   const text = {
-    kart: 'Aşağıdaki ya da yukarıdaki kazanç kartına yazıldı.',
+    kart: 'O günün kazanç kartına yazıldı.',
     kayit: 'Defterindeki kazanç kaydına eklenecek.',
     var: 'Defterindeki kayıtta süre zaten yazılı.',
     bekliyor: 'Bu günün kazancı yok. Menü › Ödemeler ekranının görüntüsünü de ekle; süre kendiliğinden yazılır.',

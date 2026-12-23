@@ -98,19 +98,6 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
           onChange={setPlatformId}
         />
       </Card>
-      <Card title="Çalıştığın ilçe">
-        {areas.length > 0 ? <Chips options={areas.map((a) => ({ value: a, label: a }))} value={pickedArea} onChange={setArea} /> : null}
-        <Field
-          label="İlçe"
-          hint={fromLast(area, 'area') ? 'Son kayıttaki ilçe; başka yerdeysen değiştir' : 'İsteğe bağlı'}
-          suggested={fromLast(area, 'area')}
-          value={area}
-          onChangeText={setArea}
-          placeholder="–"
-          autoCapitalize="words"
-          maxLength={40}
-        />
-      </Card>
       <Card>
         <Field label="Kazanç" hint="Platformun ödediği, bahşiş hariç" value={gross} onChangeText={setGross} keyboardType="decimal-pad" placeholder="0" autoFocus={!existing} />
         <Field label="Bahşiş" value={tips} onChangeText={setTips} keyboardType="decimal-pad" placeholder="0" />
@@ -136,6 +123,19 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
         <Field label="Paket" value={packages} onChangeText={setPackages} keyboardType="number-pad" placeholder="0" />
         <Field label="Kilometre" hint="İsteğe bağlı. Örnek: 85 ya da 1.250" value={km} onChangeText={setKm} keyboardType="decimal-pad" placeholder="–" />
         <Field label="Not" value={note} onChangeText={setNote} placeholder="–" />
+      </Card>
+      <Card title="Çalıştığın ilçe">
+        {areas.length > 0 ? <Chips options={areas.map((a) => ({ value: a, label: a }))} value={pickedArea} onChange={setArea} /> : null}
+        <Field
+          label="İlçe"
+          hint={fromLast(area, 'area') ? 'Son kayıttaki ilçe; başka yerdeysen değiştir' : 'İsteğe bağlı'}
+          suggested={fromLast(area, 'area')}
+          value={area}
+          onChangeText={setArea}
+          placeholder="–"
+          autoCapitalize="words"
+          maxLength={40}
+        />
       </Card>
       <Button testID="kaydet" title="Kaydet" onPress={save} />
       {existing ? <Button kind="danger" title="Sil" onPress={remove} /> : null}

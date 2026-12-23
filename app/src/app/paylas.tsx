@@ -49,7 +49,7 @@ export default function ShareWeekScreen() {
   return (
     <Screen edges={[]}>
       {/* Captured as the shared image. */}
-      <View ref={card} collapsable={false} style={{ backgroundColor: ORANGE, borderRadius: 24, padding: 26, aspectRatio: 1 }}>
+      <View ref={card} collapsable={false} style={{ backgroundColor: ORANGE, borderRadius: 24, padding: 26, minHeight: 340 }}>
         <Txt size={24} w="800" style={WHITE}>
           Son 7 günüm
         </Txt>
@@ -66,7 +66,7 @@ export default function ShareWeekScreen() {
             {big('Çalıştığım', `${s.workedDays} gün · ${s.packages} paket`)}
           </>
         )}
-        <View style={{ flex: 1 }} />
+        <View style={{ flexGrow: 1, minHeight: 16 }} />
         {bestName && !hideMoney ? (
           <Txt w="700" style={WHITE}>
             {`En kârlı platformum: ${bestName}`}

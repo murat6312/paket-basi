@@ -7,6 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "kuryedefteri",
     "userInterfaceStyle": "automatic",
+    "primaryColor": "#D9480F",
     "ios": {
       "bundleIdentifier": "com.mehmetmetintekin.kuryedefteri",
       "supportsTablet": false,
@@ -37,6 +38,7 @@
     },
     "plugins": [
       "expo-router",
+      ["./plugins/with-accent-color", { "light": "#D9480F", "dark": "#FF8A4C" }],
       [
         "expo-splash-screen",
         {

@@ -14,22 +14,24 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconDisc, type IconName } from './icons';
 import { type Colors, FONT, useColors } from './theme';
 
 export function Screen({ children, edges = ['top'] }: { children: ReactNode; edges?: ('top' | 'bottom')[] }) {
   const c = useColors();
+  // From the window's known insets, so a screen never starts under the clock and jumps down.
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: edges.includes('top') ? insets.top : 0 }}>
       {/* Edge-to-edge Android no longer resizes the window for the keyboard, so the screen makes room itself. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
