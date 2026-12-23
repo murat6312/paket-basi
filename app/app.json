@@ -12,6 +12,8 @@
       "bundleIdentifier": "com.mehmetmetintekin.kuryedefteri",
       "supportsTablet": false,
       "infoPlist": {
+        "CFBundleDevelopmentRegion": "tr",
+        "CFBundleLocalizations": ["tr"],
         "ITSAppUsesNonExemptEncryption": false
       }
     },
