@@ -7,6 +7,10 @@ appId: com.mehmetmetintekin.kuryedefteri
 - waitForAnimationToEnd
 - takeScreenshot: 6a-bildirim
 - tapOn: ".*Günü kaydet.*"
+# With another notification below it, the first tap only opens the pile.
+- tapOn:
+    text: ".*Günü kaydet.*"
+    optional: true
 - extendedWaitUntil:
     visible: "Fotoğraflar"
     timeout: 15000

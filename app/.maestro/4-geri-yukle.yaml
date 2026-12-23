@@ -19,30 +19,45 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn:
     point: 17%, 29%
 - waitForAnimationToEnd
-- takeScreenshot: 4c-onay
+# Locked outside the app with the password deneme123 (scripts/demo-backup.js).
+- assertVisible: ".*Bu yedek parolalı.*"
+- inputText: "deneme123"
+- takeScreenshot: 4c-parola-sorusu
 - tapOn:
-    text: "Değiştir|Geri yükle"
-    optional: true
-- waitForAnimationToEnd
-- takeScreenshot: 4d-sonuc
-- tapOn:
-    text: "Tamam"
-    optional: true
+    id: yedek-ac
+- extendedWaitUntil:
+    visible: "Değiştir"
+    timeout: 20000
+- takeScreenshot: 4d-onay
+- tapOn: "Değiştir"
+- extendedWaitUntil:
+    visible: "Tamam"
+    timeout: 20000
+- takeScreenshot: 4e-sonuc
+- tapOn: "Tamam"
 - waitForAnimationToEnd
 - tapOn: "Ayarlar"
 - tapOn: ".*Yedek.*"
 - waitForAnimationToEnd
-- tapOn: ".*Parola koy.*"
+# The switch itself; on the iPhone the text next to it does nothing.
+- tapOn:
+    point: 84%, 32%
+- waitForAnimationToEnd
+- takeScreenshot: 4f-parola-koy
 - tapOn:
     text: "Parola"
-    index: 0
+    index: 1
 - inputText: "deneme123"
-- tapOn: "Parola yeniden"
+- tapOn:
+    text: "Parola yeniden"
+    index: 1
 - inputText: "deneme123"
-- takeScreenshot: 4e-parola
+- takeScreenshot: 4g-parola-yazili
 - hideKeyboard:
     optional: true
 - tapOn:
     id: yedek-al
-- waitForAnimationToEnd
-- takeScreenshot: 4f-kaydet
+- extendedWaitUntil:
+    visible: "Kopyala"
+    timeout: 20000
+- takeScreenshot: 4h-kaydet

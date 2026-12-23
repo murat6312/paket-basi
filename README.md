@@ -11,7 +11,7 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 | Android app (`app/`) | Built. A release build was tried end to end on the Android emulator (2026-12-23). Not yet used on a courier's own phone. |
 | Reading the Yemeksepeti courier app | Works on ten photos of a real courier's phone: payments list, week total, shift history (2026-12-23). |
 | Reading Trendyol Go, Getir and Migros Hemen courier apps | Built on made-up screens only; no real screenshot has been available yet. |
-| iOS | Same code. An EAS simulator build compiles, including both native modules (2026-12-23). The app has never run on an iPhone. |
+| iOS | Same code. Tried in a simulated iPhone 17 on GitHub's Macs, in Turkish, light and dark (2026-12-23). Not yet on a real iPhone. |
 | Subscription | App side built with sales switched off: nothing is locked and nothing can be bought (`docs/abonelik.md`). |
 | Earnings map (shared, across couriers) | Not started. It needs a server and consent; the Compare tab ranks the courier's own districts on the phone. |
 | Store listing | Turkish text, privacy policy, data safety answers, icon, feature graphic and seven phone images in `docs/magaza/`. What is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
@@ -104,7 +104,11 @@ A known gap: if the courier collected cash from customers, the platform deducts 
 
 ### OCR regression fixtures
 
-`test-fixtures/ocr/*.json` is raw ML Kit output read on the emulator: six synthetic images and five photos of the real courier app. `ocr-fixtures.test.ts` checks that every parser change still gives the results verified on the device. In development builds, the photo screen logs `OCR_JSON …` for each image, so a new real photo can become a test case in one step.
+`test-fixtures/ocr/*.json` is raw ML Kit output read on the emulator: six synthetic images and five photos of the real courier app. `test-fixtures/ocr-ios/*.json` is what Apple's Vision reads from the images in `test-fixtures/scans/`: the same six, three store samples, five look-alikes of the courier app and five samples tilted by 1.5 to 3.5 degrees. `ocr-fixtures.test.ts` checks that every parser change still gives the verified results on both.
+
+The two readers differ. Vision reads `LT` as `LI` or `IT` and `₺` as `$` or `€`, and it often calls a tilted line level. The parser accepts the first two; for the third, `TextLines.swift` measures the tilt of the photo from where its characters sit.
+
+In development builds, the photo screen logs `OCR_JSON …` for each image, so a new real photo can become a test case in one step.
 
 ### Money rules
 
@@ -163,9 +167,12 @@ app/
   src/features/             Daily reminder, backup, first launch, rating prompt
   src/lib/                  Money and date helpers (Turkish formats)
   test-fixtures/scans/      Synthetic earnings screens and receipts (HTML + PNG)
+  .maestro/                 Steps of the iPhone walk-through
   scripts/drive-android.js  Emulator helper: screenshot, tap by text
   scripts/demo-backup.js    80 days of made-up records as a backup file
   scripts/make-store-images.js  Store images from docs/ekran
+  scripts/read-text-mac.swift   Reads images with Apple's Vision on a Mac, with the app's own code
+.github/workflows/iphone.yml    Runs the iPhone build in a simulator
 ```
 
 Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sqlite, expo-image-picker, expo-notifications.
@@ -175,7 +182,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 264 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
+npm test            # 279 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
 npm run typecheck   # writes the typed routes (.expo/types) with `expo customize tsconfig.json`, then runs tsc; a stale .expo/types makes plain tsc fail
 npx eslint src modules plugins
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it

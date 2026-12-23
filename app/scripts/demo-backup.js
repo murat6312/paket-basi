@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Writes a backup file with 80 days of made-up records, for store screenshots and manual checks:
-//   node scripts/demo-backup.js demo.json [last day, default today]
+//   node scripts/demo-backup.js demo.json [last day, default today] [password]
 //   adb push demo.json /sdcard/Download/   then Ayarlar › Yedek › Yedek dosyası seç
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 
-const [file, last] = process.argv.slice(2);
-if (!file) throw new Error('usage: demo-backup.js <file.json> [YYYY-MM-DD]');
+const [file, last, password] = process.argv.slice(2);
+if (!file) throw new Error('usage: demo-backup.js <file.json> [YYYY-MM-DD] [password]');
 
 // A fixed seed: the same days give the same figures, so screenshots can be retaken.
 let seed = 20261223;
@@ -91,6 +92,14 @@ const data = {
   recurring,
   settings: { tanitim: '1', vergi_usul: 'gercek', hatirlatma: 'kapali' },
 };
-fs.writeFileSync(file, JSON.stringify({ app: 'kurye-defteri', version: 1, exportedAt: end.toISOString(), data }));
+const plain = JSON.stringify({ app: 'kurye-defteri', version: 1, exportedAt: end.toISOString(), data });
+// Locked with Node's own PBKDF2 and AES, so opening it in the app also checks the format (src/features/backup-lock.ts).
+function lock(text) {
+  const [salt, nonce, iterations] = [crypto.randomBytes(16), crypto.randomBytes(12), 600_000];
+  const cipher = crypto.createCipheriv('aes-256-gcm', crypto.pbkdf2Sync(password, salt, iterations, 32, 'sha256'), nonce);
+  const sealed = Buffer.concat([nonce, cipher.update(text, 'utf8'), cipher.final(), cipher.getAuthTag()]);
+  return { app: 'kurye-defteri', version: 2, locked: { iterations, salt: [...salt], text: sealed.toString('base64') } };
+}
+fs.writeFileSync(file, password ? JSON.stringify(lock(plain)) : plain);
 const sum = (list, key) => list.reduce((s, x) => s + x[key], 0) / TL;
 console.log(`${entries.length} kazanç (${sum(entries, 'gross')} TL), ${expenses.length} masraf (${sum(expenses, 'amount')} TL) → ${file}`);

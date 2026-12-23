@@ -19,21 +19,25 @@ Notifications.setNotificationHandler({
   }),
 });
 
-/** Opening the daily reminder goes straight to the photo picker. */
-function useReminderTap() {
+/**
+ * Opening the daily reminder goes straight to the photo picker. The hook also returns the tap that started the app:
+ * on the iPhone it arrives before a listener can be added.
+ */
+function ReminderTap() {
+  const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const url = response.notification.request.content.data?.url;
-      if (typeof url === 'string') router.push(url as never);
-    });
-    return () => sub.remove();
-  }, []);
+    const url = response?.notification.request.content.data?.url;
+    if (typeof url !== 'string') return;
+    // Forgotten once handled, so tomorrow's reminder counts as a new one.
+    Notifications.clearLastNotificationResponse();
+    router.push(url as never);
+  }, [response]);
+  return null;
 }
 
 export default function RootLayout() {
   const c = useColors();
   const scheme = useColorScheme();
-  useReminderTap();
   return (
     // Without it the iPhone keeps the title bar's clock and battery black on the dark theme.
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -64,6 +68,7 @@ export default function RootLayout() {
               <Stack.Screen name="tanitim" options={{ headerShown: false, gestureEnabled: false }} />
               <Stack.Screen name="abonelik" options={{ title: 'Abonelik' }} />
             </Stack>
+            <ReminderTap />
           </PremiumProvider>
         </LedgerProvider>
       </SQLiteProvider>
