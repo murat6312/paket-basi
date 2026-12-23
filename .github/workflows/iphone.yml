@@ -14,7 +14,7 @@ on:
 
 env:
   APP: com.mehmetmetintekin.kuryedefteri
-  BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/Toym5c2Cm09ccjgugrvSfQjMgK_I_Rb3Iztxrfmy-x0.tar.gz' }}
+  BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/rU8A9bcvh2lir-EGD8XzWretjSJ5D2MM_oMeRlxauaw.tar.gz' }}
   MAESTRO_CLI_NO_ANALYTICS: 1
 
 jobs:
@@ -43,6 +43,7 @@ jobs:
         run: |
           swiftc -parse-as-library -o /tmp/read-text scripts/read-text-mac.swift modules/text-reader/ios/TextLines.swift
           /tmp/read-text ../out/ocr test-fixtures/scans/*.png
+          swiftc -parse-as-library -o /tmp/aci scripts/aci-deneme.swift && /tmp/aci test-fixtures/scans/*.png > ../out/aci.txt
 
       - name: Install the app and the test tool
         run: |
@@ -52,17 +53,25 @@ jobs:
           xcrun simctl bootstatus "$PHONE" > /dev/null
           xcrun simctl install "$PHONE" "$(find /tmp/app -maxdepth 2 -name '*.app' | head -1)"
           xcrun simctl addmedia "$PHONE" test-fixtures/scans/magaza-kazanc.png test-fixtures/scans/magaza-yakit.png test-fixtures/scans/magaza-yemek.png
+          # The Files app shows this folder as "On My iPhone".
+          FILES=$(xcrun simctl get_app_container "$PHONE" com.apple.DocumentsApp groups | awk '/group.com.apple.FileProvider.LocalStorage/ {print $2}')
+          mkdir -p "$FILES/File Provider Storage" && node scripts/demo-backup.js "$FILES/File Provider Storage/ornek-yedek.json"
           xcrun simctl status_bar "$PHONE" override --time 22:15 --batteryState charged --batteryLevel 100 --wifiBars 3
 
       - name: Walk through the app
         run: |
           cd ../out/shots
-          for flow in ../../app/.maestro/*.yaml; do
-            name=$(basename "$flow" .yaml)
-            maestro --device "$PHONE" test "$flow" 2>&1 | tee "../$name.log" | grep -E "FAILED|COMPLETED|Error|Exception" | tail -40 || true
-            xcrun simctl io "$PHONE" screenshot "$name-son.png" > /dev/null 2>&1
-            maestro --device "$PHONE" hierarchy > "../$name-hierarchy.json" 2> /dev/null || true
-          done
+          walk() {
+            maestro --device "$PHONE" test "$1" 2>&1 | tee "../$2.log" | grep -E "FAILED|not found" || true
+            xcrun simctl io "$PHONE" screenshot "$2-son.png" > /dev/null 2>&1
+          }
+          # Screenshots land in the test tool's own folder.
+          collect() { mkdir -p "$1"; find "$GITHUB_WORKSPACE/app" "$GITHUB_WORKSPACE/out/shots" ~/.maestro -name '[0-9][a-z]-*.png' -not -path "*/acik/*" -exec mv {} "$1/" \; ; }
+          for flow in ../../app/.maestro/*.yaml; do walk "$flow" "$(basename "$flow" .yaml)"; done
+          xcrun simctl ui "$PHONE" appearance dark
+          collect acik
+          walk ../../app/.maestro/5-sekmeler.yaml koyu
+          collect koyu
 
       - name: Collect records and errors
         if: always()
