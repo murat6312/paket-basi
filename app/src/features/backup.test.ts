@@ -1,4 +1,27 @@
-import { parseBackup } from './backup';
+/// <reference types="node" />
+import { isLocked, openBackup, parseBackup } from './backup';
+import { lockText } from './backup-lock';
+
+// The phone's AES-GCM, replaced by Node's; the same nonce + text + tag layout.
+jest.mock('expo-crypto', () => {
+  const crypto = jest.requireActual<typeof import('node:crypto')>('node:crypto');
+  return {
+    getRandomBytes: (n: number) => new Uint8Array(crypto.randomBytes(n)),
+    AESEncryptionKey: { import: async (bytes: Uint8Array) => bytes },
+    AESSealedData: { fromCombined: (base64: string) => Buffer.from(base64, 'base64') },
+    aesEncryptAsync: async (text: Uint8Array, key: Uint8Array) => {
+      const nonce = crypto.randomBytes(12);
+      const cipher = crypto.createCipheriv('aes-256-gcm', key, nonce);
+      const all = Buffer.concat([nonce, cipher.update(text), cipher.final(), cipher.getAuthTag()]);
+      return { combined: async () => all.toString('base64') };
+    },
+    aesDecryptAsync: async (sealed: Buffer, key: Uint8Array) => {
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, sealed.subarray(0, 12));
+      decipher.setAuthTag(sealed.subarray(-16));
+      return new Uint8Array(Buffer.concat([decipher.update(sealed.subarray(12, -16)), decipher.final()]));
+    },
+  };
+});
 
 const data = { platforms: [], entries: [], expenses: [], recurring: [], settings: {} };
 
@@ -9,7 +32,7 @@ describe('parseBackup', () => {
 
   it.each([
     ['another app', { app: 'baska', version: 1, data }],
-    ['a newer format', { app: 'kurye-defteri', version: 2, data }],
+    ['a locked file read without its password', { app: 'kurye-defteri', version: 2, data }],
     ['missing rows', { app: 'kurye-defteri', version: 1, data: { platforms: [] } }],
   ])('rejects %s', (_, json) => {
     expect(() => parseBackup(JSON.stringify(json))).toThrow('Kurye Defteri yedeği değil');
@@ -34,7 +57,36 @@ describe('parseBackup', () => {
     expect(restored.entries).toEqual([entry]);
   });
 
+  it('says so when the file comes from a newer version of the app', () => {
+    expect(() => parseBackup(JSON.stringify({ app: 'kurye-defteri', version: 3, data }))).toThrow('daha yeni bir sürümüyle');
+  });
+
   it('rejects a file that is not JSON', () => {
-    expect(() => parseBackup('merhaba')).toThrow();
+    expect(() => parseBackup('merhaba')).toThrow('Kurye Defteri yedeği değil');
+  });
+});
+
+describe('a backup locked with a password', () => {
+  const plain = JSON.stringify({ app: 'kurye-defteri', version: 1, data: { ...data, settings: { ilce: 'Kuşadası' } } });
+  const lock = async (password: string) => JSON.stringify({ app: 'kurye-defteri', version: 2, locked: await lockText(plain, password) });
+
+  it('opens with its password and holds nothing readable', async () => {
+    const file = await lock('şifre 123');
+    expect(isLocked(file)).toBe(true);
+    expect(file).not.toContain('settings');
+    await expect(openBackup(file, 'şifre 123')).resolves.toMatchObject({ settings: { ilce: 'Kuşadası' } });
+  });
+
+  it('refuses a wrong password and a changed file', async () => {
+    const file = await lock('dogru-parola');
+    await expect(openBackup(file, 'yanlis-parola')).rejects.toThrow('Parola yanlış');
+    const json = JSON.parse(file);
+    json.locked.text = json.locked.text.replace(/^./, (b: string) => (b === 'A' ? 'B' : 'A'));
+    await expect(openBackup(JSON.stringify(json), 'dogru-parola')).rejects.toThrow('Parola yanlış');
+  });
+
+  it('opens the older, unlocked file without a password', async () => {
+    expect(isLocked(plain)).toBe(false);
+    await expect(openBackup(plain, '')).resolves.toMatchObject({ settings: { ilce: 'Kuşadası' } });
   });
 });

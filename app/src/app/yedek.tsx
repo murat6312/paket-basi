@@ -1,0 +1,134 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, View } from 'react-native';
+
+import { exportBackup, isLocked, openBackup, pickBackup } from '@/features/backup';
+import { MIN_PASSWORD } from '@/features/backup-lock';
+import { restoreAll } from '@/features/ledger/db';
+import { useLedger } from '@/features/ledger/LedgerProvider';
+import { usePremium } from '@/features/premium/PremiumProvider';
+import { Body, Button, Card, Field, Label, Notice, Screen, SwitchRow } from '@/ui/kit';
+import { useColors } from '@/ui/theme';
+
+const passwordInput = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false, placeholder: '••••••' } as const;
+
+export default function BackupScreen() {
+  const { db, data, refresh } = useLedger();
+  const { can } = usePremium();
+  const c = useColors();
+  const [locked, setLocked] = useState(false);
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  /** A locked backup that was picked and waits for its password. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [openWith, setOpenWith] = useState('');
+  const [busy, setBusy] = useState<'yedek' | 'yukle' | null>(null);
+
+  const run = async (what: 'yedek' | 'yukle', task: () => Promise<void>) => {
+    setBusy(what);
+    try {
+      await task();
+    } catch (e) {
+      Alert.alert('Olmadı', e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const save = () => {
+    if (locked && password.length < MIN_PASSWORD) {
+      Alert.alert('Parola kısa', `En az ${MIN_PASSWORD} karakter yaz.`);
+      return;
+    }
+    if (locked && password !== again) {
+      Alert.alert('Parolalar aynı değil', 'İki kutuya da aynı parolayı yaz.');
+      return;
+    }
+    run('yedek', () => exportBackup(db, locked ? password : null));
+  };
+
+  const restore = async (text: string, key: string) => {
+    const backup = await openBackup(text, key);
+    const replace = async () => {
+      await restoreAll(db, backup);
+      await refresh();
+      setPicked(null);
+      setOpenWith('');
+      Alert.alert('Yedek geri yüklendi', `${backup.entries.length} kazanç ve ${backup.expenses.length} masraf kaydı geldi.`, [
+        { text: 'Tamam', onPress: () => router.replace('/') },
+      ]);
+    };
+    if (!data || (data.entries.length === 0 && data.expenses.length === 0)) {
+      await replace();
+      return;
+    }
+    Alert.alert(
+      'Bu telefondaki kayıtlar silinsin mi?',
+      `Defterindeki ${data.entries.length} kazanç ve ${data.expenses.length} masraf kaydı, yedekteki ${backup.entries.length} kazanç ve ${backup.expenses.length} masraf kaydıyla değiştirilecek.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Değiştir', style: 'destructive', onPress: () => run('yukle', replace) },
+      ],
+    );
+  };
+
+  const pick = () =>
+    run('yukle', async () => {
+      const text = await pickBackup();
+      if (text == null) return;
+      if (isLocked(text)) setPicked(text);
+      else await restore(text, '');
+    });
+
+  return (
+    <Screen edges={[]}>
+      <Card title="Yedek al">
+        <Body muted>Kayıtların yalnız bu telefonda durur. Telefon değiştirmeden önce yedeği Drive’a ya da kendine gönder.</Body>
+        {can('yedek') ? (
+          <>
+            <SwitchRow
+              label="Parola koy"
+              hint="Dosyayı parolayı bilmeyen açamaz."
+              value={locked}
+              onValueChange={setLocked}
+            />
+            {locked ? (
+              <>
+                <Field label="Parola" value={password} onChangeText={setPassword} {...passwordInput} />
+                <Field label="Parola yeniden" value={again} onChangeText={setAgain} {...passwordInput} />
+                <Notice>Parolanı bir yere not et. Unutursan bu yedeği kimse açamaz; uygulamada parola sıfırlama yok.</Notice>
+              </>
+            ) : (
+              <Label>Parolasız yedek dosyasını eline geçiren herkes kazanç ve masraflarını okuyabilir.</Label>
+            )}
+            <Button testID="yedek-al" icon="yedek" title={busy === 'yedek' ? 'Hazırlanıyor…' : 'Yedeği kaydet'} disabled={busy != null} onPress={save} />
+          </>
+        ) : (
+          <Button icon="kilit" title="Yedek alma abonelikle açılır" onPress={() => router.push('/abonelik')} />
+        )}
+      </Card>
+
+      <Card title="Yedekten geri yükle">
+        <Body muted>Daha önce aldığın yedek dosyasını seç. Bu telefondaki kayıtların yerine yedektekiler gelir.</Body>
+        {picked ? (
+          <>
+            <Notice tone="bilgi">Bu yedek parolalı. Yedeği alırken yazdığın parolayı gir.</Notice>
+            <Field label="Parola" value={openWith} onChangeText={setOpenWith} autoFocus {...passwordInput} />
+            <Button
+              testID="yedek-ac"
+              title={busy === 'yukle' ? 'Açılıyor…' : 'Yedeği aç'}
+              disabled={busy != null || !openWith}
+              onPress={() => run('yukle', () => restore(picked, openWith))}
+            />
+          </>
+        ) : null}
+        <Button kind="secondary" icon="geriYukle" title={picked ? 'Başka dosya seç' : 'Yedek dosyası seç'} disabled={busy != null} onPress={pick} />
+      </Card>
+      {busy ? (
+        <View style={{ alignItems: 'center' }}>
+          <ActivityIndicator color={c.accent} />
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
