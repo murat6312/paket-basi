@@ -4,6 +4,6 @@
     "modules": ["TextReaderModule"]
   },
   "android": {
-    "modules": ["com.murattekin.kuryedefteri.textreader.TextReaderModule"]
+    "modules": ["com.mehmetmetintekin.kuryedefteri.textreader.TextReaderModule"]
   }
 }

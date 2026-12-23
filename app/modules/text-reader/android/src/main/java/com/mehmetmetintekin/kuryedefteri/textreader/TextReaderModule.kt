@@ -1,4 +1,4 @@
-package com.murattekin.kuryedefteri.textreader
+package com.mehmetmetintekin.kuryedefteri.textreader
 
 import android.content.Context
 import android.net.Uri
@@ -10,6 +10,7 @@ import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlin.math.atan2
 
 class TextReaderModule : Module() {
   private val context: Context
@@ -35,12 +36,18 @@ class TextReaderModule : Module() {
         .addOnSuccessListener { text ->
           val lines = text.textBlocks.flatMap { it.lines }.mapNotNull { line ->
             val box = line.boundingBox ?: return@mapNotNull null
+            // Top-left and top-right corners in reading order: their slope is the tilt of the line.
+            val corners = line.cornerPoints
+            val angle = if (corners != null && corners.size >= 2) {
+              Math.toDegrees(atan2((corners[1].y - corners[0].y).toDouble(), (corners[1].x - corners[0].x).toDouble()))
+            } else 0.0
             mapOf(
               "text" to line.text,
               "x" to box.left,
               "y" to box.top,
               "w" to box.width(),
               "h" to box.height(),
+              "angle" to angle,
             )
           }
           promise.resolve(mapOf("width" to image.width, "height" to image.height, "lines" to lines))
