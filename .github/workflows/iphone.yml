@@ -17,7 +17,7 @@ on:
 
 env:
   APP: com.mehmetmetintekin.kuryedefteri
-  BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/SU0UAS52M7otUBmyZJhawZbWP3TFJSPHyQwsG5Whw3Q.tar.gz' }}
+  BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/z0Qp0qD4Dyf0S9M68PUHu36FOYXPKGBPR3_AYv7L1Go.tar.gz' }}
   FLOWS: ${{ inputs.flows || '1-tanitim 3-elle 4-geri-yukle 5-sekmeler' }}
   MAESTRO_CLI_NO_ANALYTICS: 1
 
