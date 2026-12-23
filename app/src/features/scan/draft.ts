@@ -212,7 +212,7 @@ export function planHours(cards: DraftForm[], hours: HoursDraft[], data: LedgerD
   });
 }
 
-/** The district as the courier usually spells it, else as the platform wrote it ("Kusadasi"). */
+/** The district as the courier usually spells it, else as the platform wrote it ("Kadikoy"). */
 const knownSpelling = (area: string, data: LedgerData) => areaLabels(data.entries).get(areaKey(area)) ?? area;
 
 /** Writes the hours, start and district from a shift history onto a card of the same day and platform. */

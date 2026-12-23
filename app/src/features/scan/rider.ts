@@ -149,7 +149,7 @@ const durationOf = (text: string) => {
   return m ? Number(m[1]) * 60 + Number(m[2] ?? 0) : null;
 };
 
-/** "Kusadasi s.p." names the starting point. A smudged spelling loses against a clean one, then against the more frequent. */
+/** "Kadikoy s.p." names the starting point. A smudged spelling loses against a clean one, then against the more frequent. */
 function pickArea(names: string[]): string | null {
   const clean = names.filter((n) => /^\p{Lu}\p{Ll}+(\s\p{L}+)*$/u.test(n));
   const pool = clean.length > 0 ? clean : names;

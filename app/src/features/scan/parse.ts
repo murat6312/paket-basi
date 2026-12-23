@@ -109,7 +109,7 @@ export function amountsIn(text: string): number[] {
   const clean = text
     .replace(DATE_OR_TIME, ' ')
     .replace(/(\d)\s+(\d{3}[,.])/g, '$1.$2')
-    // OCR sometimes puts a space after the decimal comma ("1.103, 18").
+    // OCR sometimes puts a space after the decimal comma ("1.012, 40").
     .replace(/(\d),\s(\d{2})(?!\d)/g, '$1,$2');
   const out: number[] = [];
   for (const m of clean.matchAll(MONEY)) {
