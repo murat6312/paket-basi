@@ -30,10 +30,13 @@ function label(period: Period, r: Range): string {
 export function PeriodPicker({
   period,
   anchor,
+  now,
   onChange,
 }: {
   period: Period;
   anchor: Day;
+  /** Today: there is nothing to see after its period. */
+  now: Day;
   onChange: (period: Period, anchor: Day) => void;
 }) {
   const r = rangeFor(period, anchor);
@@ -53,7 +56,7 @@ export function PeriodPicker({
         <Txt size={17} w="700">
           {label(period, r)}
         </Txt>
-        <Arrow dir="ileri" label="Sonraki dönem" onPress={() => onChange(period, shift(period, anchor, 1))} />
+        <Arrow dir="ileri" label="Sonraki dönem" disabled={r.end >= now} onPress={() => onChange(period, shift(period, anchor, 1))} />
       </View>
     </View>
   );

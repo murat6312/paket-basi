@@ -1,12 +1,12 @@
 // Editable form state for a scanned draft, and the rules for saving it.
 
-import { addDays, type Day, formatClock, inRange, type Range, weekOf } from '@/lib/dates';
+import { addDays, calendarToday, type Day, formatClock, inRange, type Range, weekOf } from '@/lib/dates';
 import { decimalToInput, formatTL, kurusToInput } from '@/lib/money';
 
 import { areaKey, areaLabels, cleanArea } from '../ledger/areas';
 import type { LedgerData, NewExpense, NewWorkEntry } from '../ledger/db';
 import type { ExpenseType, WorkEntry } from '../ledger/types';
-import { type Read, readExpense, readWork } from '../ledger/validate';
+import { type Read, readDay, readExpense, readWork } from '../ledger/validate';
 import { type Draft, fold } from './parse';
 import type { HoursDraft } from './rider';
 
@@ -14,6 +14,10 @@ export type DraftForm = {
   kind: 'gelir' | 'masraf';
   day: Day;
   platformId: number | null;
+  /** The platform written on the photo when it is not in the courier's list: asked about, never saved under another one. */
+  missingPlatform: string | null;
+  /** No platform on the photo: the last one used was filled in. */
+  platformGuessed: boolean;
   gross: string;
   tips: string;
   packages: string;
@@ -36,6 +40,8 @@ export type DraftForm = {
   replaces: WorkEntry | null;
   /** Nothing courier-related was recognised: the courier fills it in or skips it; "save all" leaves it. */
   unsure: boolean;
+  /** The amount as printed: a cut-out of the photo to compare with what was read. */
+  strip: string | null;
 };
 
 export const PAYOUT_NOTE = 'Banka ödemesi';
@@ -53,6 +59,8 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
     kind: 'gelir',
     day: d.day,
     platformId: defaultPlatformId,
+    missingPlatform: null,
+    platformGuessed: false,
     gross: '',
     tips: '',
     packages: '',
@@ -68,11 +76,15 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
     dayGuessed: false,
     replaces: null,
     unsure: false,
+    strip: d.strip ?? null,
   };
   if (d.kind === 'gelir') {
+    const platformId = matchPlatform(d.platform, data.platforms);
     return {
       ...empty,
-      platformId: matchPlatform(d.platform, data.platforms) ?? defaultPlatformId,
+      platformId: d.platform ? platformId : defaultPlatformId,
+      missingPlatform: d.platform && platformId == null ? d.platform : null,
+      platformGuessed: !d.platform && defaultPlatformId != null,
       gross: kurusToInput(d.gross),
       tips: d.tips ? kurusToInput(d.tips) : '',
       packages: d.packages ? String(d.packages) : '',
@@ -100,9 +112,14 @@ export function toForm(d: Draft, data: LedgerData, defaultPlatformId: number | n
 
 export type Saveable = { kind: 'gelir'; entry: NewWorkEntry } | { kind: 'masraf'; expense: NewExpense };
 
-/** The record to save, or why it cannot be saved (missing amount, unreadable field). */
-export function readForm(f: DraftForm): Read<Saveable> {
+/** The record to save, or why it cannot be saved (missing amount, unreadable field, a day still ahead). */
+export function readForm(f: DraftForm, now: Day = calendarToday()): Read<Saveable> {
+  const day = readDay(f.day, now);
+  if (!day.ok) return day;
   if (f.kind === 'gelir') {
+    if (f.missingPlatform && f.platformId == null) {
+      return { ok: false, problem: { title: 'Platform seçilmedi', message: `“${f.missingPlatform}” listende yok. Listene ekle ya da başka bir platform seç.` } };
+    }
     const multiDay = f.payout || f.week != null;
     const w = readWork(f, { multiDay });
     if (!w.ok) return w;
@@ -133,7 +150,8 @@ export function fromForm(f: DraftForm): Saveable | null {
   return r.ok ? r.value : null;
 }
 
-const isDaily = (e: { note: string | null }) => e.note !== PAYOUT_NOTE && e.note !== WEEK_NOTE;
+/** False for a bank payout or a week's total, which cover several days. */
+export const isDaily = (e: { note: string | null }) => e.note !== PAYOUT_NOTE && e.note !== WEEK_NOTE;
 
 /**
  * Cards for the days of a payments list. The list shows every past day each time, so most of it is usually known:
@@ -257,6 +275,35 @@ export function compareWeek(week: DraftForm, cards: DraftForm[], data: LedgerDat
     return { ok: false, text: `Kazanç tutuyor ama paket sayısı tutmuyor: haftada ${total.entry.packages}, günlerde ${packages}. Günlerin paket sayısına bak.` };
   }
   return { ok: true, text: 'Günlerin toplamı bu haftalık toplamla tutuyor. Bunu ayrıca kaydetmene gerek yok.' };
+}
+
+/** The highest plausible amount of one day, for a courier without records to compare with. */
+const DAILY_LIMIT = { gelir: 15_000_00, masraf: 2_500_00 };
+const UNUSUAL = 2.5;
+
+/**
+ * Notices a digit too many (18.500 read for 1.850): an amount far above the average day of the last month, taking the
+ * other cards of the batch into account too. With fewer than three days to compare with only the implausible counts.
+ * Of the expenses only fuel and meals: a repair or a tyre has no usual price. `usual` is that average, if there is one.
+ */
+export function unusual(s: Saveable, data: LedgerData, others: Saveable[]): { usual: number | null } | null {
+  const near = (day: Day) => inRange(day, { start: addDays(record.day, -30), end: addDays(record.day, 30) });
+  const record = s.kind === 'gelir' ? s.entry : s.expense;
+  let amounts: number[];
+  let amount: number;
+  if (s.kind === 'gelir') {
+    const entries = [...data.entries, ...others.flatMap((o) => (o.kind === 'gelir' ? [o.entry] : []))];
+    amounts = entries.filter((e) => isDaily(e) && near(e.day)).map((e) => e.gross + e.tips);
+    // A payout or a week's total stands for about seven days.
+    amount = (s.entry.gross + s.entry.tips) / (isDaily(s.entry) ? 1 : 7);
+  } else {
+    if (s.expense.type !== 'yakit' && s.expense.type !== 'yemek') return null;
+    const expenses = [...data.expenses, ...others.flatMap((o) => (o.kind === 'masraf' ? [o.expense] : []))];
+    amounts = expenses.filter((x) => x.type === s.expense.type && near(x.day)).map((x) => x.amount);
+    amount = s.expense.amount;
+  }
+  const usual = amounts.length >= 3 ? Math.round(amounts.reduce((sum, a) => sum + a, 0) / amounts.length) : null;
+  return amount > (usual == null ? DAILY_LIMIT[s.kind] : usual * UNUSUAL) ? { usual } : null;
 }
 
 /** True when the same income or expense is already in the ledger (the same screenshot added twice). */

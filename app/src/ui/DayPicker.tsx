@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { addDays, type Day, formatDay, formatMonth, fromDay, monthOf, today, WEEKDAYS_SHORT, weekdayIndex } from '@/lib/dates';
+import { addDays, calendarToday, type Day, formatDay, formatMonth, fromDay, monthOf, today, WEEKDAYS_SHORT, weekdayIndex } from '@/lib/dates';
 
 import { Icon } from './icons';
 import { Button, Txt } from './kit';
 import { useColors } from './theme';
 
-/** Previous and next day with one tap, any other day from the calendar. Days after today cannot be picked. */
+/** Previous and next day with one tap, any other day from the calendar. Days that have not come cannot be picked. */
 export function DayPicker({ value, onChange }: { value: Day; onChange: (d: Day) => void }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
@@ -22,7 +22,7 @@ export function DayPicker({ value, onChange }: { value: Day; onChange: (d: Day) 
           {name ? `${name} · ${formatDay(value)}` : formatDay(value)}
         </Txt>
       </Pressable>
-      <Arrow dir="ileri" label="Sonraki gün" disabled={value >= now} onPress={() => onChange(addDays(value, 1))} />
+      <Arrow dir="ileri" label="Sonraki gün" disabled={value >= calendarToday()} onPress={() => onChange(addDays(value, 1))} />
       {open ? (
         <Calendar
           value={value}
@@ -57,6 +57,7 @@ export function Arrow({ dir, label, disabled, onPress }: { dir: 'geri' | 'ileri'
 function Calendar({ value, onPick, onClose }: { value: Day; onPick: (d: Day) => void; onClose: () => void }) {
   const c = useColors();
   const now = today();
+  const last = calendarToday();
   const [month, setMonth] = useState(monthOf(value));
   const count = fromDay(month.end).getDate();
   const cells: (Day | null)[] = [
@@ -74,7 +75,7 @@ function Calendar({ value, onPick, onClose }: { value: Day; onPick: (d: Day) => 
             <Txt size={17} w="800">
               {formatMonth(month.start.slice(0, 7))}
             </Txt>
-            <Arrow dir="ileri" label="Sonraki ay" disabled={month.end >= now} onPress={() => setMonth(monthOf(addDays(month.end, 1)))} />
+            <Arrow dir="ileri" label="Sonraki ay" disabled={month.end >= last} onPress={() => setMonth(monthOf(addDays(month.end, 1)))} />
           </View>
           <View style={styles.grid}>
             {WEEKDAYS_SHORT.map((d) => (
@@ -90,13 +91,13 @@ function Calendar({ value, onPick, onClose }: { value: Day; onPick: (d: Day) => 
                   key={day}
                   accessibilityRole="button"
                   accessibilityLabel={formatDay(day)}
-                  accessibilityState={{ selected: day === value, disabled: day > now }}
-                  disabled={day > now}
+                  accessibilityState={{ selected: day === value, disabled: day > last }}
+                  disabled={day > last}
                   onPress={() => onPick(day)}
                   style={styles.cell}
                 >
                   <View style={[styles.dayDisc, day === value && { backgroundColor: c.accent }, day === now && day !== value && { borderWidth: 1.5, borderColor: c.accent }]}>
-                    <Txt w={day === value ? '800' : '600'} color={day === value ? 'accentText' : 'text'} style={day > now ? { opacity: 0.3 } : undefined}>
+                    <Txt w={day === value ? '800' : '600'} color={day === value ? 'accentText' : 'text'} style={day > last ? { opacity: 0.3 } : undefined}>
                       {fromDay(day).getDate()}
                     </Txt>
                   </View>

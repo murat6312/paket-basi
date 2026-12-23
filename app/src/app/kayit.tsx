@@ -5,12 +5,14 @@ import { Alert } from 'react-native';
 import { areaKey, cleanArea, recentAreas } from '@/features/ledger/areas';
 import { deleteRow, saveWorkEntry, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
-import { readWork } from '@/features/ledger/validate';
-import { type Day, formatClock, today } from '@/lib/dates';
+import { readDay, readWork } from '@/features/ledger/validate';
+import { isDaily } from '@/features/scan/draft';
+import { type Day, formatClock } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
+import { useSave } from '@/ui/useSave';
 
 export default function WorkEntryScreen() {
   const { id, gun } = useLocalSearchParams<{ id?: string; gun?: string }>();
@@ -21,7 +23,8 @@ export default function WorkEntryScreen() {
 }
 
 function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; data: LedgerData }) {
-  const { db, refresh } = useLedger();
+  const { db, now, refresh } = useLedger();
+  const { saving, save } = useSave();
   const existing = data.entries.find((e) => String(e.id) === id);
   // New entries start from the last entry's platform, hours, district and start time: most days look alike.
   // The suggested values are marked on the form, so a different day's district is not saved unnoticed.
@@ -33,7 +36,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
     area: last?.area ?? '',
   };
 
-  const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? today());
+  const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? now);
   const [platformId, setPlatformId] = useState<number | null>(base?.platformId ?? data.platforms[0]?.id ?? null);
   const [gross, setGross] = useState(kurusToInput(existing?.gross));
   const [tips, setTips] = useState(existing?.tips ? kurusToInput(existing.tips) : '');
@@ -48,26 +51,33 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
 
   const fromLast = (value: string, key: keyof typeof suggested) => !existing && value !== '' && value === suggested[key];
 
-  const save = async () => {
-    const read = readWork({ gross, tips, packages, hours, start, km });
+  const submit = () => {
+    const when = readDay(day);
+    if (!when.ok) {
+      notify(when.problem.title, when.problem.message);
+      return;
+    }
+    const read = readWork({ gross, tips, packages, hours, start, km }, { multiDay: existing != null && !isDaily(existing) });
     if (!read.ok) {
       notify(read.problem.title, read.problem.message);
       return;
     }
-    await saveWorkEntry(
-      db,
-      {
-        day,
-        platformId,
-        ...read.value,
-        area: cleanArea(area),
-        note: note.trim() || null,
-        source: existing?.source ?? 'elle',
-      },
-      existing?.id,
-    );
-    await refresh();
-    closeForm();
+    save(async () => {
+      await saveWorkEntry(
+        db,
+        {
+          day,
+          platformId,
+          ...read.value,
+          area: cleanArea(area),
+          note: note.trim() || null,
+          source: existing?.source ?? 'elle',
+        },
+        existing?.id,
+      );
+      await refresh();
+      closeForm();
+    });
   };
 
   const remove = () =>
@@ -76,11 +86,12 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
       {
         text: 'Sil',
         style: 'destructive',
-        onPress: async () => {
-          await deleteRow(db, 'work_entry', existing!.id);
-          await refresh();
-          closeForm();
-        },
+        onPress: () =>
+          save(async () => {
+            await deleteRow(db, 'work_entry', existing!.id);
+            await refresh();
+            closeForm();
+          }),
       },
     ]);
 
@@ -138,8 +149,8 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
           maxLength={40}
         />
       </Card>
-      <Button testID="kaydet" title="Kaydet" onPress={save} />
-      {existing ? <Button kind="danger" title="Sil" onPress={remove} /> : null}
+      <Button testID="kaydet" title="Kaydet" disabled={saving} onPress={submit} />
+      {existing ? <Button kind="danger" title="Sil" disabled={saving} onPress={remove} /> : null}
     </Screen>
   );
 }

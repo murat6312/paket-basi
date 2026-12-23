@@ -13,8 +13,35 @@ export function fromDay(day: Day): Date {
   return new Date(y, m - 1, d);
 }
 
+/**
+ * A courier's day ends after midnight: work entered at 01:30 belongs to the evening before. The hour is a setting;
+ * it is kept here because `today()` is asked everywhere.
+ */
+export const DAY_END = 4;
+let dayEnd = DAY_END;
+export function setDayEnd(hour: number): void {
+  dayEnd = hour;
+}
+
+/** The working day a moment belongs to. */
+export function workDay(at: Date): Day {
+  return toDay(new Date(at.getFullYear(), at.getMonth(), at.getDate() - (at.getHours() < dayEnd ? 1 : 0)));
+}
+
+/** The working day now; until the day ends in the night, that is still the day before on the calendar. */
 export function today(): Day {
+  return workDay(new Date());
+}
+
+/** The day on the calendar now, for dates printed on paper and screens. */
+export function calendarToday(): Day {
   return toDay(new Date());
+}
+
+/** Milliseconds until `today()` moves on. */
+export function untilDayEnds(at: Date): number {
+  const end = new Date(at.getFullYear(), at.getMonth(), at.getDate() + (at.getHours() < dayEnd ? 0 : 1), dayEnd);
+  return end.getTime() - at.getTime();
 }
 
 export function addDays(day: Day, n: number): Day {
@@ -71,6 +98,12 @@ export function monthsIn(r: Range): string[] {
   return out;
 }
 
+/** "2027-01" and -1 give "2026-12". */
+export function addMonths(monthKey: string, n: number): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  return toDay(new Date(y, m - 1 + n, 1)).slice(0, 7);
+}
+
 export function daysInMonth(monthKey: string): number {
   const [y, m] = monthKey.split('-').map(Number);
   return new Date(y, m, 0).getDate();
@@ -88,9 +121,10 @@ export function formatDayShort(day: Day): string {
   return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 }
 
-/** "14 Ara Pzt" */
-export function formatDayName(day: Day): string {
-  return `${formatDayShort(day)} ${WEEKDAYS_SHORT[weekdayIndex(day)]}`;
+/** "14 Ara Pzt", and "31 Ara 2026 Per" for a day of another year. */
+export function formatDayName(day: Day, now: Day = today()): string {
+  const year = day.slice(0, 4);
+  return `${formatDayShort(day)} ${year === now.slice(0, 4) ? '' : `${year} `}${WEEKDAYS_SHORT[weekdayIndex(day)]}`;
 }
 
 export function formatMonth(monthKey: string): string {

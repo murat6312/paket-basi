@@ -33,7 +33,8 @@ export type ExpenseDraft = {
   liters: number | null;
 };
 export type UnknownDraft = { kind: 'bilinmiyor'; day: Day; amount: number | null };
-export type Draft = IncomeDraft | ExpenseDraft | UnknownDraft;
+/** `strip`: the amount cut out of the photo (`withStrips`). */
+export type Draft = (IncomeDraft | ExpenseDraft | UnknownDraft) & { strip?: string };
 
 /** Lowercase, Turkish letters folded to ASCII, so OCR that drops a cedilla still matches. */
 export function fold(s: string): string {
@@ -193,20 +194,25 @@ export const EXPENSE_KEYWORDS: [ExpenseType, string[]][] = [
 
 const MONTHS = ['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik'];
 
-/** "10.12.2026", or "10 Aralık 2026" / "10 Aralık" (year from the fallback). */
-export function findDay(rows: Row[], fallback: Day): Day | null {
+/**
+ * "10.12.2026", or "10 Aralık 2026" / "10 Aralık". Nothing on a photo happened after it was taken (`photoDay`): a date
+ * without a year that would lie ahead belongs to the year before, and a full date ahead is something else on the paper.
+ */
+export function findDay(rows: Row[], photoDay: Day): Day | null {
   for (const r of rows) {
     const d = parseTurkishDate(r.text);
-    if (d) return d;
+    if (d && d <= photoDay) return d;
   }
   const monthAlt = MONTHS.join('|');
   const re = new RegExp(`\\b(\\d{1,2})\\s+(${monthAlt})[a-z]*(?:\\s+(\\d{4}))?`);
+  const photoYear = Number(photoDay.slice(0, 4));
   for (const r of rows) {
     const m = re.exec(r.folded);
     if (!m) continue;
-    const year = m[3] ? Number(m[3]) : Number(fallback.slice(0, 4));
-    const date = new Date(year, MONTHS.indexOf(m[2]), Number(m[1]));
-    if (date.getDate() === Number(m[1])) return toDay(date);
+    for (const year of m[3] ? [Number(m[3])] : [photoYear, photoYear - 1]) {
+      const date = new Date(year, MONTHS.indexOf(m[2]), Number(m[1]));
+      if (date.getDate() === Number(m[1]) && toDay(date) <= photoDay) return toDay(date);
+    }
   }
   return null;
 }
@@ -305,10 +311,13 @@ function parseExpense(rows: Row[], day: Day): ExpenseDraft {
   return { kind: 'masraf', day, type, amount, liters: type === 'yakit' ? findLiters(rows) : null };
 }
 
-/** `fallbackDay`: the photo's own date (screenshot file name or EXIF), else today. */
-export function parseScan(ocr: OcrResult, fallbackDay: Day): Draft {
+/**
+ * `photoDay`: the day on the calendar when the photo was taken; a date written on it is read against that.
+ * `workDay`: the day it belongs to when no date is written on it, which after midnight is the evening before.
+ */
+export function parseScan(ocr: OcrResult, photoDay: Day, workDay: Day = photoDay): Draft {
   const rows = toRows(ocr);
-  const day = findDay(rows, fallbackDay) ?? fallbackDay;
+  const day = findDay(rows, photoDay) ?? workDay;
   const any = (words: string[]) => rows.some((r) => words.some((w) => r.folded.includes(w)));
   const receipt = any(RECEIPT_WORDS) || (any(['kdv']) && any(['toplam']));
   const platformNamed = rows.some((r) => findPlatform(r.text) != null);
@@ -323,10 +332,26 @@ export function parseScan(ocr: OcrResult, fallbackDay: Day): Draft {
   return { kind: 'bilinmiyor', day, amount: null };
 }
 
-/** Day from an Android screenshot name like "Screenshot_20261210-153012.png" or EXIF "2026:12:10 15:30:12". */
-export function dayFromPhoto(fileName: string | null | undefined, exifDate: string | null | undefined): Day | null {
-  const m = /(20\d{2})[-_:]?(\d{2})[-_:]?(\d{2})/.exec(exifDate ?? '') ?? /(20\d{2})[-_]?(\d{2})[-_]?(\d{2})/.exec(fileName ?? '');
+/** When the photo was taken: "Screenshot_20261210-153012.png" or EXIF "2026:12:10 15:30:12". Noon when only the day is known. */
+export function takenAt(fileName: string | null | undefined, exifDate: string | null | undefined): Date | null {
+  const m =
+    /(20\d{2})[-_:]?(\d{2})[-_:]?(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(exifDate ?? '') ??
+    /(20\d{2})[-_]?(\d{2})[-_]?(\d{2})(?:[-_](\d{2})-?(\d{2}))?/.exec(fileName ?? '');
   if (!m) return null;
-  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return date.getMonth() === Number(m[2]) - 1 ? toDay(date) : null;
+  const [year, month, day] = m.slice(1, 4).map(Number);
+  const date = new Date(year, month - 1, day, Number(m[4] ?? 12), Number(m[5] ?? 0));
+  return date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+}
+
+/** A piece of the photo, in its pixels. */
+export type Box = { x: number; y: number; w: number; h: number };
+
+/** Where one of these amounts is printed, with some room around it, so the courier can compare it with what was read. */
+export function amountBox(ocr: OcrResult, amounts: number[]): Box | null {
+  const line = ocr.lines.find((l) => amountsIn(l.text).some((a) => amounts.includes(a)));
+  if (!line) return null;
+  const h = Math.min(line.h * 2, ocr.height);
+  const w = Math.min(Math.max(line.w * 1.15, h * 7), ocr.width);
+  const at = (centre: number, size: number, whole: number) => Math.round(Math.max(0, Math.min(centre - size / 2, whole - size)));
+  return { x: at(line.x + line.w / 2, w, ocr.width), y: at(line.y + line.h / 2, h, ocr.height), w: Math.floor(w), h: Math.floor(h) };
 }

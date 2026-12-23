@@ -149,17 +149,17 @@ export function parseStatement(rows: Row[], fallbackDay: Day): { drafts: Draft[]
 }
 
 /** Entry point for a photo: a statement or a payments list yields several drafts, anything else one or none. */
-export function scanPhoto(ocr: OcrResult, fallbackDay: Day): ScanResult {
+export function scanPhoto(ocr: OcrResult, photoDay: Day, workDay: Day = photoDay): ScanResult {
   const plain = toRows(ocr);
-  const rider = parseRider(plain, fallbackDay);
+  const rider = parseRider(plain, photoDay);
   if (rider?.kind === 'odemeler') return { kind: 'odemeler', drafts: rider.drafts, skipped: 0, message: rider.message ?? undefined };
   if (rider?.kind === 'slotlar') return { kind: 'slotlar', drafts: [], skipped: 0, hours: rider.hours };
   if (rider?.kind === 'bilgi') return { kind: 'bilgi', drafts: [], skipped: 0, message: rider.message };
 
-  const rows = mergeAmountRows(plain, fallbackDay);
+  const rows = mergeAmountRows(plain, photoDay);
   if (looksLikeStatement(rows)) {
-    const { drafts, skipped } = parseStatement(rows, fallbackDay);
+    const { drafts, skipped } = parseStatement(rows, photoDay);
     if (drafts.length > 0) return { kind: 'ekstre', drafts, skipped };
   }
-  return { kind: 'tek', drafts: [parseScan(ocr, fallbackDay)], skipped: 0 };
+  return { kind: 'tek', drafts: [parseScan(ocr, photoDay, workDay)], skipped: 0 };
 }

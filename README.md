@@ -115,9 +115,13 @@ In development builds, the photo screen logs `OCR_JSON …` for each image, so a
 - Amounts are stored as integer kuruş.
 - Net = gross + tips − one-off expenses − share of monthly fixed costs. Income tax and VAT are excluded, and the app says so.
 - **Monthly fixed costs** (Bağ-Kur, accountant, insurance, chamber fee) are entered once.
-  - A finished month's costs are spread over the days worked that month.
-  - The current month is charged by calendar day, up to today. So the first workday of a month does not carry the whole month, and mid-month figures compare costs to date with income to date.
-- **Compare tab:** costs are split across platforms and weekdays by hours worked. The tab ranks them by net per hour.
+  - They are spread evenly over the days of the month, worked or not, and charged up to today. A past day's net therefore never changes when the month ends.
+  - Nothing is charged before the first record in the ledger. A courier who starts on the 23rd does not begin with a loss.
+  - An amount can be changed from any month on (Bağ-Kur rises every January). The old amount ends the month before.
+- **Net per hour and per package:** some days lack their hours, because platforms do not show them on every screen. These figures use only the entries that have hours (or packages), and each entry carries the same share of the costs as its share of the income. Summary, Today and Compare say how many days lack their hours; a tap opens the newest one.
+- **Receipts add up:** figures are shown in whole lira, and the net is worked out from the rounded lines above it.
+- **Dates:** a record cannot be saved on a day that has not come yet. A date without a year on a photo ("31 Aralık", read on 1 January) belongs to the year before when it would lie ahead.
+- **Compare tab:** the costs of the entries with hours are split across platforms and weekdays by hours worked. The tab ranks them by net per hour.
   - **District:** an entry can carry the district worked, typed once and then picked from the recent ones. Spelling differences ("Kadıköy", "kadikoy") count as one district, shown in the spelling used most often (Turkish letters win a tie). Entries without a district are left out of that ranking; a district whose entries have no hours is listed with its income and no figure per hour.
   - **Time of day:** an entry can carry a start time. Its hours are split over five parts of the day (06–11, 11–15, 15–18, 18–23, 23–06), and its income is spread by minutes. A shift that starts at 17:00 and lasts four hours counts one hour in the afternoon and three in the evening.
 - **Typed numbers:** a comma is the decimal mark and a dot separates thousands, as in amounts: "1.250" km is 1250, "85,5" is 85.5. A dot not followed by groups of three digits still reads as a decimal ("85.5"); litres always read a dot as a decimal. Hours take "8,5" or "8:30". A field that cannot be read, a negative amount, a zero income or an amount over 1.000.000 TL is refused with a message, never saved as zero or empty.
@@ -182,7 +186,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 279 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
+npm test            # 307 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
 npm run typecheck   # writes the typed routes (.expo/types) with `expo customize tsconfig.json`, then runs tsc; a stale .expo/types makes plain tsc fail
 npx eslint src modules plugins
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
@@ -213,7 +217,23 @@ The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with
 - **Entries by hand:** an income added and deleted, an expense added, a yearly fee turned into its monthly share; the totals matched.
 - **Screens:** every screen in the light theme; the tabs, forms and weekly card in the dark theme too.
 
-**Not verified yet:** a courier's own phone, an iPhone, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
+### Verified on a simulated iPhone (2026-12-23)
+
+There is no Mac here, so `.github/workflows/iphone.yml` installs the simulator build on one of GitHub's Macs, walks through the app with the steps in `app/.maestro/` and keeps a screenshot of each. It runs only when asked, because Mac minutes count tenfold:
+
+```sh
+cd app && npx eas-cli@latest build --platform ios --profile ios-simulator
+gh workflow run iphone.yml -f build=<URL of the finished build>
+```
+
+- **First launch:** all four steps, the notification question, the monthly bills.
+- **Photos:** an earnings screen, a fuel receipt with its litres and a lunch receipt, read by Apple's own text reader and saved together.
+- **By hand:** an earning and an expense, with the keyboard open.
+- **Backup:** a plain backup and one with a password were restored (67 earnings, 56 expenses).
+- **Reminder:** it came at 21:00 with the app closed, and tapping it opened the photo picker.
+- **Screens:** every tab and settings screen, light and dark, with 80 days of records.
+
+**Not verified yet:** a courier's own phone, a real iPhone (its camera above all), saving a backup with a password on the iPhone, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
 
 ## Demand-test calculator
 

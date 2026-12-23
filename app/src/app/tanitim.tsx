@@ -9,10 +9,10 @@ import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
 import { readAmount } from '@/features/ledger/validate';
 import { REMINDER_TIMES, setDailyReminder } from '@/features/reminder';
-import { today } from '@/lib/dates';
 import { Body, Button, Card, Chips, Field, Label, Receipt, ReceiptDivider, ReceiptLine, Txt } from '@/ui/kit';
 import { ScreenGuide } from '@/ui/ScreenGuide';
 import { notify } from '@/ui/notify';
+import { useSave } from '@/ui/useSave';
 import { useColors } from '@/ui/theme';
 
 const MONTHLY: ExpenseType[] = ['bagkur', 'muhasebeci', 'sigorta', 'telefon'];
@@ -20,7 +20,8 @@ const STEPS = 4;
 
 /** What the app does and the few answers it works better with. Every step can be skipped and changed later in settings. */
 export default function IntroScreen() {
-  const { db, data, refresh } = useLedger();
+  const { db, data, now, refresh } = useLedger();
+  const { save } = useSave();
   const c = useColors();
   const [step, setStep] = useState(0);
   const [amounts, setAmounts] = useState<Partial<Record<ExpenseType, string>>>({});
@@ -39,19 +40,20 @@ export default function IntroScreen() {
   // Opened again from settings: the monthly payments are already in the ledger and are changed on their own screen.
   const again = data.settings[INTRO_SETTING] === '1' || data.recurring.length > 0;
 
-  const finish = async (then?: '/tara?kaynak=galeri') => {
-    if (!again) {
-      for (const type of MONTHLY) {
-        const read = readAmount(amounts[type] ?? '', EXPENSE_LABELS[type], '');
-        if (read.ok && read.value > 0) await saveRecurring(db, { type, amount: read.value, startMonth: today().slice(0, 7), endMonth: null });
+  const finish = (then?: '/tara?kaynak=galeri') =>
+    save(async () => {
+      if (!again) {
+        for (const type of MONTHLY) {
+          const read = readAmount(amounts[type] ?? '', EXPENSE_LABELS[type], '');
+          if (read.ok && read.value > 0) await saveRecurring(db, { type, amount: read.value, startMonth: now.slice(0, 7), endMonth: null });
+        }
       }
-    }
-    if (reminder !== 'kapali' && (await setDailyReminder(reminder))) await setSetting(db, 'hatirlatma', reminder);
-    await setSetting(db, INTRO_SETTING, '1');
-    await refresh();
-    router.replace('/');
-    if (then) router.push(then);
-  };
+      if (reminder !== 'kapali' && (await setDailyReminder(reminder))) await setSetting(db, 'hatirlatma', reminder);
+      await setSetting(db, INTRO_SETTING, '1');
+      await refresh();
+      router.replace('/');
+      if (then) router.push(then);
+    });
 
   const next = () => {
     if (step === 2 && !again) {

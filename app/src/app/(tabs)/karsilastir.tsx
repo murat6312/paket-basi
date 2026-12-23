@@ -4,9 +4,10 @@ import { View } from 'react-native';
 import { areaLabels } from '@/features/ledger/areas';
 import { byArea, byPlatform, bySlot, byWeekday, type GroupRow, SLOTS, summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
+import { MissingHours } from '@/features/ledger/MissingHours';
 import { Locked } from '@/features/premium/Locked';
 import { usePremium } from '@/features/premium/PremiumProvider';
-import { type Day, today, WEEKDAYS } from '@/lib/dates';
+import { type Day, inRange, WEEKDAYS } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { Icon } from '@/ui/icons';
 import { Body, Card, Label, Screen, Title, Txt } from '@/ui/kit';
@@ -73,11 +74,13 @@ function Best({ rows }: { rows: { what: string; ranking: GroupRow[]; name: (key:
 }
 
 export default function CompareScreen() {
-  const { data } = useLedger();
+  const { data, now } = useLedger();
   const { can } = usePremium();
   const [period, setPeriod] = useState<Period>('ay');
-  const [anchor, setAnchor] = useState<Day>(today());
+  // Null is the period of today, so it moves on with the day.
+  const [picked, setPicked] = useState<Day | null>(null);
   if (!data) return <Screen>{null}</Screen>;
+  const anchor = picked ?? now;
 
   if (!can('karsilastirma')) {
     return (
@@ -91,7 +94,7 @@ export default function CompareScreen() {
   }
 
   const range = rangeFor(period, anchor);
-  const s = summarize(range, data.entries, data.expenses, data.recurring);
+  const s = summarize(range, data.entries, data.expenses, data.recurring, now);
   const withHours = data.entries.filter((e) => e.minutes > 0);
   const platformName = (key: string) => data.platforms.find((p) => String(p.id) === key)?.name ?? 'Platform yok';
   const areas = areaLabels(data.entries);
@@ -109,9 +112,10 @@ export default function CompareScreen() {
       <PeriodPicker
         period={period}
         anchor={anchor}
+        now={now}
         onChange={(p, a) => {
           setPeriod(p);
-          setAnchor(a);
+          setPicked(inRange(now, rangeFor(p, a)) ? null : a);
         }}
       />
       {withHours.length === 0 ? (
@@ -121,6 +125,7 @@ export default function CompareScreen() {
           </Body>
         </Card>
       ) : null}
+      <MissingHours summary={s} entries={data.entries} range={range} />
       <Best
         rows={[
           { what: 'Platform', ranking: platforms, name: platformName },
@@ -144,7 +149,7 @@ export default function CompareScreen() {
         empty="Bu dönemde hem başlangıç saati hem çalışılan saat yazılmış kayıt yok. Kazanç yazarken ikisini de girersen burada sıralanır."
       />
       <Label>
-        Masraflar platformlara, günlere, ilçelere ve saatlere çalışılan süreye göre paylaştırılır. Saat girilmeyen kayıtlar saat başı sıralamaya girmez; ilçede “saat girilmemiş” diye ayrıca gösterilir.
+        Masraflar platformlara, günlere, ilçelere ve saatlere çalışılan süreye göre paylaştırılır. Saat girilmeyen kayıtlar, kendi masraf paylarıyla birlikte saat başı sıralamanın dışında kalır; ilçede “saat girilmemiş” diye ayrıca gösterilir.
         Günün saatinde bir vardiyanın kazancı süresine eşit yayılır; rakam o saatlerde çalışılan vardiyaların ortalamasıdır.
       </Label>
     </Screen>

@@ -1,20 +1,35 @@
 import { type SQLiteDatabase, useSQLiteContext } from 'expo-sqlite';
 import { createContext, type ReactNode, use, useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { DAY_END, type Day, setDayEnd, today, untilDayEnds } from '@/lib/dates';
 
 import { type LedgerData, loadAll } from './db';
 
-type Ledger = { db: SQLiteDatabase; data: LedgerData | null; refresh: () => Promise<void> };
+/** `now` is today; screens take it from here, so they move on when the day ends while the app is open. */
+type Ledger = { db: SQLiteDatabase; data: LedgerData | null; now: Day; refresh: () => Promise<void> };
 
 const LedgerContext = createContext<Ledger | null>(null);
+
+/** The hour at which the courier's day ends ("Günüm kaçta biter?"). */
+export const DAY_END_SETTING = 'gun_sonu';
+export const readDayEnd = (settings: Record<string, string>) => Number(settings[DAY_END_SETTING] ?? DAY_END);
 
 export function LedgerProvider({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [data, setData] = useState<LedgerData | null>(null);
-  const refresh = useCallback(async () => setData(await loadAll(db)), [db]);
+  const [now, setNow] = useState<Day>(today);
+
+  const show = useCallback((d: LedgerData) => {
+    setDayEnd(readDayEnd(d.settings));
+    setNow(today());
+    setData(d);
+  }, []);
+  const refresh = useCallback(async () => show(await loadAll(db)), [db, show]);
   useEffect(() => {
     let alive = true;
     loadAll(db).then(
-      (d) => alive && setData(d),
+      (d) => alive && show(d),
       // The database closes under a running query when the system rebuilds the screen (a new font size or display size).
       (e) => {
         if (alive) throw e;
@@ -23,8 +38,21 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [db]);
-  return <LedgerContext value={{ db, data, refresh }}>{children}</LedgerContext>;
+  }, [db, show]);
+
+  const dayEnd = data ? readDayEnd(data.settings) : DAY_END;
+  useEffect(() => {
+    // Couriers leave the app open for days: the date moves on when the day ends, and again when the app comes back,
+    // since the phone may have slept through that moment.
+    const timer = setTimeout(() => setNow(today()), untilDayEnds(new Date()) + 1000);
+    const front = AppState.addEventListener('change', (state) => state === 'active' && setNow(today()));
+    return () => {
+      clearTimeout(timer);
+      front.remove();
+    };
+  }, [now, dayEnd]);
+
+  return <LedgerContext value={{ db, data, now, refresh }}>{children}</LedgerContext>;
 }
 
 export function useLedger(): Ledger {

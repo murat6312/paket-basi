@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { addPlatform, setPlatformActive, setSetting } from '@/features/ledger/db';
-import { useLedger } from '@/features/ledger/LedgerProvider';
+import { DAY_END_SETTING, readDayEnd, useLedger } from '@/features/ledger/LedgerProvider';
 import { usePremium } from '@/features/premium/PremiumProvider';
 import { REMINDER_TIMES, setDailyReminder } from '@/features/reminder';
 import { fold } from '@/features/scan/parse';
@@ -15,6 +15,7 @@ import { PlatformDisc } from '@/ui/PlatformDisc';
 import { notify } from '@/ui/notify';
 
 const PLATFORM_NAME_MAX = 24;
+const DAY_ENDS = [0, 2, 4, 6];
 
 export default function SettingsScreen() {
   const { db, data, refresh } = useLedger();
@@ -81,6 +82,15 @@ export default function SettingsScreen() {
           onChange={chooseReminder}
         />
         <Label>Bildirime dokununca galeri açılır; günün ekran görüntülerini seçmen yeter.</Label>
+      </Card>
+
+      <Card title="Günüm kaçta biter?">
+        <Chips
+          options={DAY_ENDS.map((h) => ({ value: h, label: `${String(h).padStart(2, '0')}:00` }))}
+          value={readDayEnd(data.settings)}
+          onChange={(h) => run(() => setSetting(db, DAY_END_SETTING, String(h)))}
+        />
+        <Label>Bu saatten önce girdiğin kayıt bir önceki güne yazılır. Görüntünün üstünde tarih yazıyorsa o geçerlidir.</Label>
       </Card>
 
       <Card title="Platformların">

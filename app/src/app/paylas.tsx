@@ -4,9 +4,9 @@ import { type ComponentRef, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
-import { byPlatform, summarize } from '@/features/ledger/calc';
+import { byPlatform, shown, summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
-import { addDays, formatDayShort, today } from '@/lib/dates';
+import { addDays, formatDayShort } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { Button, Card, Screen, SwitchRow, Txt } from '@/ui/kit';
 import { notify } from '@/ui/notify';
@@ -17,14 +17,14 @@ const PALE = { color: '#FFE9DE' };
 const WHITE = { color: '#FFFFFF' };
 
 export default function ShareWeekScreen() {
-  const { data } = useLedger();
+  const { data, now } = useLedger();
   const card = useRef<ComponentRef<typeof View>>(null);
   const [hideMoney, setHideMoney] = useState(false);
   if (!data) return <Screen edges={[]}>{null}</Screen>;
 
   // The last seven days, not the calendar week: on a Monday the calendar week would be empty.
-  const range = { start: addDays(today(), -6), end: today() };
-  const s = summarize(range, data.entries, data.expenses, data.recurring);
+  const range = { start: addDays(now, -6), end: now };
+  const s = summarize(range, data.entries, data.expenses, data.recurring, now);
   const best = byPlatform(s, data.entries.filter((e) => e.minutes > 0), range)[0];
   const bestName = best ? data.platforms.find((p) => String(p.id) === best.key)?.name : null;
 
@@ -67,7 +67,7 @@ export default function ShareWeekScreen() {
           </>
         ) : (
           <>
-            {big('Cebime kalan', formatTL(s.net))}
+            {big('Cebime kalan', formatTL(shown(s).net))}
             {big('Saat başı net', s.netPerHour == null ? '–' : formatTL(s.netPerHour))}
             {big('Çalıştığım', `${s.workedDays} gün${s.packages ? ` · ${s.packages} paket` : ''}`)}
           </>

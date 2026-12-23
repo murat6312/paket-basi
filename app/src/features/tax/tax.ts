@@ -11,7 +11,7 @@
 
 import { type Day, fromDay, type Range } from '@/lib/dates';
 
-import { summarize } from '../ledger/calc';
+import { firstRecordDay, summarize } from '../ledger/calc';
 import type { LedgerData } from '../ledger/db';
 
 export type TaxMethod = 'basit' | 'gercek' | 'bilmiyorum';
@@ -67,14 +67,10 @@ export type TaxEstimate = {
   year: number;
 };
 
-/** The first day of the year (up to `asOf`) with an entry, an expense or a fixed cost; `asOf` when there is none. */
-function firstRecord(data: LedgerData, yearStart: Day, asOf: Day): Day {
-  const days = [
-    ...data.entries.map((e) => e.day),
-    ...data.expenses.map((x) => x.day),
-    ...data.recurring.map((r) => `${r.startMonth}-01`),
-  ].map((d) => (d < yearStart ? yearStart : d));
-  return days.filter((d) => d <= asOf).sort()[0] ?? asOf;
+/** The first day of the year (up to `asOf`) that the ledger covers; `asOf` when it is empty. */
+function firstDay(data: LedgerData, yearStart: Day, asOf: Day): Day {
+  const first = firstRecordDay(data.entries, data.expenses) ?? asOf;
+  return first < yearStart ? yearStart : first > asOf ? asOf : first;
 }
 
 /**
@@ -93,7 +89,7 @@ export function estimateTax(range: Range, data: LedgerData, settings: TaxSetting
 
   let annualProfit = toDate.net;
   if (isCurrent) {
-    const elapsed = Math.round((fromDay(asOf).getTime() - fromDay(firstRecord(data, yearStart, asOf)).getTime()) / 86_400_000) + 1;
+    const elapsed = Math.round((fromDay(asOf).getTime() - fromDay(firstDay(data, yearStart, asOf)).getTime()) / 86_400_000) + 1;
     annualProfit = Math.round((toDate.net * 365) / Math.max(elapsed, 30));
   }
   const empty = { annualProfit, effectiveRate: 0, year: rulesYear };

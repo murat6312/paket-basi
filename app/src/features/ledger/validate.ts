@@ -1,7 +1,7 @@
 // Reads the typed fields of the income and expense forms (typed by hand or read from a photo).
 // Anything that cannot be read is refused with a message, never saved as zero or empty.
 
-import { parseClock, parseHours } from '@/lib/dates';
+import { calendarToday, type Day, parseClock, parseHours } from '@/lib/dates';
 import { parseDecimal, parseKurus } from '@/lib/money';
 
 /** One entry never reaches 1.000.000 TL; a longer number is a typo. In kuruş. */
@@ -25,6 +25,11 @@ export function readAmount(input: string, name: string, empty: number | string):
   if (v < 0) return fail(`${name} eksi olamaz`, `Tutarı eksi işareti olmadan yaz.`);
   if (v > MAX_AMOUNT) return fail(`${name} çok büyük`, `${input.trim()} TL tek bir kayıt için fazla. Tutarı kontrol et.`);
   return ok(v);
+}
+
+/** A record belongs to a day that has come: a misread date must not hide an earning in the future. */
+export function readDay(day: Day, now: Day = calendarToday()): Read<Day> {
+  return day > now ? fail('Bu gün henüz gelmedi', 'Kayıt bugünden sonraki bir güne yazılamaz. Tarihi düzelt.') : ok(day);
 }
 
 export type WorkInput = { gross: string; tips: string; packages: string; hours: string; start: string; km: string };

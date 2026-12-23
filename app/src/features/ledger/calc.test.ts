@@ -1,6 +1,7 @@
-import { monthOf, weekOf } from '@/lib/dates';
+import { monthOf } from '@/lib/dates';
+import { formatTL } from '@/lib/money';
 
-import { byArea, byPlatform, bySlot, byWeekday, fixedCostShare, splitBySlot, summarize } from './calc';
+import { byArea, byPlatform, bySlot, byWeekday, changeAmount, firstRecordDay, fixedCostShare, shown, splitBySlot, summarize } from './calc';
 import type { Expense, RecurringExpense, WorkEntry } from './types';
 
 let nextId = 1;
@@ -70,7 +71,7 @@ describe('summarize', () => {
     expect(s.costs).toBe(0);
   });
 
-  it('charges the whole monthly fixed cost to the month', () => {
+  it('charges the whole monthly fixed cost to a month that was used from its first day', () => {
     const entries = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map((d) => work(d));
     const s = summarize(monthOf('2026-12-10'), entries, [], [monthly(900000)], '2027-01-05');
     expect(s.fixedCosts).toBe(900000);
@@ -78,37 +79,129 @@ describe('summarize', () => {
   });
 
   it('charges the current month only up to today', () => {
-    const s = summarize(monthOf('2026-12-10'), [work('2026-12-10')], [], [monthly(310000)], '2026-12-10');
+    const s = summarize(monthOf('2026-12-10'), [work('2026-11-30'), work('2026-12-10')], [], [monthly(310000)], '2026-12-10');
     expect(s.fixedCosts).toBe(100000); // 10 of 31 days so far
   });
 
-  it('spreads fixed costs over worked days, so a week carries its share', () => {
-    // 4 worked days in December, 2 of them in the week of 30 Nov - 6 Dec.
-    const entries = ['2026-12-01', '2026-12-02', '2026-12-08', '2026-12-09'].map((d) => work(d));
-    const week = weekOf('2026-12-02');
-    const s = summarize(week, entries, [], [monthly(900000, { startMonth: '2026-12' })], '2027-01-15');
-    expect(s.fixedCosts).toBe(450000);
-  });
-
-  it('spreads the current month over calendar days, so the first workday is not charged the whole month', () => {
+  it('does not charge the first workday the whole month', () => {
     const s = summarize({ start: '2026-12-01', end: '2026-12-01' }, [work('2026-12-01')], [], [monthly(310000)], '2026-12-01');
     expect(s.fixedCosts).toBe(10000); // 1 of 31 days
   });
 });
 
+describe('the first month', () => {
+  const payments = [monthly(980000, { startMonth: '2026-12' }), monthly(200000, { type: 'muhasebeci', startMonth: '2026-12' })];
+  const day = (d: string) => ({ start: d, end: d });
+  const oneDay = Math.round(980000 / 31) + Math.round(200000 / 31);
+
+  it('charges nothing before anything is recorded', () => {
+    for (const range of [day('2026-12-23'), { start: '2026-12-17', end: '2026-12-23' }, monthOf('2026-12-23')]) {
+      expect(summarize(range, [], [], payments, '2026-12-23').net).toBe(0);
+    }
+  });
+
+  it('starts the share on the day of the first record', () => {
+    const entries = [work('2026-12-23', { gross: 200000 })];
+    expect(summarize(monthOf('2026-12-23'), entries, [], payments, '2026-12-23').fixedCosts).toBe(oneDay);
+    expect(summarize(day('2026-12-22'), entries, [], payments, '2026-12-23').net).toBe(0);
+  });
+
+  it('leaves the past days alone when the month ends', () => {
+    const entries = ['2026-12-23', '2026-12-28', '2026-12-30'].map((d) => work(d));
+    const before = summarize(day('2026-12-30'), entries, [], payments, '2026-12-31');
+    const after = summarize(day('2026-12-30'), entries, [], payments, '2027-01-01');
+    expect(before.fixedCosts).toBe(oneDay);
+    expect(after.net).toBe(before.net);
+  });
+
+  it('takes an expense as a first record too', () => {
+    expect(firstRecordDay([work('2026-12-20')], [cost('2026-12-18', 100)])).toBe('2026-12-18');
+    expect(firstRecordDay([], [])).toBeNull();
+  });
+});
+
+describe('hours or packages missing on some days', () => {
+  // Seven days of 1.800 TL with 300 TL of fuel each; only the first one has its hours and packages.
+  const range = { start: '2026-12-07', end: '2026-12-13' };
+  const days = Array.from({ length: 7 }, (_, i) => `2026-12-${String(7 + i).padStart(2, '0')}`);
+  const entries = days.map((d, i) => work(d, { gross: 180000, area: 'Kadıköy', startMinute: 1080, minutes: i === 0 ? 480 : 0, packages: i === 0 ? 30 : 0 }));
+  const s = summarize(range, entries, days.map((d) => cost(d, 30000)), []);
+
+  it('does not divide the net of every day by the hours of one', () => {
+    expect(s.net).toBe(1050000);
+    expect(s.netPerHour).toBe(18750); // (1.800 − 300) TL / 8 h
+    expect(s.netPerPackage).toBe(5000); // (1.800 − 300) TL / 30
+  });
+
+  it('gives the same figure in every comparison', () => {
+    const timed = entries.filter((e) => e.minutes > 0);
+    for (const rows of [byPlatform(s, timed, range), byWeekday(s, timed, range), byArea(s, entries, range), bySlot(s, timed, range)]) {
+      expect(rows[0].netPerHour).toBe(18750);
+    }
+  });
+
+  it('counts the days whose hours are missing, a half-timed day included', () => {
+    expect(s.workedDays).toBe(7);
+    expect(s.daysWithoutHours).toBe(6);
+    const mixed = [work('2026-12-07'), work('2026-12-07', { minutes: 0 }), work('2026-12-08')];
+    expect(summarize(range, mixed, [], []).daysWithoutHours).toBe(1);
+  });
+
+  it('is the plain net over the hours when every day has them, costs of a day off included', () => {
+    const full = [work('2026-12-07', { gross: 200000, minutes: 480 }), work('2026-12-09', { gross: 100000, minutes: 240 })];
+    const t = summarize(range, full, [cost('2026-12-08', 60000)], []);
+    expect(t.netPerHour).toBe(Math.round(t.net / 12));
+  });
+});
+
+describe('shown figures', () => {
+  it('add up on the receipt after rounding to whole lira', () => {
+    const range = { start: '2026-12-07', end: '2026-12-07' };
+    const s = summarize(range, [work('2026-12-07', { gross: 4276550 })], [cost('2026-12-07', 700040), cost('2026-12-07', 51400, { type: 'yemek' })], []);
+    expect(formatTL(s.net)).toBe('35.251 TL'); // while the lines above it read 42.766 and 7.514
+    expect(shown(s)).toEqual({ gross: 4276600, tips: 0, income: 4276600, costs: 751400, net: 3525200 });
+  });
+});
+
+describe('changing a monthly payment', () => {
+  const r = monthly(980000, { id: 7, startMonth: '2026-03' });
+
+  it('ends the old amount the month before the new one starts', () => {
+    const rows = changeAmount(r, 1200000, '2027-01');
+    expect(rows).toEqual([
+      { ...r, endMonth: '2026-12' },
+      { type: 'bagkur', amount: 1200000, startMonth: '2027-01', endMonth: null },
+    ]);
+    const saved = rows.map((x, i) => ({ ...x, id: i + 1 }));
+    const charged = (month: string) => fixedCostShare(saved, '2026-01-01', monthOf(`${month}-01`), '2027-12-31').total;
+    expect([charged('2026-12'), charged('2027-01'), charged('2027-02')]).toEqual([980000, 1200000, 1200000]);
+  });
+
+  it('corrects the whole payment when the amount changes from its first month', () => {
+    expect(changeAmount(r, 1200000, '2026-03')).toEqual([{ ...r, amount: 1200000 }]);
+  });
+
+  it('keeps the last month of a payment that has ended', () => {
+    expect(changeAmount({ ...r, endMonth: '2026-10' }, 1, '2026-06').map((x) => [x.startMonth, x.endMonth])).toEqual([
+      ['2026-03', '2026-05'],
+      ['2026-06', '2026-10'],
+    ]);
+  });
+});
+
 describe('fixedCostShare', () => {
-  it('uses calendar days when nothing was worked that month', () => {
-    const r = fixedCostShare([monthly(310000)], new Set(), { start: '2026-12-01', end: '2026-12-10' }, '2027-02-01');
+  it('charges every calendar day, worked or not', () => {
+    const r = fixedCostShare([monthly(310000)], '2026-01-01', { start: '2026-12-01', end: '2026-12-10' }, '2027-02-01');
     expect(r.total).toBe(100000); // 10 of 31 days
   });
 
   it('respects start and end months', () => {
     const rec = [monthly(100000, { startMonth: '2027-01' }), monthly(50000, { endMonth: '2026-11' })];
-    expect(fixedCostShare(rec, new Set(), monthOf('2026-12-01')).total).toBe(0);
+    expect(fixedCostShare(rec, '2026-01-01', monthOf('2026-12-01')).total).toBe(0);
   });
 
   it('adds up every month of a longer range', () => {
-    const r = fixedCostShare([monthly(100000)], new Set(), { start: '2026-01-01', end: '2026-12-31' }, '2027-01-01');
+    const r = fixedCostShare([monthly(100000)], '2026-01-01', { start: '2026-01-01', end: '2026-12-31' }, '2027-01-01');
     expect(r.total).toBe(1200000);
   });
 });

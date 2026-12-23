@@ -1,7 +1,6 @@
 import { setSetting } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { readTaxSettings, rulesFor, type TaxMethod } from '@/features/tax/tax';
-import { today } from '@/lib/dates';
 import { formatTL } from '@/lib/money';
 import { Body, Card, Chips, Label, Line, Notice, Screen, SwitchRow } from '@/ui/kit';
 
@@ -12,11 +11,11 @@ const METHODS: { value: TaxMethod; label: string }[] = [
 ];
 
 export default function TaxSettingsScreen() {
-  const { db, data, refresh } = useLedger();
+  const { db, data, now, refresh } = useLedger();
   if (!data) return <Screen edges={[]}>{null}</Screen>;
 
   const settings = readTaxSettings(data.settings);
-  const thisYear = Number(today().slice(0, 4));
+  const thisYear = Number(now.slice(0, 4));
   const { year, rules } = rulesFor(thisYear);
   const save = async (key: string, value: string) => {
     await setSetting(db, key, value);

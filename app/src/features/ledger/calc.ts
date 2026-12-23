@@ -1,4 +1,4 @@
-import { type Day, daysInMonth, inRange, monthsIn, type Range, today, weekdayIndex } from '@/lib/dates';
+import { addMonths, type Day, daysInMonth, inRange, monthsIn, type Range, today, weekdayIndex } from '@/lib/dates';
 
 import { areaKey } from './areas';
 import type { Expense, ExpenseType, RecurringExpense, WorkEntry } from './types';
@@ -16,9 +16,14 @@ export type Summary = {
   minutes: number;
   packages: number;
   workedDays: number;
-  /** kuruş per hour; null when no hours were logged. */
+  /** Worked days with an entry that lacks its hours: they have no part in the figures per hour. */
+  daysWithoutHours: number;
+  /** kuruş per hour, from the entries that carry hours; null when none does. */
   netPerHour: number | null;
+  /** kuruş per package, from the entries that carry a package count. */
   netPerPackage: number | null;
+  /** The part of the costs that belongs to the entries with hours; the rest stays with the days without them. */
+  timedCosts: number;
   costsByType: Partial<Record<ExpenseType, number>>;
   /** Kilometres logged in the range, and how many of its entries carry a figure. */
   km: number;
@@ -35,44 +40,54 @@ function recurringActive(r: RecurringExpense, monthKey: string): boolean {
   return monthKey >= r.startMonth && (r.endMonth == null || monthKey <= r.endMonth);
 }
 
+/** The day the ledger starts: its earliest earning or expense, null while it is empty. */
+export function firstRecordDay(entries: { day: Day }[], expenses: { day: Day }[]): Day | null {
+  return [...entries, ...expenses].reduce<Day | null>((first, x) => (first == null || x.day < first ? x.day : first), null);
+}
+
 /**
- * A finished month's fixed costs are spread over the days worked that month, so a week carries its fair share.
- * The current month (and a month with no work) is spread over calendar days: otherwise the first day worked
- * in a month would carry the whole month's costs. Days after `asOf` are not charged yet, so the current
- * month shows costs to date next to income to date.
+ * Monthly payments are spread evenly over the days of their month, worked or not, so a past day's net never changes
+ * when the month ends. The days before `since` (the first record) are not charged: a courier who starts in the middle
+ * of a month would otherwise begin with a loss. Days after `asOf` are not charged yet either, so the current month
+ * shows costs to date next to income to date.
  */
 export function fixedCostShare(
   recurring: RecurringExpense[],
-  allWorkDays: Set<string>,
+  since: Day | null,
   range: Range,
   asOf: Day = today(),
 ): { total: number; byType: Partial<Record<ExpenseType, number>> } {
-  const currentMonth = asOf.slice(0, 7);
   let total = 0;
   const byType: Partial<Record<ExpenseType, number>> = {};
+  if (since == null) return { total, byType };
   for (const monthKey of monthsIn(range)) {
     const active = recurring.filter((r) => recurringActive(r, monthKey));
     if (active.length === 0) continue;
-    const workedInMonth = [...allWorkDays].filter((d) => d.startsWith(monthKey));
-    let share: number;
-    if (workedInMonth.length > 0 && monthKey < currentMonth) {
-      share = workedInMonth.filter((d) => inRange(d, range)).length / workedInMonth.length;
-    } else {
-      const n = daysInMonth(monthKey);
-      let inside = 0;
-      for (let i = 1; i <= n; i++) {
-        const day = `${monthKey}-${String(i).padStart(2, '0')}`;
-        if (inRange(day, range) && day <= asOf) inside++;
-      }
-      share = inside / n;
+    const n = daysInMonth(monthKey);
+    let inside = 0;
+    for (let i = 1; i <= n; i++) {
+      const day = `${monthKey}-${String(i).padStart(2, '0')}`;
+      if (inRange(day, range) && day >= since && day <= asOf) inside++;
     }
     for (const r of active) {
-      const part = Math.round(r.amount * share);
+      const part = Math.round((r.amount * inside) / n);
       total += part;
       byType[r.type] = (byType[r.type] ?? 0) + part;
     }
   }
   return { total, byType };
+}
+
+/**
+ * The rows that take a payment's place when its amount changes from `month` on: the first one keeps the id and ends
+ * the month before, the second one is new. From the first month on it is a correction of the whole payment.
+ */
+export function changeAmount(r: RecurringExpense, amount: number, month: string): [RecurringExpense, ...Omit<RecurringExpense, 'id'>[]] {
+  if (month <= r.startMonth) return [{ ...r, amount }];
+  return [
+    { ...r, endMonth: addMonths(month, -1) },
+    { type: r.type, amount, startMonth: month, endMonth: r.endMonth },
+  ];
 }
 
 export function summarize(
@@ -96,7 +111,7 @@ export function summarize(
     variableCosts += x.amount;
     costsByType[x.type] = (costsByType[x.type] ?? 0) + x.amount;
   }
-  const fixed = fixedCostShare(recurring, new Set(entries.map((e) => e.day)), range, asOf);
+  const fixed = fixedCostShare(recurring, firstRecordDay(entries, expenses), range, asOf);
   for (const [type, amount] of Object.entries(fixed.byType) as [ExpenseType, number][]) {
     costsByType[type] = (costsByType[type] ?? 0) + amount;
   }
@@ -104,6 +119,11 @@ export function summarize(
   const income = gross + tips;
   const costs = variableCosts + fixed.total;
   const net = income - costs;
+  // Hours and packages are often missing on some days. The figures per hour and per package use the entries that have
+  // them, each with the part of the costs its income is of the whole: a full tank or a repair serves more than its day.
+  const partOf = (some: WorkEntry[]) => (income > 0 ? some.reduce((sum, e) => sum + e.gross + e.tips, 0) / income : 0);
+  const timedPart = partOf(inside.filter((e) => e.minutes > 0));
+  const countedPart = partOf(inside.filter((e) => e.packages > 0));
   const km = inside.reduce((sum, e) => sum + (e.km ?? 0), 0);
   const kmCosts = KM_COSTS.reduce((sum, type) => sum + (costsByType[type] ?? 0), 0);
   return {
@@ -117,14 +137,25 @@ export function summarize(
     minutes,
     packages,
     workedDays,
-    netPerHour: minutes > 0 ? Math.round((net * 60) / minutes) : null,
-    netPerPackage: packages > 0 ? Math.round(net / packages) : null,
+    daysWithoutHours: new Set(inside.filter((e) => e.minutes === 0).map((e) => e.day)).size,
+    netPerHour: minutes > 0 ? Math.round((net * timedPart * 60) / minutes) : null,
+    netPerPackage: packages > 0 ? Math.round((net * countedPart) / packages) : null,
+    timedCosts: costs * timedPart,
     costsByType,
     km,
     entries: inside.length,
     entriesWithKm: inside.filter((e) => e.km != null && e.km > 0).length,
     costPerKm: km > 0 ? Math.round(kmCosts / km) : null,
   };
+}
+
+/** The figures as the screens print them, in whole lira. The net comes from the rounded lines, so every receipt adds up. */
+export function shown(s: Summary) {
+  const lira = (kurus: number) => Math.round(kurus / 100) * 100;
+  const gross = lira(s.gross);
+  const tips = lira(s.tips);
+  const costs = Object.values(s.costsByType).reduce((sum, amount) => sum + lira(amount), 0);
+  return { gross, tips, income: gross + tips, costs, net: gross + tips - costs };
 }
 
 export type GroupRow = { key: string; minutes: number; income: number; net: number; netPerHour: number | null };
@@ -134,7 +165,7 @@ type Part = { key: string; minutes: number; income: number };
 
 /**
  * Net per hour by group. Costs are not tied to a platform, weekday, district or time of day, so each group
- * carries the range's costs in proportion to its hours.
+ * carries the costs of the entries with hours in proportion to its hours.
  */
 function groupBy(summary: Summary, entries: WorkEntry[], range: Range, partsOf: (e: WorkEntry) => Part[]): GroupRow[] {
   const groups = new Map<string, { minutes: number; income: number }>();
@@ -149,7 +180,7 @@ function groupBy(summary: Summary, entries: WorkEntry[], range: Range, partsOf: 
   }
   const rows: GroupRow[] = [];
   for (const [key, g] of groups) {
-    const costShare = summary.minutes > 0 ? (summary.costs * g.minutes) / summary.minutes : 0;
+    const costShare = summary.minutes > 0 ? (summary.timedCosts * g.minutes) / summary.minutes : 0;
     const net = Math.round(g.income - costShare);
     rows.push({ key, minutes: g.minutes, income: Math.round(g.income), net, netPerHour: g.minutes > 0 ? Math.round((net * 60) / g.minutes) : null });
   }

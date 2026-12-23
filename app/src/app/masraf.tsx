@@ -5,12 +5,13 @@ import { Alert } from 'react-native';
 import { deleteRow, saveExpense, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES, type ExpenseType } from '@/features/ledger/types';
-import { readExpense } from '@/features/ledger/validate';
-import { type Day, today } from '@/lib/dates';
+import { readDay, readExpense } from '@/features/ledger/validate';
+import type { Day } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
+import { useSave } from '@/ui/useSave';
 
 // Monthly items live under "Aylık sabit masraflar"; this form is for one-off costs.
 const ONE_OFF: ExpenseType[] = EXPENSE_TYPES.filter((t) => t !== 'bagkur' && t !== 'oda');
@@ -24,34 +25,42 @@ export default function ExpenseScreen() {
 }
 
 function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data: LedgerData }) {
-  const { db, refresh } = useLedger();
+  const { db, now, refresh } = useLedger();
+  const { saving, save } = useSave();
   const existing = data.expenses.find((x) => String(x.id) === id);
 
-  const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? today());
+  const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? now);
   const [type, setType] = useState<ExpenseType>(existing?.type ?? 'yakit');
   const [amount, setAmount] = useState(kurusToInput(existing?.amount));
   const [liters, setLiters] = useState(decimalToInput(existing?.liters));
   const [note, setNote] = useState(existing?.note ?? '');
 
-  const save = async () => {
+  const submit = () => {
+    const when = readDay(day);
+    if (!when.ok) {
+      notify(when.problem.title, when.problem.message);
+      return;
+    }
     const read = readExpense({ amount, liters }, type === 'yakit');
     if (!read.ok) {
       notify(read.problem.title, read.problem.message);
       return;
     }
-    await saveExpense(
-      db,
-      {
-        day,
-        type,
-        ...read.value,
-        note: note.trim() || null,
-        source: existing?.source ?? 'elle',
-      },
-      existing?.id,
-    );
-    await refresh();
-    closeForm();
+    save(async () => {
+      await saveExpense(
+        db,
+        {
+          day,
+          type,
+          ...read.value,
+          note: note.trim() || null,
+          source: existing?.source ?? 'elle',
+        },
+        existing?.id,
+      );
+      await refresh();
+      closeForm();
+    });
   };
 
   const remove = () =>
@@ -60,11 +69,12 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
       {
         text: 'Sil',
         style: 'destructive',
-        onPress: async () => {
-          await deleteRow(db, 'expense', existing!.id);
-          await refresh();
-          closeForm();
-        },
+        onPress: () =>
+          save(async () => {
+            await deleteRow(db, 'expense', existing!.id);
+            await refresh();
+            closeForm();
+          }),
       },
     ]);
 
@@ -84,8 +94,8 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
         ) : null}
         <Field label="Not" value={note} onChangeText={setNote} placeholder="–" />
       </Card>
-      <Button testID="kaydet" title="Kaydet" onPress={save} />
-      {existing ? <Button kind="danger" title="Sil" onPress={remove} /> : null}
+      <Button testID="kaydet" title="Kaydet" disabled={saving} onPress={submit} />
+      {existing ? <Button kind="danger" title="Sil" disabled={saving} onPress={remove} /> : null}
     </Screen>
   );
 }

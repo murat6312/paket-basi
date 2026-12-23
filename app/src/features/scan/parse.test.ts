@@ -1,4 +1,4 @@
-import { amountsIn, dayFromPhoto, findPlatform, fold, type OcrResult, parseScan } from './parse';
+import { amountBox, amountsIn, findPlatform, fold, type OcrResult, parseScan, takenAt } from './parse';
 
 /** Synthetic OCR output: one array per visual row; items are spaced left to right. */
 function ocr(rows: string[][]): OcrResult {
@@ -207,11 +207,55 @@ describe('row grouping', () => {
   });
 });
 
-describe('dayFromPhoto', () => {
-  it('reads screenshot names and EXIF dates', () => {
-    expect(dayFromPhoto('Screenshot_20261210-153012.png', null)).toBe('2026-12-10');
-    expect(dayFromPhoto('Screenshot_2026-12-09-18-01-00.png', null)).toBe('2026-12-09');
-    expect(dayFromPhoto('IMG.jpg', '2026:12:08 09:00:00')).toBe('2026-12-08');
-    expect(dayFromPhoto('photo.jpg', null)).toBeNull();
+describe('the day on the photo', () => {
+  const earnings = (when: string, photoDay: string) => parseScan(ocr([['Trendyol Go'], [when], ['Toplam Kazanç', '₺2.450,00']]), photoDay).day;
+
+  it('puts a date without a year in the year before when it would lie ahead', () => {
+    expect(earnings('31 Aralık', '2027-01-01')).toBe('2026-12-31');
+    expect(earnings('31 Aralık Perşembe', '2027-01-03')).toBe('2026-12-31');
+    expect(earnings('31 Aralık', '2026-12-31')).toBe('2026-12-31');
+    expect(earnings('2 Ocak', '2027-01-03')).toBe('2027-01-02');
+  });
+
+  it('does not take a date after the photo, such as the end of a policy', () => {
+    expect(earnings('Bitiş 10.12.2027', '2026-12-10')).toBe('2026-12-10');
+    expect(earnings('10 Aralık 2027', '2026-12-10')).toBe('2026-12-10');
+  });
+});
+
+describe('amountBox', () => {
+  const photo = { width: 1080, height: 2400, lines: [{ text: 'Toplam Kazanç', x: 60, y: 500, w: 300, h: 40 }, { text: '₺1.850,00', x: 800, y: 500, w: 220, h: 40 }] };
+
+  it('finds the printed amount, with room around it and inside the photo', () => {
+    expect(amountBox(photo, [185000])).toEqual({ x: 520, y: 480, w: 560, h: 80 });
+  });
+
+  it('is null when the amount stands nowhere as such', () => {
+    expect(amountBox(photo, [1850000])).toBeNull();
+    expect(amountBox(photo, [])).toBeNull();
+  });
+});
+
+describe('takenAt', () => {
+  it('reads the day and time from a screenshot name or the camera', () => {
+    expect(takenAt('Screenshot_20261210-153012.png', null)).toEqual(new Date(2026, 11, 10, 15, 30));
+    expect(takenAt('Screenshot_2026-12-10-01-30-12-123_com.app.jpg', null)).toEqual(new Date(2026, 11, 10, 1, 30));
+    expect(takenAt('foto.jpg', '2026:12:09 21:05:00')).toEqual(new Date(2026, 11, 9, 21, 5));
+  });
+
+  it('takes noon when only the day is known, and nothing from other names', () => {
+    expect(takenAt('IMG-20261210-WA0012.jpg', null)).toEqual(new Date(2026, 11, 10, 12, 0));
+    expect(takenAt('IMG_0042.HEIC', null)).toBeNull();
+    expect(takenAt(null, undefined)).toBeNull();
+    expect(takenAt('20261399.png', null)).toBeNull();
+  });
+});
+
+describe('a photo taken after midnight', () => {
+  const night = (rows: string[][]) => parseScan(ocr(rows), '2026-12-26', '2026-12-25').day;
+
+  it('belongs to the evening before, unless a date is written on it', () => {
+    expect(night([['Trendyol Go'], ['Toplam Kazanç', '₺2.450,00']])).toBe('2026-12-25');
+    expect(night([['Trendyol Go'], ['26 Aralık'], ['Toplam Kazanç', '₺2.450,00']])).toBe('2026-12-26');
   });
 });

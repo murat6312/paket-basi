@@ -1,4 +1,4 @@
-import { addDays, formatClock, monthsIn, parseClock, parseHours, parseTurkishDate, weekdayIndex, weekOf } from './dates';
+import { addDays, addMonths, DAY_END, formatClock, formatDayName, monthsIn, parseClock, parseHours, parseTurkishDate, setDayEnd, untilDayEnds, weekdayIndex, weekOf, workDay } from './dates';
 import { decimalToInput, formatMinutes, formatTL, kurusToInput, numberSuffix, parseDecimal, parseKurus } from './money';
 
 describe('parseKurus', () => {
@@ -82,6 +82,43 @@ describe('dates', () => {
     expect(parseTurkishDate('10/12/26')).toBe('2026-12-10');
     expect(parseTurkishDate('31.02.2026')).toBeNull();
     expect(parseTurkishDate('fiş no 1234')).toBeNull();
+  });
+});
+
+describe('the working day', () => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 26, h, m); // a Saturday
+  afterEach(() => setDayEnd(DAY_END));
+
+  it('gives the hours after midnight to the evening before', () => {
+    expect([workDay(at(1, 30)), workDay(at(3, 59)), workDay(at(4)), workDay(at(23, 59))]).toEqual(['2026-12-25', '2026-12-25', '2026-12-26', '2026-12-26']);
+    expect(workDay(new Date(2027, 0, 1, 2))).toBe('2026-12-31');
+  });
+
+  it('follows the hour the courier chose', () => {
+    setDayEnd(0);
+    expect(workDay(at(0, 5))).toBe('2026-12-26');
+    setDayEnd(6);
+    expect(workDay(at(5, 59))).toBe('2026-12-25');
+  });
+
+  it('knows how long the day still lasts', () => {
+    expect(untilDayEnds(at(3))).toBe(3_600_000);
+    expect(untilDayEnds(at(22))).toBe(6 * 3_600_000);
+    setDayEnd(0);
+    expect(untilDayEnds(at(23))).toBe(3_600_000);
+  });
+});
+
+describe('months and years', () => {
+  it('steps through months across a year', () => {
+    expect(addMonths('2027-01', -1)).toBe('2026-12');
+    expect(addMonths('2026-12', 1)).toBe('2027-01');
+    expect(addMonths('2026-03', 0)).toBe('2026-03');
+  });
+
+  it('shows the year of a day from another year', () => {
+    expect(formatDayName('2026-12-31', '2026-12-31')).toBe('31 Ara Per');
+    expect(formatDayName('2026-12-31', '2027-01-01')).toBe('31 Ara 2026 Per');
   });
 });
 

@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
@@ -35,6 +36,18 @@ function ReminderTap() {
   return null;
 }
 
+/** Android may close the app while its camera is open; the photo then waits here at the next start. */
+function PhotoLeftBehind() {
+  useEffect(() => {
+    ImagePicker.getPendingResultAsync().then((result) => {
+      if (!result || !('assets' in result) || !result.assets?.length) return;
+      const taken = result.assets.map((a) => ({ uri: a.uri, fileName: a.fileName, exif: a.exif && { DateTimeOriginal: a.exif.DateTimeOriginal, DateTime: a.exif.DateTime } }));
+      router.push({ pathname: '/tara', params: { cekilen: JSON.stringify(taken) } });
+    });
+  }, []);
+  return null;
+}
+
 export default function RootLayout() {
   const c = useColors();
   const scheme = useColorScheme();
@@ -62,6 +75,7 @@ export default function RootLayout() {
               <Stack.Screen name="masraf" options={{ title: 'Masraf' }} />
               <Stack.Screen name="tara" options={{ title: 'Fotoğraftan ekle' }} />
               <Stack.Screen name="sabit" options={{ title: 'Aylık ödemeler' }} />
+              <Stack.Screen name="odeme" options={{ title: 'Aylık ödeme' }} />
               <Stack.Screen name="vergi" options={{ title: 'Vergi tahmini' }} />
               <Stack.Screen name="paylas" options={{ title: 'Haftanı paylaş' }} />
               <Stack.Screen name="yedek" options={{ title: 'Yedek' }} />
@@ -69,6 +83,7 @@ export default function RootLayout() {
               <Stack.Screen name="abonelik" options={{ title: 'Abonelik' }} />
             </Stack>
             <ReminderTap />
+            <PhotoLeftBehind />
           </PremiumProvider>
         </LedgerProvider>
       </SQLiteProvider>

@@ -2,15 +2,16 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { summarize } from '@/features/ledger/calc';
+import { shown, summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
+import { MissingHours } from '@/features/ledger/MissingHours';
 import { RecordList } from '@/features/ledger/RecordList';
 import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
 import { Locked } from '@/features/premium/Locked';
 import { FREE_HISTORY_DAYS, visibleRange } from '@/features/premium/plan';
 import { usePremium } from '@/features/premium/PremiumProvider';
 import { estimateTax, readTaxSettings } from '@/features/tax/tax';
-import { type Day, formatDayShort, today } from '@/lib/dates';
+import { type Day, formatDayShort, inRange } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { IconDisc } from '@/ui/icons';
 import { Card, Label, Receipt, ReceiptDivider, ReceiptLine, Screen, Stat, Title, Txt } from '@/ui/kit';
@@ -40,22 +41,25 @@ function CostRow({ type, amount, most, total }: { type: ExpenseType; amount: num
 }
 
 export default function SummaryScreen() {
-  const { data } = useLedger();
+  const { data, now } = useLedger();
   const { can } = usePremium();
   const [period, setPeriod] = useState<Period>('ay');
-  const [anchor, setAnchor] = useState<Day>(today());
+  // Null is the period of today, so it moves on with the day.
+  const [picked, setPicked] = useState<Day | null>(null);
   if (!data) return <Screen>{null}</Screen>;
+  const anchor = picked ?? now;
 
-  const picked = rangeFor(period, anchor);
+  const whole = rangeFor(period, anchor);
   // Without a subscription only the last days are summarized; older records stay on the phone untouched.
-  const range = visibleRange(picked, today(), can('gecmis'));
+  const range = visibleRange(whole, now, can('gecmis'));
   const picker = (
     <PeriodPicker
       period={period}
       anchor={anchor}
+      now={now}
       onChange={(p, a) => {
         setPeriod(p);
-        setAnchor(a);
+        setPicked(inRange(now, rangeFor(p, a)) ? null : a);
       }}
     />
   );
@@ -71,9 +75,10 @@ export default function SummaryScreen() {
     );
   }
 
-  const s = summarize(range, data.entries, data.expenses, data.recurring);
+  const s = summarize(range, data.entries, data.expenses, data.recurring, now);
+  const r = shown(s);
   const taxSettings = readTaxSettings(data.settings);
-  const tax = estimateTax(range, data, taxSettings, today());
+  const tax = estimateTax(range, data, taxSettings, now);
   const taxYear = Number(range.end.slice(0, 4));
   const costRows = (Object.entries(s.costsByType) as [ExpenseType, number][]).sort((a, b) => b[1] - a[1]);
 
@@ -81,7 +86,7 @@ export default function SummaryScreen() {
     <Screen>
       <Title>Özet</Title>
       {picker}
-      {range.start !== picked.start ? (
+      {range.start !== whole.start ? (
         <Label>{`Ücretsiz sürüm son ${FREE_HISTORY_DAYS} günü gösterir: ${formatDayShort(range.start)} ve sonrası.`}</Label>
       ) : null}
 
@@ -90,12 +95,12 @@ export default function SummaryScreen() {
           Cebine kalan (vergi öncesi)
         </Txt>
         <Txt size={44} w="800" color="heroText" numberOfLines={1} adjustsFontSizeToFit>
-          {formatTL(s.net)}
+          {formatTL(r.net)}
         </Txt>
         <ReceiptDivider />
-        <ReceiptLine left="Platform kazancı" right={formatTL(s.gross)} />
-        <ReceiptLine left="Bahşiş" right={`+ ${formatTL(s.tips)}`} />
-        <ReceiptLine left="Masraflar" right={`− ${formatTL(s.costs)}`} />
+        <ReceiptLine left="Platform kazancı" right={formatTL(r.gross)} />
+        <ReceiptLine left="Bahşiş" right={`+ ${formatTL(r.tips)}`} />
+        <ReceiptLine left="Masraflar" right={`− ${formatTL(r.costs)}`} />
         <ReceiptDivider />
         {!can('vergi') ? (
           <ReceiptLine left="Tahmini gelir vergisi" right="Abonelikle ›" onPress={() => router.push('/abonelik')} />
@@ -108,7 +113,7 @@ export default function SummaryScreen() {
               right={`− ${formatTL(tax.tax)} ›`}
               onPress={() => router.push('/vergi')}
             />
-            <ReceiptLine left="Vergi sonrası tahmini net" right={formatTL(s.net - tax.tax)} strong />
+            <ReceiptLine left="Vergi sonrası tahmini net" right={formatTL(r.net - Math.round(tax.tax / 100) * 100)} strong />
           </>
         )}
       </Receipt>
@@ -124,6 +129,7 @@ export default function SummaryScreen() {
           <Stat label="Toplam süre" value={s.minutes ? formatMinutes(s.minutes) : '–'} />
           <Stat label="Paket" value={String(s.packages)} />
         </View>
+        <MissingHours summary={s} entries={data.entries} range={range} />
         {s.costPerKm != null ? (
           <View style={{ paddingTop: 12, gap: 4 }}>
             <Stat label="Kilometre başı maliyet (yakıt, bakım, lastik)" value={formatTL(s.costPerKm, true)} />

@@ -1,35 +1,42 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
-import { type LedgerData, saveExpense, saveWorkEntry } from '@/features/ledger/db';
+import { addPlatform, type LedgerData, saveExpense, saveWorkEntry } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES } from '@/features/ledger/types';
 import { askForReview } from '@/features/review';
 import { addPhotos, addScan, allHours, type Batch, type CardItem, EMPTY_BATCH, type Photo } from '@/features/scan/batch';
-import { batchFlags, compareWeek, type DraftForm, fromForm, type HoursPlan, planHours, readForm, withHours } from '@/features/scan/draft';
-import { dayFromPhoto } from '@/features/scan/parse';
+import { batchFlags, compareWeek, type DraftForm, fromForm, type HoursPlan, planHours, readForm, type Saveable, unusual, withHours } from '@/features/scan/draft';
+import { fold, takenAt } from '@/features/scan/parse';
+import { PhotoViewer } from '@/features/scan/PhotoViewer';
 import { scanPhoto } from '@/features/scan/statement';
-import { formatDayName, formatDayShort, today } from '@/lib/dates';
+import { withStrips } from '@/features/scan/strips';
+import { calendarToday, formatDayName, formatDayShort, toDay, workDay } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Icon, IconDisc } from '@/ui/icons';
 import { Button, Card, Chips, closeForm, Field, Label, Notice, Screen, Segmented, Txt } from '@/ui/kit';
 import { PlatformDisc } from '@/ui/PlatformDisc';
 import { ScreenGuide } from '@/ui/ScreenGuide';
-import { notify } from '@/ui/notify';
+import { notify, notifyNotSaved } from '@/ui/notify';
 import { useColors } from '@/ui/theme';
 import TextReader from '../../modules/text-reader';
 
+/** What is needed of a picked photo; also handed over as text when Android closed the app behind the camera. */
+type PickedPhoto = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'fileName' | 'exif'>;
+
 export default function ScanScreen() {
-  const { kaynak } = useLocalSearchParams<{ kaynak?: 'galeri' | 'kamera' }>();
+  const { kaynak, cekilen } = useLocalSearchParams<{ kaynak?: 'galeri' | 'kamera'; cekilen?: string }>();
   const { db, data, refresh } = useLedger();
   const [batch, setBatch] = useState<Batch>(EMPTY_BATCH);
   const [guide, setGuide] = useState(false);
   const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+  const [viewed, setViewed] = useState<string | null>(null);
   const started = useRef(false);
 
   const updateCard = (key: string, patch: Partial<CardItem>) =>
@@ -56,9 +63,11 @@ export default function ScanScreen() {
         quality: 1,
       });
     }
-    if (result.canceled) return;
+    if (!result.canceled) await read(result.assets, data);
+  };
 
-    const fresh = result.assets.filter((a) => !batch.photos.some((p) => p.uri === a.uri));
+  const read = async (assets: PickedPhoto[], data: LedgerData) => {
+    const fresh = assets.filter((a) => !batch.photos.some((p) => p.uri === a.uri));
     setBatch((b) => addPhotos(b, fresh.map((a) => a.uri)));
     const defaultPlatform = data.entries[0]?.platformId ?? data.platforms.find((p) => p.active)?.id ?? null;
     // The district is not on most screenshots: start from the last one used, shown on the card so it can be corrected.
@@ -66,10 +75,10 @@ export default function ScanScreen() {
     for (const asset of fresh) {
       try {
         const ocr = await TextReader.recognize(asset.uri);
-        const photoDay = dayFromPhoto(asset.fileName, asset.exif?.DateTimeOriginal ?? asset.exif?.DateTime) ?? today();
+        const taken = takenAt(asset.fileName, asset.exif?.DateTimeOriginal ?? asset.exif?.DateTime) ?? new Date();
         // Development builds log what was read, to turn real photos into parser test cases.
         if (__DEV__) console.log(`OCR_JSON ${JSON.stringify(ocr)}`);
-        const scan = scanPhoto(ocr, photoDay);
+        const scan = await withStrips(asset.uri, ocr, scanPhoto(ocr, toDay(taken), workDay(taken)));
         setBatch((b) => addScan(b, asset.uri, scan, data, defaultPlatform, defaultArea));
       } catch {
         setBatch((b) => ({ ...b, photos: b.photos.map((p) => (p.uri === asset.uri ? { ...p, status: 'hata' } : p)) }));
@@ -80,38 +89,53 @@ export default function ScanScreen() {
   useEffect(() => {
     if (started.current || !data) return;
     started.current = true;
-    pick(kaynak === 'kamera' ? 'kamera' : 'galeri');
+    if (cekilen) read(JSON.parse(cekilen), data);
+    else pick(kaynak === 'kamera' ? 'kamera' : 'galeri');
     // Runs once when the screen opens; `pick` reads the latest state itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
-
-  if (!data) return <Screen edges={[]}>{null}</Screen>;
 
   const reading = batch.photos.some((p) => p.status === 'okunuyor');
   const ready = batch.cards.filter((x) => x.status === 'hazir');
   const forms = ready.map((x) => x.form);
   // Checked on every change: against the ledger and against the other cards of this batch.
   const saveables = forms.map(fromForm);
-  const flags = batchFlags(saveables, data);
-  const checks = ready.map((x) => {
-    const n = ready.indexOf(x);
+  const flags = data ? batchFlags(saveables, data) : [];
+  const checks = ready.flatMap((x, n) => {
+    if (!data) return [];
+    const s = saveables[n];
     const week = compareWeek(x.form, forms, data);
-    // "Save all" leaves duplicates, double counts, and unsure cards until the courier has typed an amount.
-    const save = !flags[n].duplicate && !flags[n].overlap && !(x.form.unsure && saveables[n] == null);
-    return { ...flags[n], week, save };
+    const high = s && unusual(s, data, saveables.filter((o, i) => o != null && i !== n) as Saveable[]);
+    // "Save all" leaves duplicates, double counts, amounts that look wrong, and cards waiting for an amount or a platform.
+    const waits = s == null && (x.form.unsure || x.form.missingPlatform != null);
+    return [{ ...flags[n], week, unusual: high, save: !flags[n].duplicate && !flags[n].overlap && !high && !waits }];
   });
   const toSave = ready.filter((_, n) => checks[n].save);
   // Hours from a shift history that go to entries saved earlier.
-  const hours = planHours(forms, allHours(batch), data);
+  const hours = data ? planHours(forms, allHours(batch), data) : [];
   const hoursToSave = hours.filter((h) => h.target === 'kayit');
   const saveCount = toSave.length + hoursToSave.length;
   const anySaved = batch.cards.some((x) => x.status === 'kaydedildi');
 
-  /** Saves the cards whose fields can be read and returns how many could not. The list changes once, when all are in. */
-  const save = async (items: CardItem[], late: typeof hoursToSave): Promise<number> => {
+  // Leaving asks first while something worth keeping is not saved. A record that is already in the ledger, a week's
+  // total that only confirms its days and a photo without an amount are not.
+  const unsaved = hoursToSave.length + ready.filter((x, n) => !checks[n].duplicate && !checks[n].week?.ok && !(x.form.unsure && saveables[n] == null)).length;
+  const allowLeaving = usePreventRemove(unsaved > 0, ({ repeat }) =>
+    Alert.alert('Kaydetmeden çıkılsın mı?', `${unsaved} kayıt deftere yazılmadı.`, [
+      { text: 'Kal', style: 'cancel' },
+      { text: 'Çık', style: 'destructive', onPress: repeat },
+    ]),
+  );
+
+  if (!data) return <Screen edges={[]}>{null}</Screen>;
+
+  /** Saves the cards whose fields can be read and tells how many could not. The list changes once, when all are in. */
+  const save = async (items: CardItem[], late: typeof hoursToSave): Promise<number | 'olmadı'> => {
+    if (busy.current) return 'olmadı';
+    busy.current = true;
     setSaving(true);
+    const done: string[] = [];
     try {
-      const done: string[] = [];
       for (const item of items) {
         const s = fromForm(item.form);
         if (!s) continue;
@@ -120,25 +144,50 @@ export default function ScanScreen() {
         done.push(item.key);
       }
       for (const h of late) await saveWorkEntry(db, withHours(h.entry, h.hours, data), h.entry.id);
+      return items.length - done.length;
+    } catch (e) {
+      notifyNotSaved(e);
+      return 'olmadı';
+    } finally {
+      // Also after a failure: what did get in must not be saved a second time.
       await refresh();
       setBatch((b) => ({ ...b, cards: b.cards.map((x) => (done.includes(x.key) ? { ...x, status: 'kaydedildi', open: false } : x)) }));
-      return items.length - done.length;
-    } finally {
+      busy.current = false;
       setSaving(false);
     }
   };
 
   const saveAll = async () => {
     const missing = await save(toSave, hoursToSave);
+    if (missing === 'olmadı') return;
     if (missing > 0) {
-      notify('Eksik ya da okunamayan alan var', `${missing} kartta tutar boş ya da bir alan okunamadı. Düzeltip tek tek kaydedebilirsin.`);
+      notify('Eksik ya da okunamayan alan var', `${missing} kartta tutar boş, tarih yanlış ya da bir alan okunamadı. Düzeltip tek tek kaydedebilirsin.`);
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     // A week's total that only confirms its days leaves nothing to do.
     if (ready.every((x, n) => checks[n].save || checks[n].week?.ok)) {
+      allowLeaving();
       closeForm();
       askForReview(db, data);
+    }
+  };
+
+  /** Adds the platform named on a photo to the courier's list and puts it on every card that waits for it. */
+  const addMissing = async (name: string) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const id = data.platforms.find((p) => fold(p.name) === fold(name))?.id ?? (await addPlatform(db, name));
+      await refresh();
+      setBatch((b) => ({
+        ...b,
+        cards: b.cards.map((x) => (x.form.missingPlatform === name && x.form.platformId == null ? { ...x, form: { ...x.form, platformId: id } } : x)),
+      }));
+    } catch (e) {
+      notifyNotSaved(e);
+    } finally {
+      busy.current = false;
     }
   };
 
@@ -153,8 +202,9 @@ export default function ScanScreen() {
         onForm={(patch) => setForm(item.key, patch)}
         onOpen={() => updateCard(item.key, { open: !item.open })}
         onSkip={() => updateCard(item.key, { status: 'atlandi', open: false })}
+        onView={() => setViewed(item.uri)}
+        onAddPlatform={addMissing}
         onSave={() => {
-          if (saving) return;
           const read = readForm(item.form);
           if (read.ok) save([item], []);
           else notify(read.problem.title, read.problem.message);
@@ -183,7 +233,7 @@ export default function ScanScreen() {
 
       {batch.photos.map((photo) => (
         <View key={photo.uri} style={{ gap: 10 }}>
-          <PhotoHeader photo={photo} count={batch.cards.filter((x) => x.uri === photo.uri).length} onGuide={guide ? undefined : () => setGuide(true)} />
+          <PhotoHeader photo={photo} count={batch.cards.filter((x) => x.uri === photo.uri).length} onGuide={guide ? undefined : () => setGuide(true)} onView={() => setViewed(photo.uri)} />
           {photo.hours.map((h) => {
             const plan = hours.find((p) => p.hours === h);
             return plan ? <HoursRow key={`${h.day}`} plan={plan} /> : null;
@@ -197,11 +247,12 @@ export default function ScanScreen() {
         <Button kind={anySaved ? 'primary' : 'secondary'} title="Bitti" onPress={closeForm} />
       ) : null}
       {ready.length > 0 ? <Label>Okunan rakamları kaydetmeden önce kontrol et. Yanlış okunanı “Düzelt” ile değiştirebilirsin.</Label> : null}
+      {viewed ? <PhotoViewer uri={viewed} onClose={() => setViewed(null)} /> : null}
     </Screen>
   );
 }
 
-function PhotoHeader({ photo, count, onGuide }: { photo: Photo; count: number; onGuide?: () => void }) {
+function PhotoHeader({ photo, count, onGuide, onView }: { photo: Photo; count: number; onGuide?: () => void; onView: () => void }) {
   const c = useColors();
   const title =
     photo.status === 'okunuyor'
@@ -219,7 +270,9 @@ function PhotoHeader({ photo, count, onGuide }: { photo: Photo; count: number; o
                 : 'Yeni kayıt yok';
   return (
     <View style={{ flexDirection: 'row', gap: 12, paddingTop: 6 }}>
-      <Image source={{ uri: photo.uri }} style={{ width: 48, height: 72, borderRadius: 10, backgroundColor: c.line }} contentFit="cover" contentPosition="top" accessibilityLabel="Seçtiğin görüntü" />
+      <Pressable testID="goruntu" accessibilityRole="imagebutton" accessibilityLabel="Görüntüyü büyüt" onPress={onView} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+        <Image source={{ uri: photo.uri }} style={{ width: 48, height: 72, borderRadius: 10, backgroundColor: c.line }} contentFit="cover" contentPosition="top" />
+      </Pressable>
       <View style={{ flex: 1, gap: 4, justifyContent: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {photo.status === 'okunuyor' ? <ActivityIndicator size="small" color={c.accent} /> : null}
@@ -264,7 +317,7 @@ function HoursRow({ plan }: { plan: HoursPlan }) {
   );
 }
 
-type Check = { duplicate: boolean; overlap: boolean; week: { ok: boolean; text: string } | null };
+type Check = { duplicate: boolean; overlap: boolean; week: { ok: boolean; text: string } | null; unusual: { usual: number | null } | null };
 
 function EntryCard({
   item,
@@ -273,6 +326,8 @@ function EntryCard({
   onForm,
   onOpen,
   onSkip,
+  onView,
+  onAddPlatform,
   onSave,
 }: {
   item: CardItem;
@@ -282,6 +337,8 @@ function EntryCard({
   onForm: (patch: Partial<DraftForm>) => void;
   onOpen: () => void;
   onSkip: () => void;
+  onView: () => void;
+  onAddPlatform: (name: string) => void;
   onSave: () => void;
 }) {
   const c = useColors();
@@ -290,7 +347,9 @@ function EntryCard({
   const multiDay = f.payout || f.week != null;
   const platform = data.platforms.find((p) => p.id === f.platformId);
   const saved = fromForm(f);
-  const amount = saved == null ? 'Tutar yok' : saved.kind === 'gelir' ? `+${formatTL(saved.entry.gross + saved.entry.tips, true)}` : `−${formatTL(saved.expense.amount, true)}`;
+  const ahead = f.day > calendarToday();
+  const missing = platform ? null : f.missingPlatform;
+  const amount = saved == null ? (ahead ? 'Tarih yanlış' : missing ? 'Platform yok' : 'Tutar yok') : saved.kind === 'gelir' ? `+${formatTL(saved.entry.gross + saved.entry.tips, true)}` : `−${formatTL(saved.expense.amount, true)}`;
   const details =
     saved?.kind === 'gelir'
       ? [
@@ -309,7 +368,7 @@ function EntryCard({
         <View style={{ flex: 1 }}>
           <Txt w="700">{when}</Txt>
           <Txt size={13} color="muted">
-            {[income ? (platform?.name ?? 'Platform yok') : EXPENSE_LABELS[f.type], ...details].filter(Boolean).join(' · ')}
+            {[income ? (platform?.name ?? missing ?? 'Platform yok') : EXPENSE_LABELS[f.type], ...details].filter(Boolean).join(' · ')}
           </Txt>
         </View>
         <Txt size={17} w="800" color={saved == null ? 'bad' : income ? 'good' : 'text'}>
@@ -326,12 +385,38 @@ function EntryCard({
         </View>
       ) : (
         <>
+          {f.strip ? (
+            <Pressable
+              accessibilityRole="imagebutton"
+              accessibilityLabel="Tutarın görüntüdeki hali. Büyütmek için dokun."
+              onPress={onView}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.input, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6 }}
+            >
+              <Txt size={13} color="muted">
+                Görüntüde
+              </Txt>
+              <Image source={{ uri: f.strip }} style={{ flex: 1, height: 36 }} contentFit="contain" contentPosition="right" />
+            </Pressable>
+          ) : null}
+          {missing ? (
+            <>
+              <Notice>{`Görüntüde “${missing}” yazıyor ama platform listende yok. Listene ekle ya da “Düzelt” ile başka bir platform seç.`}</Notice>
+              <Button kind="secondary" title={`Listeme ekle: ${missing}`} onPress={() => onAddPlatform(missing)} />
+            </>
+          ) : null}
+          {f.platformGuessed && platform && !f.unsure ? <Notice tone="bilgi">{`Görüntüde platform adı yok; son kullandığın ${platform.name} yazıldı.`}</Notice> : null}
+          {check.unusual ? (
+            <Notice>
+              {`${check.unusual.usual == null ? 'Tek gün için çok yüksek bir tutar.' : `Alışılmıştan çok yüksek: ortalaman ${formatTL(check.unusual.usual)}.`} Görüntüdeki rakamla karşılaştır. Doğruysa bu kartı tek başına kaydet; “Hepsini kaydet” bunu atlar.`}
+            </Notice>
+          ) : null}
           {f.unsure ? (
             <Notice>
               Bu görüntüde kazanç ya da masraf tutarı bulamadım. Yanlış görüntüyse Atla; değilse tutarı kendin yaz. Tutarı yazana kadar “Hepsini
               kaydet” bunu atlar.
             </Notice>
           ) : null}
+          {ahead ? <Notice>{`${formatDayName(f.day)} henüz gelmedi; tarih yanlış okunmuş olabilir. “Düzelt” ile doğru günü seç.`}</Notice> : null}
           {f.dayGuessed ? <Notice>{`Günün numarası net değil; haftanın gününe bakarak ${formatDayName(f.day)} yazdım. Kontrol et.`}</Notice> : null}
           {f.replaces ? (
             <Notice tone="bilgi">{`Defterindeki kaydı günceller: ${formatTL(f.replaces.gross + f.replaces.tips, true)} yerine bu tutar yazılır.`}</Notice>
@@ -368,7 +453,7 @@ function EntryCard({
                   <Chips
                     options={data.platforms.filter((p) => p.active || p.id === f.platformId).map((p) => ({ value: p.id, label: p.name, color: p.color }))}
                     value={f.platformId}
-                    onChange={(platformId) => onForm({ platformId })}
+                    onChange={(platformId) => onForm({ platformId, platformGuessed: false })}
                   />
                   <Field label="Kazanç" value={f.gross} onChangeText={(gross) => onForm({ gross })} keyboardType="decimal-pad" placeholder="okunamadı" />
                   <Field label="Bahşiş" value={f.tips} onChangeText={(tips) => onForm({ tips })} keyboardType="decimal-pad" placeholder="0" />
