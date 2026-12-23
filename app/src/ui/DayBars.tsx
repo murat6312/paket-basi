@@ -14,7 +14,8 @@ export function DayBars({ days, selected, onSelect }: { days: { day: Day; net: n
   const up = Math.max(0, ...days.map((d) => d.net));
   const down = Math.max(0, ...days.map((d) => -d.net));
   const scale = HEIGHT / (up + down || 1);
-  const zero = Math.round(up * scale);
+  // Without any figure yet the zero line belongs at the bottom, where the bars will stand.
+  const zero = up + down === 0 ? HEIGHT : Math.round(up * scale);
   return (
     <View style={{ flexDirection: 'row' }}>
       {days.map(({ day, net }) => {

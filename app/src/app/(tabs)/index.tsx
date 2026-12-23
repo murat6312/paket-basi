@@ -48,7 +48,7 @@ export default function TodayScreen() {
         </View>
       </Receipt>
 
-      <Button testID="foto-ekle" icon="foto" title="Ekran görüntüsü veya fiş ekle" onPress={() => router.push('/tara?kaynak=galeri')} />
+      <Button testID="foto-ekle" kind="dark" icon="foto" title="Ekran görüntüsü veya fiş ekle" onPress={() => router.push('/tara?kaynak=galeri')} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <ActionTile icon="kamera" title="Fiş çek" onPress={() => router.push('/tara?kaynak=kamera')} />
         <ActionTile icon="kazanc" title="Kazanç yaz" onPress={() => router.push({ pathname: '/kayit', params: { gun: day } })} />

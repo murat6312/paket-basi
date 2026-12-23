@@ -13,7 +13,13 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => setData(await loadAll(db)), [db]);
   useEffect(() => {
     let alive = true;
-    loadAll(db).then((d) => alive && setData(d));
+    loadAll(db).then(
+      (d) => alive && setData(d),
+      // The database closes under a running query when the system rebuilds the screen (a new font size or display size).
+      (e) => {
+        if (alive) throw e;
+      },
+    );
     return () => {
       alive = false;
     };

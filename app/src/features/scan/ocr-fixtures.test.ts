@@ -1,6 +1,8 @@
 // Regression tests on real ML Kit output: the synthetic images in test-fixtures/scans were read on the
 // Android emulator and the raw OCR saved to test-fixtures/ocr. Rule changes must keep these results.
 
+import { addPhotos, addScan, EMPTY_BATCH } from './batch';
+import { batchFlags, compareWeek, fromForm } from './draft';
 import type { OcrResult } from './parse';
 import { scanPhoto } from './statement';
 
@@ -39,4 +41,68 @@ it.each([
   ],
 ])('%s', (name, expected) => {
   expect(scanPhoto(fixture(name), TODAY).drafts).toEqual(expected);
+});
+
+// Photos of a courier's phone (Yemeksepeti's courier app, December 2026), taken at an angle through a cracked screen.
+// Amounts and the district were replaced after reading; positions, tilt and misread letters are as the phone gave them.
+describe('photos of the courier app', () => {
+  const NOW = '2026-12-23';
+  const day = (d: string, gross: number, packages: number, more = {}) => ({
+    kind: 'gelir',
+    day: d,
+    platform: 'Yemeksepeti',
+    gross,
+    tips: null,
+    packages,
+    minutes: null,
+    ...more,
+  });
+
+  it('payments list: one income per day, the hourly average is not a day', () => {
+    expect(scanPhoto(fixture('ys-odemeler-1'), NOW)).toMatchObject({
+      kind: 'odemeler',
+      // "16 sipariş" lost its first digit in the crack; the week's total points it out (next test).
+      drafts: [day('2026-12-15', 101240, 6), day('2026-12-14', 125010, 20), day('2026-12-13', 61235, 6)],
+      message: '14 Ara haftasının toplamıyla tutuyor: 2.262,50 TL.',
+    });
+  });
+
+  it('payments list scrolled down: cut-off rows are left out, "oAra Per" is 10 December', () => {
+    expect(scanPhoto(fixture('ys-odemeler-2'), NOW).drafts).toEqual([
+      day('2026-12-13', 61235, 6),
+      day('2026-12-11', 128764, 19),
+      day('2026-12-10', 147620, 20, { dayGuessed: true }),
+      day('2026-12-09', 94875, 15),
+    ]);
+  });
+
+  it('week total and shift history', () => {
+    expect(scanPhoto(fixture('ys-hafta'), NOW).drafts).toEqual([
+      day('2026-12-20', 223250, 36, { tips: 3000, minutes: 742, week: { start: '2026-12-14', end: '2026-12-20' } }),
+    ]);
+    expect(scanPhoto(fixture('ys-slot-gecmisi'), NOW)).toMatchObject({
+      kind: 'slotlar',
+      drafts: [],
+      hours: [{ day: '2026-12-14', platform: 'Yemeksepeti', minutes: 405, startMinute: 1046, area: 'Kadikoy' }],
+    });
+    expect(scanPhoto(fixture('ys-musait-slotlar'), NOW)).toMatchObject({ kind: 'bilgi', drafts: [] });
+  });
+
+  it('together they make five days, one with its hours, and show the misread package count', () => {
+    const data = { platforms: [{ id: 2, name: 'Yemeksepeti', color: '#000', active: true }], entries: [], expenses: [], recurring: [], settings: {} };
+    const names = ['ys-odemeler-1', 'ys-odemeler-2', 'ys-hafta', 'ys-slot-gecmisi', 'ys-musait-slotlar'];
+    const batch = names.reduce((b, n) => addScan(b, n, scanPhoto(fixture(n), NOW), data, 2, null), addPhotos(EMPTY_BATCH, names));
+    const forms = batch.cards.map((c) => c.form);
+    expect(forms.map((f) => `${f.day} ${f.gross} ${f.packages} ${f.hours}`)).toEqual([
+      '2026-12-15 1012,40 6 ',
+      '2026-12-14 1250,10 20 6:45',
+      '2026-12-13 612,35 6 ',
+      '2026-12-11 1287,64 19 ',
+      '2026-12-10 1476,20 20 ',
+      '2026-12-09 948,75 15 ',
+      '2026-12-20 2232,50 36 12,37',
+    ]);
+    expect(compareWeek(forms[6], forms, data)?.text).toContain('haftada 36, günlerde 26');
+    expect(batchFlags(forms.map(fromForm), data).map((x) => x.overlap)).toEqual([false, false, false, false, false, false, true]);
+  });
 });

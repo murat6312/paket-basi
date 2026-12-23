@@ -33,7 +33,7 @@ export function Screen({ children, edges = ['top'] }: { children: ReactNode; edg
   );
 }
 
-/** Every text in the app: the app's typeface, its colours by name, and figures of equal width so columns line up. */
+/** Every text in the app: the app's typeface, its colours by name, and figures of equal width where they line up in columns. */
 export function Txt({
   size = 15,
   w = '500',
@@ -42,7 +42,7 @@ export function Txt({
   ...props
 }: { size?: number; w?: '500' | '600' | '700' | '800'; color?: keyof Colors } & TextProps) {
   const c = useColors();
-  return <Text {...props} style={[{ fontFamily: FONT, fontSize: size, fontWeight: w, color: c[color], fontVariant: ['tabular-nums'] }, style]} />;
+  return <Text {...props} style={[{ fontFamily: FONT, fontSize: size, fontWeight: w, color: c[color], fontVariant: size < 24 ? ['tabular-nums'] : undefined }, style]} />;
 }
 
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
@@ -194,13 +194,15 @@ export function Button({
 }: {
   title: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'danger';
+  /** `dark` is the main action right under the orange receipt, where a second orange block would compete with it. */
+  kind?: 'primary' | 'dark' | 'secondary' | 'danger';
   icon?: IconName;
   disabled?: boolean;
   testID?: string;
 }) {
   const c = useColors();
-  const fg = kind === 'primary' ? 'accentText' : kind === 'danger' ? 'bad' : 'text';
+  const fg = kind === 'primary' ? 'accentText' : kind === 'dark' ? 'bg' : kind === 'danger' ? 'bad' : 'text';
+  const bg = kind === 'primary' ? c.accent : kind === 'dark' ? c.text : c.card;
   return (
     <Pressable
       testID={testID}
@@ -211,8 +213,8 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: kind === 'primary' ? c.accent : c.card,
-          borderColor: kind === 'primary' ? c.accent : c.line,
+          backgroundColor: bg,
+          borderColor: bg === c.card ? c.line : bg,
           opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
         },
       ]}
