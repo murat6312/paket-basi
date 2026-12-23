@@ -29,6 +29,7 @@ export function weekdayIndex(day: Day): number {
 }
 
 export const WEEKDAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+export const WEEKDAYS_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
 export type Range = { start: Day; end: Day }; // inclusive
@@ -85,6 +86,11 @@ export function formatDay(day: Day): string {
 export function formatDayShort(day: Day): string {
   const d = fromDay(day);
   return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+}
+
+/** "14 Ara Pzt" */
+export function formatDayName(day: Day): string {
+  return `${formatDayShort(day)} ${WEEKDAYS_SHORT[weekdayIndex(day)]}`;
 }
 
 export function formatMonth(monthKey: string): string {

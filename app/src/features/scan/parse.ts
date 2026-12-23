@@ -1,12 +1,13 @@
 // Turns text read from a photo (an earnings screenshot or a receipt) into a draft entry.
 // Pure functions: the OCR itself lives in modules/text-reader.
 
-import { type Day, parseTurkishDate, toDay } from '@/lib/dates';
+import { type Day, parseTurkishDate, type Range, toDay } from '@/lib/dates';
 import { parseKurus } from '@/lib/money';
 
 import type { ExpenseType } from '../ledger/types';
 
-export type OcrLine = { text: string; x: number; y: number; w: number; h: number };
+/** `angle`: tilt of the line in degrees, clockwise; missing in results saved before the reader reported it. */
+export type OcrLine = { text: string; x: number; y: number; w: number; h: number; angle?: number };
 export type OcrResult = { width: number; height: number; lines: OcrLine[] };
 
 export type IncomeDraft = {
@@ -19,6 +20,10 @@ export type IncomeDraft = {
   minutes: number | null;
   /** A bank payout that may cover several days of work. */
   payout?: boolean;
+  /** A platform's total for a whole week; `day` is then the last day it covers. */
+  week?: Range;
+  /** The day of the month was unreadable and was worked out from the weekday next to it. */
+  dayGuessed?: boolean;
 };
 export type ExpenseDraft = {
   kind: 'masraf';
@@ -48,9 +53,34 @@ export function fold(s: string): string {
 /** A visual row; top and bottom are the pixel extent of its lines. */
 export type Row = { text: string; folded: string; top: number; bottom: number };
 
+/**
+ * Turns a tilted photo (a receipt, or another phone's screen, held at an angle) upright, so a label on the left and
+ * its value on the right get the same height again. The tilt is the median over the lines, each weighted by its width.
+ */
+export function levelLines(ocr: OcrResult): OcrLine[] {
+  const tilted = ocr.lines.filter((l) => l.angle != null).sort((a, b) => a.angle! - b.angle!);
+  const half = tilted.reduce((sum, l) => sum + l.w, 0) / 2;
+  let seen = 0;
+  const tilt = tilted.find((l) => (seen += l.w) >= half)?.angle ?? 0;
+  if (Math.abs(tilt) < 0.3 || Math.abs(tilt) > 20) return ocr.lines;
+  const cos = Math.cos((tilt * Math.PI) / 180);
+  const sin = Math.sin((tilt * Math.PI) / 180);
+  return ocr.lines.map((l) => {
+    const cx = l.x + l.w / 2;
+    const cy = l.y + l.h / 2;
+    // The upright box around a tilted line is taller and wider than the line itself.
+    const spread = cos * cos - sin * sin;
+    const h = Math.max(l.h * 0.4, (l.h * cos - l.w * Math.abs(sin)) / spread);
+    const w = Math.max(l.w * 0.4, (l.w * cos - l.h * Math.abs(sin)) / spread);
+    return { ...l, x: cx * cos + cy * sin - w / 2, y: cy * cos - cx * sin - h / 2, w, h, angle: 0 };
+  });
+}
+
 /** Groups OCR lines that sit on the same visual row (label left, value right) and orders them top to bottom. */
 export function toRows(ocr: OcrResult): Row[] {
-  const lines = [...ocr.lines].filter((l) => l.text.trim()).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2));
+  const lines = levelLines(ocr)
+    .filter((l) => l.text.trim())
+    .sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2));
   const rows: { cy: number; h: number; items: OcrLine[] }[] = [];
   for (const l of lines) {
     const cy = l.y + l.h / 2;
@@ -76,7 +106,11 @@ const MONEY =
 
 /** Money amounts in a line, in kuruş, left to right. Dates and clock times are skipped. */
 export function amountsIn(text: string): number[] {
-  const clean = text.replace(DATE_OR_TIME, ' ').replace(/(\d)\s+(\d{3}[,.])/g, '$1.$2');
+  const clean = text
+    .replace(DATE_OR_TIME, ' ')
+    .replace(/(\d)\s+(\d{3}[,.])/g, '$1.$2')
+    // OCR sometimes puts a space after the decimal comma ("1.103, 18").
+    .replace(/(\d),\s(\d{2})(?!\d)/g, '$1,$2');
   const out: number[] = [];
   for (const m of clean.matchAll(MONEY)) {
     const raw = m[1] ?? m[2] ?? m[3];
@@ -218,7 +252,9 @@ function findPackages(rows: Row[]): number | null {
 function parseIncome(rows: Row[], day: Day): IncomeDraft {
   const platform = rows.map((r) => findPlatform(r.text)).find((p) => p != null) ?? null;
   const tips = amountFor(rows, (r) => has(r, 'bahsis', 'tip'));
-  const notTip = (r: Row) => !has(r, 'bahsis');
+  // "Ortalama saatlik kazanç" is an hourly average, not the day's earnings; the label may wrap over two rows.
+  const average = (r: Row | undefined) => r != null && has(r, 'ortalama', 'saatlik');
+  const notTip = (r: Row) => !has(r, 'bahsis') && !average(r) && !average(rows[rows.indexOf(r) - 1]);
   let gross: number | null = null;
   let fromTotal = false;
   for (const label of ['toplam kazanc', 'toplam hakedis', 'net kazanc', 'kazanc', 'hakedis', 'toplam tutar', 'toplam']) {

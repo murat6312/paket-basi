@@ -6,12 +6,18 @@ import { parseKurus } from '@/lib/money';
 
 import type { ExpenseType } from '../ledger/types';
 import { type Draft, type ExpenseDraft, EXPENSE_KEYWORDS, findPlatform, fold, type IncomeDraft, type OcrResult, parseScan, type Row, toRows } from './parse';
+import { type HoursDraft, parseRider } from './rider';
 
 export type ScanResult = {
-  kind: 'ekstre' | 'tek';
+  /** A bank statement, a courier app's payments, its shift history, a screen with nothing to record, or one entry. */
+  kind: 'ekstre' | 'odemeler' | 'slotlar' | 'bilgi' | 'tek';
   drafts: Draft[];
   /** Statement rows that were not about courier work (groceries, transfers to people, ATM…). */
   skipped: number;
+  /** From a shift history: the hours that complete the income of those days. */
+  hours?: HoursDraft[];
+  /** What the courier should know about this photo: a total that matched or not, or why nothing was taken. */
+  message?: string;
 };
 
 const STATEMENT_WORDS = ['hesap hareket', 'hareketler', 'son islemler', 'bakiye', 'eft', 'fast', 'havale', 'harcama', 'islem tarihi', 'gelen', 'giden'];
@@ -142,9 +148,15 @@ export function parseStatement(rows: Row[], fallbackDay: Day): { drafts: Draft[]
   return { drafts, skipped };
 }
 
-/** Entry point for a photo: a statement yields several drafts, anything else one. */
+/** Entry point for a photo: a statement or a payments list yields several drafts, anything else one or none. */
 export function scanPhoto(ocr: OcrResult, fallbackDay: Day): ScanResult {
-  const rows = mergeAmountRows(toRows(ocr), fallbackDay);
+  const plain = toRows(ocr);
+  const rider = parseRider(plain, fallbackDay);
+  if (rider?.kind === 'odemeler') return { kind: 'odemeler', drafts: rider.drafts, skipped: 0, message: rider.message ?? undefined };
+  if (rider?.kind === 'slotlar') return { kind: 'slotlar', drafts: [], skipped: 0, hours: rider.hours };
+  if (rider?.kind === 'bilgi') return { kind: 'bilgi', drafts: [], skipped: 0, message: rider.message };
+
+  const rows = mergeAmountRows(plain, fallbackDay);
   if (looksLikeStatement(rows)) {
     const { drafts, skipped } = parseStatement(rows, fallbackDay);
     if (drafts.length > 0) return { kind: 'ekstre', drafts, skipped };
