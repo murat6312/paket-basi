@@ -11,14 +11,11 @@ on:
       flows:
         description: Which steps of app/.maestro to run
         default: 1-tanitim 2-fotograf 3-elle 4-geri-yukle 5-sekmeler
-  push:
-    branches: [iphone-deneme]
-    paths: ['.github/workflows/iphone.yml', 'app/.maestro/**']
 
 env:
   APP: com.mehmetmetintekin.kuryedefteri
-  BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/ucSpBl3e69Jf7MF7VNVWvCSH7myHvsZ6x5X5yeydV_M.tar.gz' }}
-  FLOWS: ${{ inputs.flows || '1-tanitim 3-elle 4-geri-yukle 5-sekmeler' }}
+  BUILD: ${{ inputs.build }}
+  FLOWS: ${{ inputs.flows }}
   MAESTRO_CLI_NO_ANALYTICS: 1
 
 jobs:

@@ -14,7 +14,7 @@ Kodla, testle ya da taslak metinle kapatılabilen eksikler bu dalda kapatıldı.
 | Veri güvenliği formu ve öteki beyanlar | Play Console'da doldurup göndermek (`docs/magaza/veri-guvenligi-formu.md`) |
 | Mağaza sayfası | Metni onaylamak, kategori ve iletişim e-postası seçmek (`docs/magaza/play-sayfasi.md`) |
 | Abonelik | Fiyat ve deneme kararı, Play'de abonelik ürünü, abonelik hizmeti hesabı (`docs/abonelik.md`) |
-| iPhone | Apple Developer Program üyeliği: yılda 99 ABD doları. Uygulama bir iPhone'da hiç çalıştırılmadı |
+| iPhone | Apple Developer Program üyeliği: yılda 99 ABD doları. Uygulama bilgisayardaki sanal iPhone'da baştan sona denendi (23 Aralık 2026), gerçek iPhone'da henüz çalıştırılmadı |
 | Gerçek ekran görüntüleri | Yemeksepeti kurye uygulamasınınkiler geldi ve okunuyor (23 Aralık 2026). Trendyol Go, Getir ve Migros Hemen kuryelerinden kazanç ekranı görüntüleri; yapım dokümanındaki 5 kurye görüşmesi |
 | Paket adı | `com.mehmetmetintekin.kuryedefteri`. Mağazaya ilk yükleme yapıldıktan sonra değiştirilemez |
 | Vergi tahmini | Hesabı bir mali müşavire göstermek |
@@ -30,4 +30,4 @@ Kodla, testle ya da taslak metinle kapatılabilen eksikler bu dalda kapatıldı.
 Android emülatöründe bütün ekranlar denendi. Kalanlar:
 
 - Bir kuryenin kendi Android telefonunda birkaç gün kullanması: kendi ekran görüntüleri, akşam hatırlatması, telefonun pil tasarrufu.
-- iPhone'da ilk çalıştırma. Fotoğraf okuma iPhone'da Apple'ın kendi özelliğini kullanıyor; sonuçları hiç görülmedi.
+- Gerçek iPhone'da ilk çalıştırma: kamera ve kuryenin kendi fotoğrafları. Sanal iPhone'da örnek görüntüler doğru okundu; onun kamerası yok.
