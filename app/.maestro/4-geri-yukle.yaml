@@ -8,6 +8,12 @@ appId: com.mehmetmetintekin.kuryedefteri
 - takeScreenshot: 4a-yedek
 - tapOn: ".*Yedek dosyası seç.*"
 - waitForAnimationToEnd
+- tapOn: "Göz At"
+- waitForAnimationToEnd
+- tapOn:
+    text: ".*iPhone’umda.*|.*iPhone'umda.*|.*On My iPhone.*"
+    optional: true
+- waitForAnimationToEnd
 - takeScreenshot: 4b-dosya
 - tapOn:
     text: ".*ornek.*"

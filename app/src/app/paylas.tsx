@@ -29,7 +29,7 @@ export default function ShareWeekScreen() {
 
   const share = async () => {
     try {
-      const uri = await captureRef(card, { format: 'png', quality: 1 });
+      const uri = await captureRef(card, { format: 'png', quality: 1, fileName: 'kurye-defteri-haftam' });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Haftanı paylaş' });
     } catch (e) {
       notify('Paylaşılamadı', e instanceof Error ? e.message : String(e));

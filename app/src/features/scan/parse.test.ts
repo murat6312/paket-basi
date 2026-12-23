@@ -107,7 +107,7 @@ describe('earnings screenshots', () => {
 });
 
 describe('receipts', () => {
-  it('reads a fuel receipt: total, liters, date and type', () => {
+  it.each(['LT', 'LI', 'IT'])('reads a fuel receipt: total, liters ("%s"), date and type', (unit) => {
     const d = parseScan(
       ocr([
         ['OPET'],
@@ -116,7 +116,7 @@ describe('receipts', () => {
         ['TARIH: 09.12.2026', 'SAAT: 18:42'],
         ['FIS NO: 0042'],
         ['KURSUNSUZ BENZIN 95'],
-        ['7,812 LT X 51,20'],
+        [`7,812 ${unit} X 51,20`],
         ['TOPKDV', '*66,66'],
         ['TOPLAM', '*399,97'],
         ['KREDI KARTI', '*399,97'],

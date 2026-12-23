@@ -4,15 +4,51 @@ appId: com.mehmetmetintekin.kuryedefteri
     stopApp: true
 - waitForAnimationToEnd
 - takeScreenshot: 5a-bugun
+- swipe:
+    start: 50%, 75%
+    end: 50%, 10%
+    duration: 150
+- swipe:
+    start: 50%, 75%
+    end: 50%, 10%
+    duration: 150
+- waitForAnimationToEnd
+- takeScreenshot: 5i-bugun-alt
 - tapOn: "Özet"
 - waitForAnimationToEnd
 - takeScreenshot: 5b-ozet
 - tapOn: "Karşılaştır"
 - waitForAnimationToEnd
 - takeScreenshot: 5c-karsilastir
+- swipe:
+    start: 50%, 75%
+    end: 50%, 10%
+    duration: 150
+- swipe:
+    start: 50%, 75%
+    end: 50%, 10%
+    duration: 150
+- waitForAnimationToEnd
+- takeScreenshot: 5j-karsilastir-alt
 - tapOn: "Ayarlar"
 - waitForAnimationToEnd
 - takeScreenshot: 5d-ayarlar
+- swipe:
+    start: 50%, 75%
+    end: 50%, 10%
+    duration: 150
+- swipe:
+    start: 50%, 75%
+    end: 50%, 10%
+    duration: 150
+- waitForAnimationToEnd
+- takeScreenshot: 5k-ayarlar-alt
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
+- swipe:
+    start: 50%, 30%
+    end: 50%, 85%
 - tapOn: ".*Aylık ödemeler.*"
 - waitForAnimationToEnd
 - takeScreenshot: 5e-odemeler
@@ -31,5 +67,15 @@ appId: com.mehmetmetintekin.kuryedefteri
 - takeScreenshot: 5g-paylas
 - tapOn:
     id: paylas
-- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Kopyala"
+    timeout: 20000
 - takeScreenshot: 5h-paylas-menusu
+- tapOn: "Görüntüyü Kaydet"
+- waitForAnimationToEnd
+- takeScreenshot: 5l-kaydet-izni
+- tapOn:
+    text: ".*İzin Ver"
+    optional: true
+- waitForAnimationToEnd
+- assertVisible: "Haftanı paylaş"

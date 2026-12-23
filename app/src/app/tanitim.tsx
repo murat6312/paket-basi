@@ -136,6 +136,13 @@ export default function IntroScreen() {
                   }}
                 />
               </Card>
+              <Card title="Akşam hatırlatayım mı?">
+                <Chips
+                  options={[{ value: 'kapali', label: 'Hayır' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: t }))]}
+                  value={reminder}
+                  onChange={setReminder}
+                />
+              </Card>
             </>
           ) : step === 2 ? (
             <>
@@ -165,13 +172,6 @@ export default function IntroScreen() {
               {heading('Yazma, ekran görüntüsünü seç.', 'Uygulama rakamları okur, sen kontrol edip kaydedersin.')}
               <Card>
                 <ScreenGuide />
-              </Card>
-              <Card title="Akşam hatırlatayım mı?">
-                <Chips
-                  options={[{ value: 'kapali', label: 'Hayır' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: t }))]}
-                  value={reminder}
-                  onChange={setReminder}
-                />
               </Card>
             </>
           )}

@@ -1,8 +1,9 @@
 import * as Notifications from 'expo-notifications';
-import { router, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 
 import { DB_NAME, migrate } from '@/features/ledger/db';
 import { LedgerProvider } from '@/features/ledger/LedgerProvider';
@@ -10,7 +11,12 @@ import { PremiumProvider } from '@/features/premium/PremiumProvider';
 import { FONT, useColors } from '@/ui/theme';
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
 });
 
 /** Opening the daily reminder goes straight to the photo picker. */
@@ -26,37 +32,41 @@ function useReminderTap() {
 
 export default function RootLayout() {
   const c = useColors();
+  const scheme = useColorScheme();
   useReminderTap();
   return (
-    <SQLiteProvider databaseName={DB_NAME} onInit={migrate}>
-      <LedgerProvider>
-        <PremiumProvider>
-          {/* Dark clock and battery icons on the light theme, light ones on the dark theme. */}
-          <StatusBar style="auto" />
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: c.bg },
-              headerShadowVisible: false,
-              headerTintColor: c.text,
-              headerTitleStyle: { fontFamily: FONT, fontWeight: '700' },
-              headerBackButtonDisplayMode: 'minimal',
-              contentStyle: { backgroundColor: c.bg },
-            }}
-          >
-            {/* The title is what the iPhone's back button is called when it is read aloud or held down. */}
-            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Ana ekran' }} />
-            <Stack.Screen name="kayit" options={{ title: 'Kazanç' }} />
-            <Stack.Screen name="masraf" options={{ title: 'Masraf' }} />
-            <Stack.Screen name="tara" options={{ title: 'Fotoğraftan ekle' }} />
-            <Stack.Screen name="sabit" options={{ title: 'Aylık ödemeler' }} />
-            <Stack.Screen name="vergi" options={{ title: 'Vergi tahmini' }} />
-            <Stack.Screen name="paylas" options={{ title: 'Haftanı paylaş' }} />
-            <Stack.Screen name="yedek" options={{ title: 'Yedek' }} />
-            <Stack.Screen name="tanitim" options={{ headerShown: false, gestureEnabled: false }} />
-            <Stack.Screen name="abonelik" options={{ title: 'Abonelik' }} />
-          </Stack>
-        </PremiumProvider>
-      </LedgerProvider>
-    </SQLiteProvider>
+    // Without it the iPhone keeps the title bar's clock and battery black on the dark theme.
+    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <SQLiteProvider databaseName={DB_NAME} onInit={migrate}>
+        <LedgerProvider>
+          <PremiumProvider>
+            {/* Dark clock and battery icons on the light theme, light ones on the dark theme. */}
+            <StatusBar style="auto" />
+            <Stack
+              screenOptions={{
+                headerStyle: { backgroundColor: c.bg },
+                headerShadowVisible: false,
+                headerTintColor: c.text,
+                headerTitleStyle: { fontFamily: FONT, fontWeight: '700' },
+                headerBackButtonDisplayMode: 'minimal',
+                contentStyle: { backgroundColor: c.bg },
+              }}
+            >
+              {/* The title is what the iPhone's back button is called when it is read aloud or held down. */}
+              <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Ana ekran' }} />
+              <Stack.Screen name="kayit" options={{ title: 'Kazanç' }} />
+              <Stack.Screen name="masraf" options={{ title: 'Masraf' }} />
+              <Stack.Screen name="tara" options={{ title: 'Fotoğraftan ekle' }} />
+              <Stack.Screen name="sabit" options={{ title: 'Aylık ödemeler' }} />
+              <Stack.Screen name="vergi" options={{ title: 'Vergi tahmini' }} />
+              <Stack.Screen name="paylas" options={{ title: 'Haftanı paylaş' }} />
+              <Stack.Screen name="yedek" options={{ title: 'Yedek' }} />
+              <Stack.Screen name="tanitim" options={{ headerShown: false, gestureEnabled: false }} />
+              <Stack.Screen name="abonelik" options={{ title: 'Abonelik' }} />
+            </Stack>
+          </PremiumProvider>
+        </LedgerProvider>
+      </SQLiteProvider>
+    </ThemeProvider>
   );
 }

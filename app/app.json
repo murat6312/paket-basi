@@ -14,7 +14,8 @@
       "infoPlist": {
         "CFBundleDevelopmentRegion": "tr",
         "CFBundleLocalizations": ["tr"],
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "Haftalık kartını Fotoğraflar’a kaydetmek için izin gerekir."
       }
     },
     "android": {

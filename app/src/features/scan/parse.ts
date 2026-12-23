@@ -213,8 +213,8 @@ export function findDay(rows: Row[], fallback: Day): Day | null {
 
 function findLiters(rows: Row[]): number | null {
   for (const r of rows) {
-    // "LI" is how the iPhone reads the "LT" of a receipt.
-    const m = /(\d{1,3}[,.]\d{1,3})\s*(?:lt|ltr|litre|li|l)\b/.exec(r.folded) ?? /(?:lt|litre|miktar)\s*:?\s*(\d{1,3}[,.]\d{1,3})/.exec(r.folded);
+    // The iPhone reads the "LT" of a receipt as "LI" or "IT".
+    const m = /(\d{1,3}[,.]\d{1,3})\s*(?:lt|ltr|litre|li|it|l)\b/.exec(r.folded) ?? /(?:lt|litre|miktar)\s*:?\s*(\d{1,3}[,.]\d{1,3})/.exec(r.folded);
     if (m) {
       const v = Number(m[1].replace(',', '.'));
       if (v > 0 && v < 200) return v;

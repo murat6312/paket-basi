@@ -145,7 +145,12 @@ export function ReceiptLine({ left, right, strong, onPress }: { left: string; ri
 
 export function ReceiptDivider() {
   const c = useColors();
-  return <View style={{ borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: c.heroLine, marginVertical: 8 }} />;
+  // The iPhone garbles a dashed border on one side only, so this shows the top edge of a box dashed all around.
+  return (
+    <View style={{ height: 1.5, overflow: 'hidden', marginVertical: 8 }}>
+      <View style={{ height: 20, marginHorizontal: -4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.heroLine }} />
+    </View>
+  );
 }
 
 /** A small figure under its label; two or three stand side by side. */

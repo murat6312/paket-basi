@@ -43,7 +43,6 @@ jobs:
         run: |
           swiftc -parse-as-library -o /tmp/read-text scripts/read-text-mac.swift modules/text-reader/ios/TextLines.swift
           /tmp/read-text ../out/ocr test-fixtures/scans/*.png
-          swiftc -parse-as-library -o /tmp/aci scripts/aci-deneme.swift && /tmp/aci test-fixtures/scans/*.png > ../out/aci.txt
 
       - name: Install the app and the test tool
         run: |
@@ -72,6 +71,20 @@ jobs:
           collect acik
           walk ../../app/.maestro/5-sekmeler.yaml koyu
           collect koyu
+
+      - name: Wait for the evening reminder
+        run: |
+          cd ../out/shots
+          xcrun simctl ui "$PHONE" appearance light
+          xcrun simctl terminate "$PHONE" $APP || true
+          # The simulator follows the Mac's clock.
+          sudo systemsetup -setusingnetworktime off > /dev/null 2>&1 || true
+          sudo date "$(date +%m%d)2059$(date +%Y).50"
+          sleep 14
+          xcrun simctl io "$PHONE" screenshot 6-saat21.png > /dev/null 2>&1
+          maestro --device "$PHONE" test ../../app/.maestro/hatirlatma/6-dokun.yaml 2>&1 | tee ../6-dokun.log | grep -E "FAILED|not found" || true
+          sudo sntp -sS time.apple.com || true
+          mkdir -p hatirlatma; find "$GITHUB_WORKSPACE/out/shots" ~/.maestro -name '6[a-z]-*.png' -exec mv {} hatirlatma/ \;
 
       - name: Collect records and errors
         if: always()

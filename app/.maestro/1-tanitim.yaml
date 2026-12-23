@@ -12,6 +12,7 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn:
     id: tanitim-devam
 - waitForAnimationToEnd
+- tapOn: "21:00"
 - takeScreenshot: 1b-platformlar
 - tapOn:
     id: tanitim-devam
@@ -24,12 +25,7 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn:
     id: tanitim-devam
 - waitForAnimationToEnd
-- takeScreenshot: 1d-hatirlatma
-- swipe:
-    direction: UP
-- waitForAnimationToEnd
-- tapOn: "21:00"
-- takeScreenshot: 1e-hatirlatma-secili
+- takeScreenshot: 1d-ekranlar
 - tapOn:
     id: tanitim-bitir
 - waitForAnimationToEnd
