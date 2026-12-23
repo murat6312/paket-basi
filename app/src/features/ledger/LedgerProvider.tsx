@@ -1,3 +1,4 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { type SQLiteDatabase, useSQLiteContext } from 'expo-sqlite';
 import { createContext, type ReactNode, use, useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
@@ -55,6 +56,12 @@ export function LedgerProvider({ children }: { children: ReactNode }) {
       front.remove();
     };
   }, [now, dayEnd]);
+
+  // The opening picture stays until the ledger and its theme are there; without it an empty light screen flashed by.
+  const ready = data != null;
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
 
   useEffect(() => {
     noteOpening(db, now).catch(() => {});

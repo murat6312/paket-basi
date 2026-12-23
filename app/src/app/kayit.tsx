@@ -9,7 +9,7 @@ import { readDay, readWork } from '@/features/ledger/validate';
 import { askForReview } from '@/features/review';
 import { isDaily } from '@/features/scan/draft';
 import { type Day, formatClock } from '@/lib/dates';
-import { decimalToInput, kurusToInput } from '@/lib/money';
+import { decimalToInput, formatMinutes, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, ListRow, Screen } from '@/ui/kit';
 import { notify } from '@/ui/notify';
@@ -33,21 +33,25 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
   // The suggested values are marked on the form, so a different day's district is not saved unnoticed.
   const last = existing ? undefined : data.entries[0];
   const base = existing ?? last;
+
+  const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? now);
+  // A second entry on a day gets no hours by itself: the usual shift, added once more, made days of 15 and 22 hours.
+  const dayMinutes = data.entries.reduce((sum, e) => (e.day === day && e !== existing ? sum + (e.minutes ?? 0) : sum), 0);
   const suggested = {
-    hours: last?.minutes ? decimalToInput(Math.round((last.minutes / 60) * 100) / 100) : '',
-    start: last?.startMinute != null ? formatClock(last.startMinute) : '',
+    hours: last?.minutes && dayMinutes === 0 ? decimalToInput(Math.round((last.minutes / 60) * 100) / 100) : '',
+    start: last?.startMinute != null && dayMinutes === 0 ? formatClock(last.startMinute) : '',
     area: last?.area ?? '',
   };
 
-  const [day, setDay] = useState<Day>(existing?.day ?? startDay ?? now);
   const [platformId, setPlatformId] = useState<number | null>(base?.platformId ?? data.platforms[0]?.id ?? null);
   const [gross, setGross] = useState(kurusToInput(existing?.gross));
   const [tips, setTips] = useState(existing?.tips ? kurusToInput(existing.tips) : '');
   const [packages, setPackages] = useState(existing?.packages ? String(existing.packages) : '');
-  const [hours, setHours] = useState(
-    existing ? (existing.minutes ? decimalToInput(Math.round((existing.minutes / 60) * 100) / 100) : '') : suggested.hours,
-  );
-  const [start, setStart] = useState(existing ? (existing.startMinute != null ? formatClock(existing.startMinute) : '') : suggested.start);
+  // Null until something is typed: the suggestion then follows the chosen day.
+  const [typedHours, setHours] = useState(existing ? (existing.minutes ? decimalToInput(Math.round((existing.minutes / 60) * 100) / 100) : '') : null);
+  const [typedStart, setStart] = useState(existing ? (existing.startMinute != null ? formatClock(existing.startMinute) : '') : null);
+  const hours = typedHours ?? suggested.hours;
+  const start = typedStart ?? suggested.start;
   const [area, setArea] = useState(existing ? (existing.area ?? '') : suggested.area);
   const [km, setKm] = useState(decimalToInput(existing?.km));
   const [note, setNote] = useState(existing?.note ?? '');
@@ -125,7 +129,13 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
         <Field label="Bahşiş" value={tips} onChangeText={setTips} keyboardType="decimal-pad" placeholder="0" />
         <Field
           label="Çalışılan saat"
-          hint={fromLast(hours, 'hours') ? 'Son kayıttaki süre; farklıysa değiştir' : 'Örnek: 8,5'}
+          hint={
+            fromLast(hours, 'hours')
+              ? 'Son kayıttaki süre; farklıysa değiştir'
+              : dayMinutes > 0
+                ? `Bu gün için ${formatMinutes(dayMinutes)} yazılı; ayrıca çalıştıysan gir`
+                : 'Örnek: 8,5'
+          }
           suggested={fromLast(hours, 'hours')}
           value={hours}
           onChangeText={setHours}

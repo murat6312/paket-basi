@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import * as Notifications from 'expo-notifications';
+import * as SplashScreen from 'expo-splash-screen';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
@@ -18,6 +19,7 @@ import { ToastHost } from '@/ui/Toast';
 import { takeShortcut } from '../../modules/shortcuts';
 
 watchErrors();
+SplashScreen.preventAutoHideAsync();
 
 /** A link that opens a form puts the tabs under it: back leads there instead of out of the app. */
 export const unstable_settings = { anchor: '(tabs)' };

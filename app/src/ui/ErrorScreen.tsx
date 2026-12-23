@@ -1,3 +1,4 @@
+import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,7 +22,10 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
   /** A locked backup that waits for its password. */
   const [picked, setPicked] = useState<string | null>(null);
   const [password, setPassword] = useState('');
-  useEffect(() => noteError(error), [error]);
+  useEffect(() => {
+    noteError(error);
+    SplashScreen.hide();
+  }, [error]);
 
   const run = async (task: () => Promise<void>) => {
     setBusy(true);

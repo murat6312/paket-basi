@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 
 import type { ExpenseType } from '@/features/ledger/types';
 
@@ -61,7 +61,9 @@ export type IconName = keyof typeof ICONS;
 /** Decorative: whatever sits next to it carries the words for a screen reader. */
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
   const c = useColors();
-  return <SymbolView name={ICONS[name]} size={size} tintColor={color ?? c.text} />;
+  // On Android the icon is a letter: with large text it grew out of its box and was cut off.
+  const { fontScale } = useWindowDimensions();
+  return <SymbolView name={ICONS[name]} size={Platform.OS === 'android' ? size / fontScale : size} style={{ width: size, height: size }} tintColor={color ?? c.text} />;
 }
 
 /** An icon in a soft round background, at the start of a row. */
