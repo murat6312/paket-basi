@@ -63,13 +63,13 @@ export default function ShareWeekScreen() {
         {hideMoney ? (
           <>
             {big('Çalıştığım', `${s.workedDays} gün · ${s.minutes ? formatMinutes(s.minutes) : '0 sa'}`)}
-            {big('Teslim ettiğim', `${s.packages} paket`)}
+            {s.packages ? big('Teslim ettiğim', `${s.packages} paket`) : null}
           </>
         ) : (
           <>
             {big('Cebime kalan', formatTL(s.net))}
             {big('Saat başı net', s.netPerHour == null ? '–' : formatTL(s.netPerHour))}
-            {big('Çalıştığım', `${s.workedDays} gün · ${s.packages} paket`)}
+            {big('Çalıştığım', `${s.workedDays} gün${s.packages ? ` · ${s.packages} paket` : ''}`)}
           </>
         )}
         <View style={{ flexGrow: 1, minHeight: 16 }} />

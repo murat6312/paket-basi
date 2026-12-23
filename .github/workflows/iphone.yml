@@ -80,8 +80,6 @@ jobs:
             walk ../../app/.maestro/$name.yaml $name
             if [ $name = 1-tanitim ]; then
               xcrun simctl terminate "$PHONE" $APP
-              date; until [ "$(date +%H%M%S)" -ge 210002 ]; do sleep 1; done
-              xcrun simctl io "$PHONE" screenshot 6-saat21.png > /dev/null 2>&1
               walk ../../app/.maestro/hatirlatma.yaml hatirlatma
             fi
           done

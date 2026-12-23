@@ -37,6 +37,7 @@ export default function BackupScreen() {
   };
 
   const save = () => {
+    if (busy) return;
     if (locked && password.length < MIN_PASSWORD) {
       notify('Parola kısa', `En az ${MIN_PASSWORD} karakter yaz.`);
       return;
@@ -73,6 +74,10 @@ export default function BackupScreen() {
     );
   };
 
+  const unlock = () => {
+    if (picked && openWith && !busy) run('yukle', () => restore(picked, openWith));
+  };
+
   const pick = () =>
     run('yukle', async () => {
       const text = await pickBackup();
@@ -96,7 +101,7 @@ export default function BackupScreen() {
             {locked ? (
               <>
                 <Field label="Parola" value={password} onChangeText={setPassword} {...passwordInput} />
-                <Field label="Parola yeniden" value={again} onChangeText={setAgain} {...passwordInput} />
+                <Field label="Parola yeniden" value={again} onChangeText={setAgain} {...passwordInput} returnKeyType="done" onSubmitEditing={save} />
                 <Notice>Parolanı bir yere not et. Unutursan bu yedeği kimse açamaz; uygulamada parola sıfırlama yok.</Notice>
               </>
             ) : (
@@ -114,12 +119,12 @@ export default function BackupScreen() {
         {picked ? (
           <>
             <Notice tone="bilgi">Bu yedek parolalı. Yedeği alırken yazdığın parolayı gir.</Notice>
-            <Field label="Parola" value={openWith} onChangeText={setOpenWith} autoFocus {...passwordInput} />
+            <Field label="Parola" value={openWith} onChangeText={setOpenWith} autoFocus {...passwordInput} returnKeyType="done" onSubmitEditing={unlock} />
             <Button
               testID="yedek-ac"
               title={busy === 'yukle' ? 'Açılıyor…' : 'Yedeği aç'}
               disabled={busy != null || !openWith}
-              onPress={() => run('yukle', () => restore(picked, openWith))}
+              onPress={unlock}
             />
           </>
         ) : null}

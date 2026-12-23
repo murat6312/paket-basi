@@ -32,6 +32,8 @@ export function Screen({ children, edges = ['top'] }: { children: ReactNode; edg
           contentContainerStyle={styles.screen}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
+          // Room for the iPhone's floating tab bar, which covered the last lines.
+          contentInsetAdjustmentBehavior="automatic"
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         >
           {children}

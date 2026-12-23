@@ -1,18 +1,34 @@
-# Run by the workflow at 21:00 with the app closed; not part of the numbered walk-through.
+# Started by the workflow just before 21:00 with the app closed; not part of the numbered walk-through.
 appId: com.mehmetmetintekin.kuryedefteri
 ---
-- swipe:
-    start: 15%, 0%
-    end: 15%, 85%
-- waitForAnimationToEnd
-- takeScreenshot: 6a-bildirim
-- tapOn: ".*Günü kaydet.*"
-# With another notification below it, the first tap only opens the pile.
+- extendedWaitUntil:
+    visible: ".*Günü kaydet.*"
+    timeout: 180000
 - tapOn:
     text: ".*Günü kaydet.*"
-    optional: true
+    retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: "Fotoğraflar"
     timeout: 15000
+    optional: true
+# Too late for the banner: open it from the list of notifications, where the first tap may only spread the pile.
+- runFlow:
+    when:
+      notVisible: "Fotoğraflar"
+    commands:
+      - takeScreenshot: 6a-ilk-dokunus
+      - swipe:
+          start: 15%, 0%
+          end: 15%, 85%
+      - waitForAnimationToEnd
+      - tapOn: ".*Günü kaydet.*"
+      - waitForAnimationToEnd
+      - takeScreenshot: 6b-liste
+      - tapOn:
+          text: ".*Günü kaydet.*"
+          optional: true
+- extendedWaitUntil:
+    visible: "Fotoğraflar"
+    timeout: 20000
 - waitForAnimationToEnd
-- takeScreenshot: 6b-acildi
+- takeScreenshot: 6c-acildi

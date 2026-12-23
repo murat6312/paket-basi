@@ -23,8 +23,7 @@ appId: com.mehmetmetintekin.kuryedefteri
 - assertVisible: ".*Bu yedek parolalı.*"
 - inputText: "deneme123"
 - takeScreenshot: 4c-parola-sorusu
-- tapOn:
-    id: yedek-ac
+- pressKey: Enter
 - extendedWaitUntil:
     visible: "Değiştir"
     timeout: 20000
@@ -53,11 +52,8 @@ appId: com.mehmetmetintekin.kuryedefteri
     index: 1
 - inputText: "deneme123"
 - takeScreenshot: 4g-parola-yazili
-- hideKeyboard:
-    optional: true
-- tapOn:
-    id: yedek-al
+- pressKey: Enter
 - extendedWaitUntil:
-    visible: "Kopyala"
+    visible: "Kopyala|Dosyalara Kaydet"
     timeout: 20000
 - takeScreenshot: 4h-kaydet
