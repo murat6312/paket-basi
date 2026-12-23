@@ -49,7 +49,7 @@ function phonePage([name, title, text, c]) {
       <div style="font-weight:800;font-size:84px;line-height:1.08;letter-spacing:-2px;color:${c.title};white-space:nowrap">${title}</div>
       <div style="font-weight:600;font-size:40px;line-height:1.3;margin-top:22px;color:${c.text};white-space:nowrap">${text}</div>
     </div>
-    <div class="phone" style="left:140px;top:372px;width:800px;padding:18px;border-radius:84px">
+    <div class="phone" style="left:140px;top:402px;width:800px;padding:18px;border-radius:84px">
       <img src="${screen(name)}" style="border-radius:66px">
     </div></body>`;
 }

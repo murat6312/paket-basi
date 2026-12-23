@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Renders the app icons from one SVG with headless Chrome (set CHROME to override the Windows path).
 //   node scripts/make-icons.js
-// Writes assets/images/{icon,android-icon-foreground,android-icon-background,android-icon-monochrome,splash-icon}.png
+// Writes assets/images/{icon,android-icon-foreground,android-icon-background,android-icon-monochrome,notification-icon,splash-icon}.png
 
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -54,4 +54,6 @@ render('icon', svg({ bg: ORANGE, paper: '#FFFFFF', scale: 1.3 }), 1024);
 render('android-icon-foreground', svg({ paper: '#FFFFFF', scale: 0.85 }), 512);
 render('android-icon-background', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="${ORANGE}"/></svg>`, 512);
 render('android-icon-monochrome', svg({ paper: '#000000', scale: 0.85 }), 512);
+// Android draws only the shape of a notification icon, at the size of the clock.
+render('notification-icon', svg({ paper: '#FFFFFF', scale: 1.7 }), 512);
 render('splash-icon', svg({ paper: '#FFFFFF', scale: 0.9 }), 512);

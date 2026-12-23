@@ -42,9 +42,15 @@ Günlük hatırlatma telefonun kendi bildirimidir. Bildirim için bir sunucu kul
 
 ### Yedek ve paylaşım
 
-Yedek aldığında uygulama kayıtlarını tek bir dosyaya yazar ve telefonun paylaşım ekranını açar. Dosyanın nereye gideceğini sen seçersin. Bu dosya şifreli değildir; kazanç ve masraf kayıtlarını açık halde içerir, o yüzden güvendiğin bir yere kaydet.
+Yedek aldığında uygulama kayıtlarını tek bir dosyaya yazar ve telefonun paylaşım ekranını açar. Dosyanın nereye gideceğini sen seçersin.
+
+İstersen yedeğe parola koyarsın. O zaman dosya telefonda şifrelenir ve parolayı bilmeyen açamaz. Parola hiçbir yere kaydedilmez ve gönderilmez; unutursan geliştirici de dosyayı açamaz. Parola koymazsan dosya kazanç ve masraf kayıtlarını açık halde içerir, o yüzden güvendiğin bir yere kaydet.
 
 Haftalık kartı paylaştığında da nereye gideceğini sen seçersin. "Tutarları gizle" seçeneği kartta para tutarlarını göstermez.
+
+### Puan verme
+
+Uygulama bir kez, mağazanın kendi puan verme penceresini açabilir. Bu pencereyi Google Play ya da App Store gösterir. Uygulama puan verip vermediğini öğrenmez.
 
 ### Telefonun kendi yedeği (Android)
 
@@ -69,7 +75,6 @@ Bu politika değişirse yeni hali aynı adreste yayınlanır ve "Son güncelleme
 - [AD SOYAD], [E-POSTA] ve [TARİH] doldurulacak. Buraya yazdığın ad ve e-posta herkese görünür.
 - Metnin konacağı herkese açık bir adres gerekli.
 - Abonelik açılırsa bir bölüm eklenmeli: satın almayı Google Play yürütür, kart bilgisi geliştiriciye gelmez; abonelik durumunu izleyen bir hizmet kullanılırsa onun işlediği bilgiler (anonim kullanıcı kimliği, satın alma kayıtları) yazılmalı.
-- Yedek dosyası şifrelenirse "Yedek ve paylaşım" bölümü değişmeli.
 - `app.json` içinde `android.allowBackup` kapatılırsa "Telefonun kendi yedeği" bölümü çıkarılmalı. Şu an ayar yok; Expo'nun belgesine göre varsayılan açık.
 - "Yazı okuma kütüphanesi" bölümü Google'ın "ML Kit Android data disclosure" sayfasına dayanıyor (10 Aralık 2026'da okundu). Sayfa, fotoğrafın ya da okunan yazının toplandığını listelemiyor. Kütüphane sürümü değişirse sayfayı yeniden oku.
 - Hesaplayıcı sayfasına "haber ver" formu ve sayaç eklenirse o sayfa e-posta ve ziyaret bilgisi toplar; onun için ayrı bir not gerekir.

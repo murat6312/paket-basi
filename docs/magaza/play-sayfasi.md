@@ -26,7 +26,7 @@ Brüt değil, masraflardan sonra cebine kalan: günlük net ve saat başı kazan
 Platform uygulaması sana brüt kazancını gösterir. Kurye Defteri yakıt, bakım ve aylık sabit giderlerden sonra cebine kalanı ve saat başı net kazancını gösterir.
 
 Yazmadan kayıt
-Akşam, kazanç ekranının görüntüsünü ve gün içinde çektiğin yakıt ya da servis fişlerini seç. Uygulama yazıları telefonda okur ve her fotoğrafı bir kazanç ya da masraf kaydına çevirir. Sen rakamlara bakıp "hepsini kaydet"e basarsın. Banka uygulamasındaki hesap hareketlerinin görüntüsünden haftalık ödemeleri ve kartla aldığın yakıtı da çıkarır. İstersen her şeyi elle de girebilirsin.
+Akşam, kazanç ekranının görüntüsünü ve gün içinde çektiğin yakıt ya da servis fişlerini seç. Uygulama yazıları telefonda okur ve her fotoğrafı bir kazanç ya da masraf kaydına çevirir. Ödemeler listesinin görüntüsünden bir haftanın bütün günleri, vardiya geçmişinden çalıştığın saatler tek seferde gelir. Sen rakamlara bakıp "hepsini kaydet"e basarsın. Banka uygulamasındaki hesap hareketlerinin görüntüsünden haftalık ödemeleri ve kartla aldığın yakıtı da çıkarır. İstersen her şeyi elle de girebilirsin.
 
 Cebine kalan
 • Günlük, haftalık, aylık ve yıllık net kazanç
@@ -44,7 +44,7 @@ Haftalık kart
 Haftanı tek bir görsel olarak paylaş. "Tutarları gizle" seçeneğiyle yalnız gün, saat ve paket sayısı görünür.
 
 Kayıtların sende
-Hesap açmazsın. Kayıtların telefonunda durur. Yedek dosyasını nereye kaydedeceğini sen seçersin.
+Hesap açmazsın. Kayıtların telefonunda durur. Yedek dosyasını nereye kaydedeceğini sen seçersin; istersen parola koyarsın.
 
 Kurye Defteri hiçbir teslimat platformuna bağlı değildir ve platform uygulamalarına erişmez; yalnız senin seçtiğin fotoğrafları okur.
 ```
@@ -63,23 +63,28 @@ Günlük kayıt ve son 30 günün özeti ücretsizdir. Tüm geçmiş, karşıla�
 
 ## Görseller
 
-| Görsel | Ölçü | Durum |
+Hepsi hazır, `docs/magaza/gorseller/` içinde. Play Console'a bu sırayla yükle.
+
+| Dosya | Ölçü | Üstündeki yazı |
 | --- | --- | --- |
-| Uygulama simgesi | 512 × 512, 32 bit PNG | Simge var (`app/assets/images/icon.png`); bu ölçüde dışa aktarılacak |
-| Öne çıkan görsel | 1024 × 500, JPEG ya da saydamsız PNG | Yok, hazırlanacak |
-| Telefon ekran görüntüleri | 2 ile 8 arası, 9:16 dikey | Yeniden çekilecek |
+| `simge.png` | 512 × 512 | (uygulama simgesi) |
+| `one-cikan.png` | 1024 × 500 | Kurye Defteri. Brüt değil, masraflardan sonra cebine kalan. |
+| `telefon-1.png` | 1080 × 1920 | Bugün cebine kalan |
+| `telefon-2.png` | 1080 × 1920 | Yazma, görüntüyü seç |
+| `telefon-3.png` | 1080 × 1920 | Hafta, ay, yıl |
+| `telefon-4.png` | 1080 × 1920 | Hangi gün, hangi ilçe? |
+| `telefon-5.png` | 1080 × 1920 | Para nereye gitti? |
+| `telefon-6.png` | 1080 × 1920 | Vergi tahmini |
+| `telefon-7.png` | 1080 × 1920 | Haftanı paylaş |
 
-`docs/` içindeki ekran görüntüleri bu daldan önce çekildi. İlçe ve günün saati sıralamaları ile kilometre başı maliyet onlarda görünmüyor. Yenileri emülatörde, uydurma test verisiyle çekilmeli.
+Görsellerdeki kazançlar, ilçeler ve platform adları uydurma; marka adı geçmiyor.
 
-Önerilen sıra ve alt yazılar:
+### Yeniden çekmek için
 
-1. Bugün: "Bugün cebine kalan"
-2. Fotoğraftan kayıt: "Ekran görüntüsünü seç, uygulama okusun"
-3. Özet: "Hafta, ay, yıl: net ve saat başı net"
-4. Karşılaştır: "Hangi platform, hangi gün, hangi ilçe?"
-5. Banka hareketleri: "Haftalık ödemeler tek görüntüden"
-6. Vergi tahmini: "2026 dilimleriyle tahmin"
-7. Haftalık kart: "Haftanı paylaş, istersen tutarları gizle"
+1. `node scripts/demo-backup.js demo.json <dün>` ile örnek yedeği hazırla, emülatörde Ayarlar › Yedek'ten geri yükle.
+2. `app/test-fixtures/scans/magaza-*.png` görüntülerini galeriden seç, "Hepsini kaydet"e bas (bu görüntülerin tarihi 23 Aralık 2026; başka gün çekersen `.html` dosyalarındaki tarihi değiştir).
+3. Ekranları 1080 × 2400 çek, `docs/ekran/` içine aynı adlarla koy.
+4. `node scripts/make-store-images.js`
 
 ## Sende olan seçimler
 

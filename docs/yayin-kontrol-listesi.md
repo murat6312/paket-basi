@@ -15,20 +15,19 @@ Kodla, testle ya da taslak metinle kapatılabilen eksikler bu dalda kapatıldı.
 | Mağaza sayfası | Metni onaylamak, kategori ve iletişim e-postası seçmek (`docs/magaza/play-sayfasi.md`) |
 | Abonelik | Fiyat ve deneme kararı, Play'de abonelik ürünü, abonelik hizmeti hesabı (`docs/abonelik.md`) |
 | iPhone | Apple Developer Program üyeliği: yılda 99 ABD doları. Uygulama bir iPhone'da hiç çalıştırılmadı |
-| Gerçek ekran görüntüleri | Kuryelerden gerçek kazanç ekranı görüntüleri; yapım dokümanındaki 5 kurye görüşmesi |
+| Gerçek ekran görüntüleri | Yemeksepeti kurye uygulamasınınkiler geldi ve okunuyor (23 Aralık 2026). Trendyol Go, Getir ve Migros Hemen kuryelerinden kazanç ekranı görüntüleri; yapım dokümanındaki 5 kurye görüşmesi |
+| Paket adı | `com.mehmetmetintekin.kuryedefteri`. Mağazaya ilk yükleme yapıldıktan sonra değiştirilemez |
 | Vergi tahmini | Hesabı bir mali müşavire göstermek |
 | Hesaplayıcı sayfası | "Haber ver" formunun adresi, sayaç hesabı ve sayfanın yayınlanacağı yer |
 | Kâr haritası | Sunucu ve açık rıza gerektiriyor. Yapım dokümanındaki eşik (tek şehirde haftada en az 5 gün kayıt giren 300 kurye) dolmadan başlamıyor. Telefondaki karşılığı bu dalda var: Karşılaştır sekmesi kendi ilçelerini ve saatlerini sıralıyor |
 
-## Açık iki teknik seçim
+## Açık teknik seçim
 
-- Yedek dosyasının şifrelenmesi. Yapım dokümanı "şifreli tek dosya" diyor; yedek şu an düz metin. Şifreleme yeni bir paket ve bir karar istiyor: parola unutulursa yedek açılamaz.
 - Android'in cihaz yedeği. `app.json` içinde `android.allowBackup` ayarı yok; Expo'nun belgesine göre varsayılan açık. Açık kalırsa telefon değiştiren kurye kayıtlarını geri alabilir; kapatılırsa kayıtlar telefondan hiç çıkmaz. Dokunmadım.
 
-## Emülatör ya da telefon gerekenler
+## Gerçek telefon gerekenler
 
-Bu ortamda emülatör yok. Aşağıdakiler bilgisayarındaki emülatörde yapılmalı:
+Android emülatöründe bütün ekranlar denendi. Kalanlar:
 
-- Yeni ekranları denemek: kayıt formunda ilçe ve başlangıç saati, fotoğraf kartlarında ilçe, Karşılaştır'da ilçe ve günün saati sıralamaları, Özet'te kilometre başı maliyet, Abonelik ekranı, Ayarlar'daki gizlilik notu.
-- Eski sürümden güncelleme: önce ana daldaki sürümle birkaç kayıt gir, sonra bu dalı kur; kayıtlar duruyor mu bak. Şema değişikliği yalnız Node'un kendi SQLite'ında test edildi.
-- Mağaza için yeni ekran görüntüleri ve öne çıkan görsel.
+- Bir kuryenin kendi Android telefonunda birkaç gün kullanması: kendi ekran görüntüleri, akşam hatırlatması, telefonun pil tasarrufu.
+- iPhone'da ilk çalıştırma. Fotoğraf okuma iPhone'da Apple'ın kendi özelliğini kullanıyor; sonuçları hiç görülmedi.

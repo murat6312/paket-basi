@@ -219,7 +219,7 @@ function PhotoHeader({ photo, count, onGuide }: { photo: Photo; count: number; o
                 : 'Yeni kayıt yok';
   return (
     <View style={{ flexDirection: 'row', gap: 12, paddingTop: 6 }}>
-      <Image source={{ uri: photo.uri }} style={{ width: 48, height: 72, borderRadius: 10, backgroundColor: c.line }} contentFit="cover" accessibilityLabel="Seçtiğin görüntü" />
+      <Image source={{ uri: photo.uri }} style={{ width: 48, height: 72, borderRadius: 10, backgroundColor: c.line }} contentFit="cover" contentPosition="top" accessibilityLabel="Seçtiğin görüntü" />
       <View style={{ flex: 1, gap: 4, justifyContent: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {photo.status === 'okunuyor' ? <ActivityIndicator size="small" color={c.accent} /> : null}

@@ -8,26 +8,36 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 
 | Part | Status |
 | --- | --- |
-| Mobile app (`app/`): photo entry, manual entry, monthly fixed costs, summaries, comparison, reminder, backup | Built. Verified end to end on the Android emulator (2026-12-10). |
-| Income tax estimate (2026 brackets), shareable weekly card, app icon | Built and verified on the emulator (2026-12-10) |
-| District and start time on an entry, comparison by district and time of day, cost per kilometre | Built. Unit tests, type check, lint and the Android and iOS JavaScript bundles pass; not yet run on an emulator or phone. |
-| iOS | Same code. An EAS iOS simulator build is the compile check; not yet run on an iPhone. |
-| Subscription | App side built with sales switched off: nothing is locked and nothing can be bought (`docs/abonelik.md`). Not yet run on a device. |
+| Android app (`app/`) | Built. A release build was tried end to end on the Android emulator (2026-12-23). Not yet used on a courier's own phone. |
+| Reading the Yemeksepeti courier app | Works on ten photos of a real courier's phone: payments list, week total, shift history (2026-12-23). |
+| Reading Trendyol Go, Getir and Migros Hemen courier apps | Built on made-up screens only; no real screenshot has been available yet. |
+| iOS | Same code. An EAS simulator build compiles, including both native modules (2026-12-23). The app has never run on an iPhone. |
+| Subscription | App side built with sales switched off: nothing is locked and nothing can be bought (`docs/abonelik.md`). |
 | Earnings map (shared, across couriers) | Not started. It needs a server and consent; the Compare tab ranks the courier's own districts on the phone. |
-| Store listing, privacy policy, data safety answers | Turkish drafts in `docs/magaza/`; what is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
+| Store listing | Turkish text, privacy policy, data safety answers, icon, feature graphic and seven phone images in `docs/magaza/`. What is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
 | Demand-test calculator (`hesaplayici/`) | Built and tested; not deployed |
+
+Application ID on both platforms: `com.mehmetmetintekin.kuryedefteri`.
 
 ## App
 
 | Today | Photo entry | Summary | Compare |
 | --- | --- | --- | --- |
-| ![Today](docs/app-bugun.png) | ![Photo entry](docs/app-tara.png) | ![Summary](docs/app-ozet.png) | ![Compare](docs/app-karsilastir.png) |
+| ![Today](docs/ekran/bugun.png) | ![Photo entry](docs/ekran/tara.png) | ![Summary](docs/ekran/ozet.png) | ![Compare](docs/ekran/karsilastir.png) |
 
-| Tax estimate | Weekly card |
-| --- | --- |
-| ![Tax estimate](docs/app-vergi.png) | ![Weekly card](docs/app-paylas.png) |
+| Where the money went | Tax estimate | Weekly card | First launch |
+| --- | --- | --- | --- |
+| ![Expense breakdown](docs/ekran/masraf.png) | ![Tax estimate](docs/ekran/vergi.png) | ![Weekly card](docs/ekran/paylas.png) | ![First launch](docs/ekran/tanitim.png) |
 
-All figures in the screenshots come from synthetic test images (`app/test-fixtures/scans/`), not from real couriers.
+| Dark mode | Backup with a password | Settings |
+| --- | --- | --- |
+| ![Dark mode](docs/ekran/koyu.png) | ![Backup](docs/ekran/yedek.png) | ![Settings](docs/ekran/ayarlar.png) |
+
+All figures, places and platform names in the screenshots are made up (`app/scripts/demo-backup.js` and `app/test-fixtures/scans/`), not from real couriers.
+
+### First launch
+
+Four short steps: what the app does, which platforms the courier works for, the monthly bills, and which screens to photograph, with an optional evening reminder. Every step can be skipped, and Settings can show it again.
 
 ### How photo entry works
 
@@ -36,26 +46,39 @@ flowchart LR
   A[Screenshot or receipt photo] --> B[Photo picker, multi-select<br/>no gallery permission]
   B --> C[TextReader native module<br/>ML Kit on Android, Vision on iOS]
   C --> D[Lines with positions]
-  D --> E[parseScan: rows, keywords, amounts]
+  D --> D2[Tilt removed: photos of a screen are rarely straight]
+  D2 --> E[scanPhoto: rows, keywords, amounts]
   E --> F{Kind}
+  F -->|courier app: payments list| P[One income draft per day, checked against the week's total]
+  F -->|courier app: shift history| Q[Hours and start time, added to that day's income]
   F -->|earnings screen| G[Income draft: platform, gross, tip, packages, hours, date]
   F -->|receipt| H[Expense draft: type, total, liters, date]
   F -->|unclear| I[Expense draft 'other' with the largest amount]
-  G & H & I --> J[Editable card; duplicates flagged]
+  G & H & I & P & Q --> J[Editable card; duplicates flagged]
   J --> K[(SQLite on the phone)]
 ```
 
 - **Rows:** OCR lines on the same visual row are joined, so a label on the left and an amount on the right belong together. A value printed under its label is also found.
 - **Amounts:** Turkish formats (`1.234,56`, `₺2.100`, `*399,97`, `1 234,50`). Dates and clock times are never read as money.
-- **Earnings screens:** the platform is recognized by name. The total comes from labels such as "Toplam kazanç", "Kazanç" or "Hakediş". When the listed parts add up to the total, the tip is kept apart, so it is not counted twice. Packages and hours are also read ("9 sa 15 dk", "7:30", "8,5 saat").
+- **Earnings screens:** the platform is recognized by name. The total comes from labels such as "Toplam kazanç", "Kazanç" or "Hakediş". When the listed parts add up to the total, the tip is kept apart, so it is not counted twice. The same check catches a lira sign read as a digit ("₺80,00" as "680,00"). Packages and hours are also read ("9 sa 15 dk", "7:30", "8,5 saat").
 - **Receipts:** the type comes from keywords (fuel brands and words such as "benzin" or "motorin" mean fuel; "servis" or "zincir" mean maintenance). The amount comes from the TOPLAM line, never TOPKDV. Liters are read for fuel.
 - **Date:** read from the photo first, then from the screenshot's file name or EXIF, then today.
 - Text recognition runs offline. The photo and the text read from it stay on the phone, and the app's own code makes no network call. On Android, Google's ML Kit library sends Google diagnostics and usage metrics about itself (device model, app version, a per-installation ID, timings, error codes), according to Google's ML Kit data disclosure page; the Play data safety form has to declare that (`docs/magaza/veri-guvenligi-formu.md`).
 - Reading platform apps directly (screen reading, accessibility access) is deliberately not used.
 
-### Bank and wallet statements
+### Yemeksepeti courier app
 
-![Bank statement scan](docs/app-banka.png)
+`src/features/scan/rider.ts` reads three screens of the courier app. The photos can be picked together, in any order.
+
+- **Payments list (Menü › Ödemeler):** each day with an amount becomes one income card with its package count. The hourly average is never taken as a day's income, and rows cut off at the edge are left out.
+- **Week total:** when the days of that week are also there, the app compares them. If they add up, the total is not saved again. If only the package counts differ, a digit was probably misread and the card says so.
+- **Shift history (Slotlar › Geçmiş):** the day's hours, first start time and district are added to that day's income, whether it is still a card or already in the ledger.
+- **Other screens** (menu, open shifts) hold no earnings. The app says which screens to add instead.
+- **Dates:** "10 Ara Per" is checked against the weekday. If the day number was misread but the weekday and its neighbours settle it, the app fills it in and asks the courier to check.
+
+Photos taken at an angle work: the native module returns the tilt of every line, and `levelLines` turns the page straight before rows are joined.
+
+### Bank and wallet statements
 
 Platforms pay couriers weekly by bank transfer, and fuel is usually paid by card. So one screenshot of the bank app's transaction list can hold a whole week. `src/features/scan/statement.ts` turns each relevant row into its own card:
 
@@ -73,19 +96,15 @@ Platforms pay couriers weekly by bank transfer, and fuel is usually paid by card
 
 A known gap: if the courier collected cash from customers, the platform deducts it from the payout. In that case the bank shows less than the courier earned, and the card says so.
 
-### Real-image research (2026-12-10)
+### Real images
 
-- **Earnings screens:** real courier earnings screenshots are practically absent from the open web. Store listings are marketing images:
-  - [Yemeksepeti Express Kurye](https://play.google.com/store/apps/details?id=com.logistics.rider.yemeksepeti), 100K+ installs: its listing shows an order card, not earnings.
-  - [Getir MDU](https://play.google.com/store/apps/details?id=com.getir.mdu), 100K+ installs: its listing shows menus.
-  - Forum posts give figures as text.
-- **Bank layouts:** these are generic, so bank screenshots are the most dependable input.
-- **Downloaded images:** store images are kept out of git (`app/test-fixtures/real/`, made with `scripts/play-info.js`) because others own them.
-- **New courier-only trackers** found in the same search, each with 10+ installs: [Motokasa](https://play.google.com/store/apps/details?id=com.aistudio.kuryekasasi.trkxmp) and [Kurye Cebi](https://play.google.com/store/apps/details?id=com.ga66studios.kurye_cebi) (both November 2026), and "kurye kazanç".
+- **Yemeksepeti:** a courier photographed ten screens of the app on a phone with a cracked screen (December 2026). The photos and the raw text read from them stay out of git (`app/test-fixtures/real/`). Five of them are in the tests with every amount and the district replaced (`test-fixtures/ocr/ys-*.json`).
+- **Other platforms:** real courier earnings screenshots are practically absent from the open web; store listings are marketing images and forum posts give figures as text (searched 2026-12-10).
+- **Bank layouts:** these are generic, so bank screenshots are a dependable input for every platform.
 
 ### OCR regression fixtures
 
-`test-fixtures/ocr/*.json` is the raw ML Kit output for the six synthetic images, read on the emulator. `ocr-fixtures.test.ts` checks that every parser change still gives the results verified on the device. In development builds, the photo screen logs `OCR_JSON …` for each image, so a new real photo can become a test case in one step.
+`test-fixtures/ocr/*.json` is raw ML Kit output read on the emulator: six synthetic images and five photos of the real courier app. `ocr-fixtures.test.ts` checks that every parser change still gives the results verified on the device. In development builds, the photo screen logs `OCR_JSON …` for each image, so a new real photo can become a test case in one step.
 
 ### Money rules
 
@@ -115,22 +134,38 @@ The plan is a free tier (daily entries, summaries for the last 30 days) and a pa
 
 ### Weekly card
 
-The card is a square image of the last seven days (a calendar week would be empty on a Monday): net, net per hour, days worked and the best platform. It is shared through the system share sheet. "Hide amounts" leaves only days, hours and packages, as the switch says, so a courier can post it in a group.
+The card is an image of the last seven days (a calendar week would be empty on a Monday): net, net per hour, days worked and the best platform. It is shared through the system share sheet. "Hide amounts" leaves only days, hours and packages, as the switch says, so a courier can post it in a group.
+
+### Backup
+
+The backup is one file that the courier sends wherever they like. A password is optional:
+
+- With a password, the file is encrypted on the phone: PBKDF2 (600,000 rounds) turns the password into a key, and AES-256-GCM (`expo-crypto`) encrypts the text. The key is made in a small native module (`modules/password-key`), because the same work in JavaScript took over nine seconds. A wrong password or a damaged file is refused.
+- The password is stored nowhere, so a forgotten one cannot be reset. The screen says so.
+- Without a password the file is readable by anyone who has it. The screen says that too.
+- Backups from earlier versions still open.
+
+Rules and tests: `src/features/backup-lock.ts`, `src/features/backup.test.ts`.
 
 ### Project structure
 
 ```
 app/
   modules/text-reader/      Expo native module: ML Kit (Kotlin) + Vision (Swift)
-  src/app/                  Screens (expo-router): tabs, income/expense forms, photo entry, fixed costs
+  modules/password-key/     Expo native module: backup password to encryption key
+  plugins/                  Expo config plugin: accent colour of Android's own dialogs
+  src/app/                  Screens (expo-router): first launch, tabs, income/expense forms, photo entry, fixed costs, backup
+  src/ui/                   Theme (light and dark), typeface, cards, buttons, charts, icons
   src/features/ledger/      Types, SQLite schema and queries, summaries (calc.ts)
-  src/features/scan/        OCR text → draft (parse.ts), draft ↔ form (draft.ts)
+  src/features/scan/        OCR text → draft (parse.ts, statement.ts, rider.ts), draft ↔ form (draft.ts), picked photos (batch.ts)
   src/features/tax/         Income tax estimate (rules per year)
   src/features/premium/     Free and paid rules, the store interface, the lock card
-  src/features/             Daily reminder, JSON backup
+  src/features/             Daily reminder, backup, first launch, rating prompt
   src/lib/                  Money and date helpers (Turkish formats)
   test-fixtures/scans/      Synthetic earnings screens and receipts (HTML + PNG)
   scripts/drive-android.js  Emulator helper: screenshot, tap by text
+  scripts/demo-backup.js    80 days of made-up records as a backup file
+  scripts/make-store-images.js  Store images from docs/ekran
 ```
 
 Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sqlite, expo-image-picker, expo-notifications.
@@ -140,33 +175,27 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 226 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, bank statements, real-OCR fixtures, drafts, backup, tax, subscription rules, database migrations
+npm test            # 264 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
 npm run typecheck   # writes the typed routes (.expo/types) with `expo customize tsconfig.json`, then runs tsc; a stale .expo/types makes plain tsc fail
-npx expo lint
+npx eslint src modules plugins
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
 ```
 
 On the Windows emulator, `adb reverse` did not work. The fix is to point the debug build at Metro through the emulator's host alias: set the app's `debug_http_host` to `10.0.2.2:<port>`.
 
-### Verified on the emulator (2026-12-10)
+### Verified on the emulator (2026-12-23)
 
-- Picked four test images at once:
-  - Earnings screen 1: gross 2,450, tip 120, 9.25 h and 38 packages, all read correctly.
-  - Earnings screen 2: gross 1,840.75, tip 60, 7.5 h and 27 packages, all read correctly. The first run read the hours wrong (a date on the shift row was taken as a time); it is fixed and covered by a test.
-  - Fuel receipt: 399.97 TL, 7.812 L.
-  - Service receipt: 1,500 TL, filed as maintenance.
-- "Save all" stored four records. Today, week and month totals matched hand calculations.
-- Monthly fixed costs, manual entry with pre-filled platform and hours, edit and delete, a daily reminder at 21:00 (alarm scheduled), JSON backup export (file contents checked) and the camera flow all work.
+- **First launch:** all four steps, with two platforms switched off, two monthly bills entered and the 21:00 reminder chosen.
+- **Real courier photos:** three photos picked first, then two more. The hours joined the right day, six days were saved in one tap, and picking the same list again added nothing. The app pointed out the one misread package count (6 instead of 16).
+- **Made-up photos:** an earnings screen, a fuel receipt and a lunch receipt, saved together. The day's net matched a hand calculation (2,420 − 366 − 160 − 408 = 1,486 TL).
+- **Bank statement:** four rows became cards, two unrelated rows were skipped, and a weekly payout next to daily entries was flagged as counted twice.
+- **Backup:** with a password it takes about 1.4 seconds. Mismatched passwords and a wrong password are refused. A file encrypted outside the app (Node's own PBKDF2 and AES) opens, so the format is the standard one. Restoring replaced the records after a confirmation.
+- **Update:** installing a new build over the old one kept the records.
+- **Reminder:** the notification came at its time (emulator clock moved forward), set itself again for the next day, and tapping it opened the photo picker.
+- **Entries by hand:** an income added and deleted, an expense added, a yearly fee turned into its monthly share; the totals matched.
+- **Screens:** every screen in the light theme; the tabs, forms and weekly card in the dark theme too.
 
-- Restore from a backup file picked in Downloads: an entry added after the backup disappeared and the earlier records stayed.
-- The reminder notification fired, after moving the emulator clock past its window. The alarm is inexact (up to 1 hour late) because the exact-alarm permission is deliberately not requested. Tapping the notification opened the photo picker.
-- Tax settings screen, tax lines on Summary, the weekly card with and without amounts, and sharing it as an image.
-
-**Not verified yet:** real platform screenshots (their exact layouts are unknown) and running on an iPhone.
-
-### Added on 2026-12-11, not yet run on a device
-
-District and start time (entry form and photo cards), the two new Compare rankings, cost per kilometre, the subscription screen and its locks, the privacy note in Settings, and schema migration 2. They were checked without a device: `npm test`, `npx tsc --noEmit`, `npx expo lint`, and `npx expo export` for Android and iOS (the JavaScript bundles build). The database tests run the real schema and queries on Node's built-in SQLite (Node 22.5 or newer; skipped on older versions), including an update from the first release's schema. `docs/yayin-kontrol-listesi.md` lists what to try on the emulator.
+**Not verified yet:** a courier's own phone, an iPhone, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
 
 ## Demand-test calculator
 

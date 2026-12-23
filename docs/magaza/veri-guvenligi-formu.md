@@ -15,7 +15,7 @@ Tanımlar Google'ın "Provide information for Google Play's Data safety section"
 | Kazanç, masraf, sabit gider kayıtları | Hayır | Telefondaki veritabanında durur |
 | İlçe, başlangıç saati, not | Hayır | Elle yazılan metin; konum izni yok |
 | Seçilen fotoğraflar ve okunan yazı | Hayır | Yazı telefonda okunur; uygulama kodunda ağ çağrısı yok |
-| Yedek dosyası, haftalık kart | Yalnız kullanıcı paylaşırsa | Telefonun paylaşım ekranı; hedefi kullanıcı seçer |
+| Yedek dosyası (istenirse parolalı), haftalık kart | Yalnız kullanıcı paylaşırsa | Telefonun paylaşım ekranı; hedefi kullanıcı seçer |
 | ML Kit tanılama ve kullanım ölçümleri (Android) | Evet | Kütüphane Google'a gönderir |
 
 Son satır Google'ın "ML Kit Android data disclosure" sayfasına dayanıyor. Uygulamadaki sürüm `com.google.mlkit:text-recognition:16.0.1`, yani modeli uygulamanın içinde gelen sürüm. Sayfaya göre toplananlar: cihaz bilgisi (üretici, model, işletim sistemi sürümü), uygulama bilgisi (paket adı, sürüm), kuruluma özel kimlik, hız ölçümleri, ayarlar, girdi ve çıktının boyutu, olay türü, hata kodları. Amaç: tanılama ve kullanım analizi. Aktarım HTTPS ile şifreli. Sayfa bu verinin üçüncü taraflara aktarılmadığını söylüyor.
