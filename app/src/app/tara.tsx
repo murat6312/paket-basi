@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { type LedgerData, saveExpense, saveWorkEntry } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
@@ -20,6 +20,7 @@ import { Icon, IconDisc } from '@/ui/icons';
 import { Button, Card, Chips, closeForm, Field, Label, Notice, Screen, Segmented, Txt } from '@/ui/kit';
 import { PlatformDisc } from '@/ui/PlatformDisc';
 import { ScreenGuide } from '@/ui/ScreenGuide';
+import { notify } from '@/ui/notify';
 import { useColors } from '@/ui/theme';
 import TextReader from '../../modules/text-reader';
 
@@ -42,7 +43,7 @@ export default function ScanScreen() {
     if (from === 'kamera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert('Kamera izni gerekli', 'Fişin fotoğrafını çekmek için kamera iznini ver ya da galeriden seç.');
+        notify('Kamera izni gerekli', 'Fişin fotoğrafını çekmek için kamera iznini ver ya da galeriden seç.');
         return;
       }
       result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
@@ -130,7 +131,7 @@ export default function ScanScreen() {
   const saveAll = async () => {
     const missing = await save(toSave, hoursToSave);
     if (missing > 0) {
-      Alert.alert('Eksik ya da okunamayan alan var', `${missing} kartta tutar boş ya da bir alan okunamadı. Düzeltip tek tek kaydedebilirsin.`);
+      notify('Eksik ya da okunamayan alan var', `${missing} kartta tutar boş ya da bir alan okunamadı. Düzeltip tek tek kaydedebilirsin.`);
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -156,7 +157,7 @@ export default function ScanScreen() {
           if (saving) return;
           const read = readForm(item.form);
           if (read.ok) save([item], []);
-          else Alert.alert(read.problem.title, read.problem.message);
+          else notify(read.problem.title, read.problem.message);
         }}
       />
     );

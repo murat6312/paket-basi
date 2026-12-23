@@ -10,6 +10,7 @@ import { type Day, formatClock, today } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, Screen } from '@/ui/kit';
+import { notify } from '@/ui/notify';
 
 export default function WorkEntryScreen() {
   const { id, gun } = useLocalSearchParams<{ id?: string; gun?: string }>();
@@ -50,7 +51,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
   const save = async () => {
     const read = readWork({ gross, tips, packages, hours, start, km });
     if (!read.ok) {
-      Alert.alert(read.problem.title, read.problem.message);
+      notify(read.problem.title, read.problem.message);
       return;
     }
     await saveWorkEntry(

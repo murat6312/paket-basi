@@ -21,12 +21,11 @@ const toDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDat
 const end = last ? new Date(`${last}T12:00:00`) : new Date();
 const TL = 100;
 
+// Made-up names: other companies' brands do not belong in store screenshots.
 const platforms = [
-  { id: 1, name: 'Trendyol Go', color: '#F27A1A', active: true, perHour: 292 },
-  { id: 2, name: 'Yemeksepeti', color: '#EA004B', active: true, perHour: 318 },
-  { id: 3, name: 'Getir', color: '#5D3EBC', active: true, perHour: 268 },
-  { id: 4, name: 'Migros Hemen', color: '#FF7F00', active: false },
-  { id: 5, name: 'Diğer', color: '#868E96', active: false },
+  { id: 1, name: 'A Platformu', color: '#1971C2', active: true, perHour: 292 },
+  { id: 2, name: 'B Platformu', color: '#0B7285', active: true, perHour: 318 },
+  { id: 3, name: 'C Platformu', color: '#5F3DC4', active: true, perHour: 268 },
 ];
 const byWeekday = [1.06, 1.15, 0.9, 0.94, 0.96, 1.18, 1.22]; // Sunday first; Monday is a good day
 const areas = [

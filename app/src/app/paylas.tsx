@@ -1,6 +1,6 @@
 import * as Sharing from 'expo-sharing';
 import { type ComponentRef, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { byPlatform, summarize } from '@/features/ledger/calc';
@@ -8,6 +8,7 @@ import { useLedger } from '@/features/ledger/LedgerProvider';
 import { addDays, formatDayShort, today } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { Button, Card, Screen, SwitchRow, Txt } from '@/ui/kit';
+import { notify } from '@/ui/notify';
 
 // Fixed colours, so the shared image looks the same in dark mode.
 const ORANGE = '#C73E0A';
@@ -31,7 +32,7 @@ export default function ShareWeekScreen() {
       const uri = await captureRef(card, { format: 'png', quality: 1 });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Haftanı paylaş' });
     } catch (e) {
-      Alert.alert('Paylaşılamadı', e instanceof Error ? e.message : String(e));
+      notify('Paylaşılamadı', e instanceof Error ? e.message : String(e));
     }
   };
 

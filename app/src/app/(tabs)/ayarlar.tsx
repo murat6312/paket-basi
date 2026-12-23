@@ -1,7 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { addPlatform, setPlatformActive, setSetting } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
@@ -13,6 +12,7 @@ import { formatTL } from '@/lib/money';
 import { IconDisc } from '@/ui/icons';
 import { Button, Card, Chips, Field, Label, ListRow, Screen, SwitchRow, Title } from '@/ui/kit';
 import { PlatformDisc } from '@/ui/PlatformDisc';
+import { notify } from '@/ui/notify';
 
 const PLATFORM_NAME_MAX = 24;
 
@@ -27,7 +27,7 @@ export default function SettingsScreen() {
 
   const chooseReminder = async (value: string) => {
     if (!(await setDailyReminder(value))) {
-      Alert.alert('Bildirim izni yok', 'Hatırlatma için telefon ayarlarından bildirim iznini aç.');
+      notify('Bildirim izni yok', 'Hatırlatma için telefon ayarlarından bildirim iznini aç.');
       return;
     }
     await setSetting(db, 'hatirlatma', value);
@@ -39,7 +39,7 @@ export default function SettingsScreen() {
       await task();
       await refresh();
     } catch (e) {
-      Alert.alert('Olmadı', e instanceof Error ? e.message : String(e));
+      notify('Olmadı', e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -102,7 +102,7 @@ export default function SettingsScreen() {
             const name = newPlatform.replace(/\s+/g, ' ').trim().slice(0, PLATFORM_NAME_MAX);
             const same = data.platforms.find((p) => fold(p.name) === fold(name));
             if (same) {
-              Alert.alert('Bu platform zaten var', same.active ? `“${same.name}” listede.` : `“${same.name}” listede ama kapalı; anahtarından açabilirsin.`);
+              notify('Bu platform zaten var', same.active ? `“${same.name}” listede.` : `“${same.name}” listede ama kapalı; anahtarından açabilirsin.`);
               return;
             }
             run(async () => {
@@ -119,7 +119,7 @@ export default function SettingsScreen() {
           start={<IconDisc name="gizlilik" />}
           title="Gizlilik"
           onPress={() =>
-            Alert.alert(
+            notify(
               'Gizlilik',
               'Hesap açmazsın. Kazançların, masrafların ve fotoğraflardan okunan yazılar yalnız bu telefonda durur; uygulama bunları hiçbir sunucuya göndermez. Yedek dosyasını nereye kaydedeceğini sen seçersin.',
             )

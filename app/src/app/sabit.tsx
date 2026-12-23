@@ -9,6 +9,7 @@ import { formatMonth, today } from '@/lib/dates';
 import { formatTL, numberSuffix } from '@/lib/money';
 import { IconDisc } from '@/ui/icons';
 import { Body, Button, Card, Chips, Field, Label, ListRow, Screen, Segmented } from '@/ui/kit';
+import { notify } from '@/ui/notify';
 
 const FIXED_TYPES: ExpenseType[] = ['bagkur', 'muhasebeci', 'sigorta', 'telefon', 'oda', 'diger'];
 
@@ -30,7 +31,7 @@ export default function RecurringScreen() {
   const add = async () => {
     const read = readAmount(amount, 'Tutar', 'Ödediğin tutarı yaz.');
     if (!read.ok || read.value === 0) {
-      Alert.alert(read.ok ? 'Tutar sıfır' : read.problem.title, read.ok ? 'Ödediğin tutarı yaz.' : read.problem.message);
+      notify(read.ok ? 'Tutar sıfır' : read.problem.title, read.ok ? 'Ödediğin tutarı yaz.' : read.problem.message);
       return;
     }
     const k = read.value;

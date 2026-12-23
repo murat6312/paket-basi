@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { INTRO_SETTING } from '@/features/intro';
@@ -12,6 +12,7 @@ import { REMINDER_TIMES, setDailyReminder } from '@/features/reminder';
 import { today } from '@/lib/dates';
 import { Body, Button, Card, Chips, Field, Label, Receipt, ReceiptDivider, ReceiptLine, Txt } from '@/ui/kit';
 import { ScreenGuide } from '@/ui/ScreenGuide';
+import { notify } from '@/ui/notify';
 import { useColors } from '@/ui/theme';
 
 const MONTHLY: ExpenseType[] = ['bagkur', 'muhasebeci', 'sigorta', 'telefon'];
@@ -58,7 +59,7 @@ export default function IntroScreen() {
         const typed = amounts[type]?.trim();
         const read = typed ? readAmount(typed, EXPENSE_LABELS[type], '') : null;
         if (read && !read.ok) {
-          Alert.alert(read.problem.title, read.problem.message);
+          notify(read.problem.title, read.problem.message);
           return;
         }
       }
@@ -127,7 +128,7 @@ export default function IntroScreen() {
                   onChange={async (id) => {
                     const p = data.platforms.find((x) => x.id === id)!;
                     if (p.active && data.platforms.filter((x) => x.active).length === 1) {
-                      Alert.alert('En az bir platform kalsın', 'Kazançların bir platforma yazılır.');
+                      notify('En az bir platform kalsın', 'Kazançların bir platforma yazılır.');
                       return;
                     }
                     await setPlatformActive(db, id, !p.active);

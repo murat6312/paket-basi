@@ -10,6 +10,7 @@ import { type Day, today } from '@/lib/dates';
 import { decimalToInput, kurusToInput } from '@/lib/money';
 import { DayPicker } from '@/ui/DayPicker';
 import { Button, Card, Chips, closeForm, Field, Screen } from '@/ui/kit';
+import { notify } from '@/ui/notify';
 
 // Monthly items live under "Aylık sabit masraflar"; this form is for one-off costs.
 const ONE_OFF: ExpenseType[] = EXPENSE_TYPES.filter((t) => t !== 'bagkur' && t !== 'oda');
@@ -35,7 +36,7 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
   const save = async () => {
     const read = readExpense({ amount, liters }, type === 'yakit');
     if (!read.ok) {
-      Alert.alert(read.problem.title, read.problem.message);
+      notify(read.problem.title, read.problem.message);
       return;
     }
     await saveExpense(

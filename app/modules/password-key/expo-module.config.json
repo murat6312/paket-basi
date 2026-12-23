@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["PasswordKeyModule"]
+  },
+  "android": {
+    "modules": ["com.mehmetmetintekin.kuryedefteri.passwordkey.PasswordKeyModule"]
+  }
+}

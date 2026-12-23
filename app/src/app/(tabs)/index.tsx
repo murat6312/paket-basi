@@ -6,7 +6,7 @@ import { summarize } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { RecordList } from '@/features/ledger/RecordList';
 import { needsIntro } from '@/features/intro';
-import { addDays, type Day, formatDay, formatDayShort, today, WEEKDAYS, weekdayIndex } from '@/lib/dates';
+import { addDays, type Day, formatDay, today, WEEKDAYS, weekdayIndex } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { DayBars } from '@/ui/DayBars';
 import { ActionTile, Body, Button, Card, Label, Receipt, ReceiptDivider, Screen, Stat, Title, Txt } from '@/ui/kit';
@@ -22,6 +22,7 @@ export default function TodayScreen() {
   const day = picked ?? now;
   const of = (start: Day, end: Day) => summarize({ start, end }, data.entries, data.expenses, data.recurring);
   const s = of(day, day);
+  const recorded = s.income > 0 || s.variableCosts > 0;
   const week = of(addDays(now, -6), now);
   const days = Array.from({ length: 7 }, (_, i) => addDays(now, i - 6)).map((d) => ({ day: d, net: of(d, d).net }));
   const name = day === now ? 'Bugün' : day === addDays(now, -1) ? 'Dün' : WEEKDAYS[weekdayIndex(day)];
@@ -38,8 +39,13 @@ export default function TodayScreen() {
           {formatTL(s.net)}
         </Txt>
         <Txt size={14} color="heroMuted">
-          {`Kazanç ${formatTL(s.income)} · Masraf ${formatTL(s.costs)}`}
+          {recorded ? `Kazanç ${formatTL(s.income)} · Masraf ${formatTL(s.costs)}` : 'Bu güne ait kayıt yok.'}
         </Txt>
+        {s.fixedCosts > 0 ? (
+          <Txt size={13} color="heroMuted">
+            {recorded ? `Masrafın ${formatTL(s.fixedCosts)}’si aylık ödemelerinin payı` : `Aylık ödemelerinin payı ${formatTL(s.fixedCosts)}`}
+          </Txt>
+        ) : null}
         <ReceiptDivider />
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Stat onHero label="Saat başı net" value={s.netPerHour == null ? '–' : formatTL(s.netPerHour)} />
@@ -73,7 +79,7 @@ export default function TodayScreen() {
           <Button kind="secondary" icon="sabit" title="Aylık ödemeleri gir" onPress={() => router.push('/sabit')} />
         </Card>
       ) : null}
-      <Label>{`Rakamlar vergi hariçtir. Aylık ödemelerin ${formatDayShort(day)} gününe düşen payı masrafa dahildir.`}</Label>
+      <Label>Rakamlar vergi hariçtir.</Label>
     </Screen>
   );
 }

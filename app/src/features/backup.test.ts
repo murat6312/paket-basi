@@ -23,6 +23,14 @@ jest.mock('expo-crypto', () => {
   };
 });
 
+jest.mock('../../modules/password-key', () => {
+  const crypto = jest.requireActual<typeof import('node:crypto')>('node:crypto');
+  return {
+    __esModule: true,
+    default: { derive: async (password: Uint8Array, salt: Uint8Array, n: number) => new Uint8Array(crypto.pbkdf2Sync(password, salt, n, 32, 'sha256')) },
+  };
+});
+
 const data = { platforms: [], entries: [], expenses: [], recurring: [], settings: {} };
 
 describe('parseBackup', () => {

@@ -8,6 +8,7 @@ import { restoreAll } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { usePremium } from '@/features/premium/PremiumProvider';
 import { Body, Button, Card, Field, Label, Notice, Screen, SwitchRow } from '@/ui/kit';
+import { notify } from '@/ui/notify';
 import { useColors } from '@/ui/theme';
 
 const passwordInput = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false, placeholder: '••••••' } as const;
@@ -29,7 +30,7 @@ export default function BackupScreen() {
     try {
       await task();
     } catch (e) {
-      Alert.alert('Olmadı', e instanceof Error ? e.message : String(e));
+      notify('Olmadı', e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
@@ -37,11 +38,11 @@ export default function BackupScreen() {
 
   const save = () => {
     if (locked && password.length < MIN_PASSWORD) {
-      Alert.alert('Parola kısa', `En az ${MIN_PASSWORD} karakter yaz.`);
+      notify('Parola kısa', `En az ${MIN_PASSWORD} karakter yaz.`);
       return;
     }
     if (locked && password !== again) {
-      Alert.alert('Parolalar aynı değil', 'İki kutuya da aynı parolayı yaz.');
+      notify('Parolalar aynı değil', 'İki kutuya da aynı parolayı yaz.');
       return;
     }
     run('yedek', () => exportBackup(db, locked ? password : null));
