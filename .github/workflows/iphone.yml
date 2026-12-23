@@ -14,7 +14,7 @@ on:
 
 env:
   APP: com.mehmetmetintekin.kuryedefteri
-  BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/rU8A9bcvh2lir-EGD8XzWretjSJ5D2MM_oMeRlxauaw.tar.gz' }}
+  BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/SU0UAS52M7otUBmyZJhawZbWP3TFJSPHyQwsG5Whw3Q.tar.gz' }}
   MAESTRO_CLI_NO_ANALYTICS: 1
 
 jobs:
