@@ -8,6 +8,9 @@ on:
       build:
         description: URL of the simulator build (.tar.gz) from EAS
         required: true
+      flows:
+        description: Which steps of app/.maestro to run
+        default: 1-tanitim 2-fotograf 3-elle 4-geri-yukle 5-sekmeler
   push:
     branches: [iphone-deneme]
     paths: ['.github/workflows/iphone.yml', 'app/.maestro/**']
@@ -15,6 +18,7 @@ on:
 env:
   APP: com.mehmetmetintekin.kuryedefteri
   BUILD: ${{ inputs.build || 'https://expo.dev/artifacts/eas/SU0UAS52M7otUBmyZJhawZbWP3TFJSPHyQwsG5Whw3Q.tar.gz' }}
+  FLOWS: ${{ inputs.flows || '1-tanitim 4-geri-yukle' }}
   MAESTRO_CLI_NO_ANALYTICS: 1
 
 jobs:
@@ -40,6 +44,7 @@ jobs:
           xcrun simctl shutdown "$PHONE" && xcrun simctl boot "$PHONE"
 
       - name: Read the sample images with Apple's text reader
+        if: contains(env.FLOWS, '2-fotograf')
         run: |
           swiftc -parse-as-library -o /tmp/read-text scripts/read-text-mac.swift modules/text-reader/ios/TextLines.swift
           /tmp/read-text ../out/ocr test-fixtures/scans/*.png
@@ -66,25 +71,27 @@ jobs:
           }
           # Screenshots land in the test tool's own folder.
           collect() { mkdir -p "$1"; find "$GITHUB_WORKSPACE/app" "$GITHUB_WORKSPACE/out/shots" ~/.maestro -name '[0-9][a-z]-*.png' -not -path "*/acik/*" -exec mv {} "$1/" \; ; }
-          for flow in ../../app/.maestro/*.yaml; do walk "$flow" "$(basename "$flow" .yaml)"; done
-          xcrun simctl ui "$PHONE" appearance dark
+          for name in $FLOWS; do
+            if [ $name = 1-tanitim ]; then
+              # The first launch sets the 21:00 reminder; the simulator follows the Mac's clock.
+              sudo systemsetup -setusingnetworktime off > /dev/null 2>&1 || true
+              sudo date "$(date +%m%d)2057$(date +%Y).00"
+            fi
+            walk ../../app/.maestro/$name.yaml $name
+            if [ $name = 1-tanitim ]; then
+              xcrun simctl terminate "$PHONE" $APP
+              date; until [ "$(date +%H%M%S)" -ge 210002 ]; do sleep 1; done
+              xcrun simctl io "$PHONE" screenshot 6-saat21.png > /dev/null 2>&1
+              walk ../../app/.maestro/hatirlatma.yaml hatirlatma
+            fi
+          done
           collect acik
-          walk ../../app/.maestro/5-sekmeler.yaml koyu
-          collect koyu
-
-      - name: Wait for the evening reminder
-        run: |
-          cd ../out/shots
-          xcrun simctl ui "$PHONE" appearance light
-          xcrun simctl terminate "$PHONE" $APP || true
-          # The simulator follows the Mac's clock.
-          sudo systemsetup -setusingnetworktime off > /dev/null 2>&1 || true
-          sudo date "$(date +%m%d)2059$(date +%Y).50"
-          sleep 14
-          xcrun simctl io "$PHONE" screenshot 6-saat21.png > /dev/null 2>&1
-          maestro --device "$PHONE" test ../../app/.maestro/hatirlatma/6-dokun.yaml 2>&1 | tee ../6-dokun.log | grep -E "FAILED|not found" || true
-          sudo sntp -sS time.apple.com || true
-          mkdir -p hatirlatma; find "$GITHUB_WORKSPACE/out/shots" ~/.maestro -name '6[a-z]-*.png' -exec mv {} hatirlatma/ \;
+          if [[ "$FLOWS" == *5-sekmeler* ]]; then
+            xcrun simctl ui "$PHONE" appearance dark
+            walk ../../app/.maestro/5-sekmeler.yaml koyu
+            collect koyu
+          fi
+          sudo sntp -sS time.apple.com > /dev/null || true
 
       - name: Collect records and errors
         if: always()

@@ -15,8 +15,9 @@ appId: com.mehmetmetintekin.kuryedefteri
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 4b-dosya
+# The file's picture opens it; its name only selects it.
 - tapOn:
-    text: ".*ornek.*"
+    point: 17%, 29%
 - waitForAnimationToEnd
 - takeScreenshot: 4c-onay
 - tapOn:

@@ -1,0 +1,14 @@
+# Run by the workflow at 21:00 with the app closed; not part of the numbered walk-through.
+appId: com.mehmetmetintekin.kuryedefteri
+---
+- swipe:
+    start: 15%, 0%
+    end: 15%, 85%
+- waitForAnimationToEnd
+- takeScreenshot: 6a-bildirim
+- tapOn: ".*Günü kaydet.*"
+- extendedWaitUntil:
+    visible: "Fotoğraflar"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: 6b-acildi

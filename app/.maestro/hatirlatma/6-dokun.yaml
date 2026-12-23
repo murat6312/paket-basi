@@ -1,6 +1,0 @@
-appId: com.mehmetmetintekin.kuryedefteri
----
-- takeScreenshot: 6a-bildirim
-- tapOn: ".*Günü kaydet.*"
-- waitForAnimationToEnd
-- takeScreenshot: 6b-acildi

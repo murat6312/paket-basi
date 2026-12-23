@@ -107,3 +107,33 @@ describe('photos of the courier app', () => {
     expect(batchFlags(forms.map(fromForm), data).map((x) => x.overlap)).toEqual([false, false, false, false, false, false, true]);
   });
 });
+
+// Clean look-alikes of the courier screens, and samples turned by 1.5 to 3.5 degrees like a photo taken by hand.
+// Vision calls many tilted lines level; the reader works the tilt out from the characters (TextLines.swift).
+describe('read by the iPhone', () => {
+  const NOW = '2026-12-23';
+  const read = (name: string, now = NOW) => scanPhoto(fixture(name, 'ocr-ios'), now);
+  const brief = (name: string) => read(name).drafts.map((d) => (d.kind === 'gelir' ? `${d.day} ${d.gross} ${d.packages}` : d.kind));
+
+  it('courier screens: payments, week total, shifts', () => {
+    expect(brief('ys-odemeler-1')).toEqual(['2026-12-15 101240 16', '2026-12-14 125010 20', '2026-12-13 61235 6']);
+    expect(read('ys-odemeler-1').message).toBe('14 Ara haftasının toplamıyla tutuyor: 2.262,50 TL.');
+    expect(brief('ys-odemeler-2')).toEqual(['2026-12-13 61235 6', '2026-12-11 128764 19', '2026-12-10 147620 20', '2026-12-09 94875 15']);
+    expect(read('ys-hafta').drafts).toMatchObject([{ gross: 223250, tips: 3000, packages: 36, minutes: 742, week: { start: '2026-12-14', end: '2026-12-20' } }]);
+    expect(read('ys-slot-gecmisi')).toMatchObject({ kind: 'slotlar', hours: [{ day: '2026-12-14', minutes: 405, startMinute: 1046, area: 'Kadikoy' }] });
+    expect(read('ys-musait-slotlar')).toMatchObject({ kind: 'bilgi', drafts: [] });
+  });
+
+  it.each([
+    ['egik-fis-yakit', { kind: 'masraf', day: '2026-12-09', type: 'yakit', amount: 39997, liters: 7.812 }],
+    ['egik-magaza-yakit', { kind: 'masraf', day: '2026-12-23', type: 'yakit', amount: 36585, liters: 6.75 }],
+    ['egik-kazanc-2', { kind: 'gelir', platform: 'Yemeksepeti', gross: 184075, tips: 6000, packages: 27, minutes: 450 }],
+    ['egik-magaza-kazanc', { kind: 'gelir', day: '2026-12-23', gross: 234000, tips: 8000, packages: 25, minutes: 510 }],
+  ])('tilted: %s', (name, expected) => {
+    expect(read(name).drafts).toMatchObject([expected]);
+  });
+
+  it('a tilted bank statement reads like the straight one', () => {
+    expect(read('egik-banka-2', TODAY).drafts).toEqual(read('banka-2', TODAY).drafts);
+  });
+});
