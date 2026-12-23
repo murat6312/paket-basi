@@ -7,3 +7,4 @@ app/modules/*/android/build/
 app/modules/*/android/.gradle/
 metro.log
 app/test-fixtures/real/
+dist/

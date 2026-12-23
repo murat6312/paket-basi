@@ -183,6 +183,17 @@ npx expo run:android   # needs a development build: the text reader is a native 
 
 On the Windows emulator, `adb reverse` did not work. The fix is to point the debug build at Metro through the emulator's host alias: set the app's `debug_http_host` to `10.0.2.2:<port>`.
 
+### Build a file for a real phone
+
+```sh
+cd app
+npx expo prebuild --platform android --no-install   # wipes android/; put local.properties back afterwards
+cd android
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a -Pexpo.useLegacyPackaging=true
+```
+
+The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with the debug key, so it is for trying only: the store version will not install over it. Move the records with the in-app backup.
+
 ### Verified on the emulator (2026-12-23)
 
 - **First launch:** all four steps, with two platforms switched off, two monthly bills entered and the 21:00 reminder chosen.
