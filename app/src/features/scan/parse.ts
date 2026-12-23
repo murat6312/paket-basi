@@ -249,9 +249,11 @@ function findPackages(rows: Row[]): number | null {
   return null;
 }
 
+const withoutFirstDigit = (amount: number) => Number(String(amount).slice(1));
+
 function parseIncome(rows: Row[], day: Day): IncomeDraft {
   const platform = rows.map((r) => findPlatform(r.text)).find((p) => p != null) ?? null;
-  const tips = amountFor(rows, (r) => has(r, 'bahsis', 'tip'));
+  let tips = amountFor(rows, (r) => has(r, 'bahsis', 'tip'));
   // "Ortalama saatlik kazanç" is an hourly average, not the day's earnings; the label may wrap over two rows.
   const average = (r: Row | undefined) => r != null && has(r, 'ortalama', 'saatlik');
   const notTip = (r: Row) => !has(r, 'bahsis') && !average(r) && !average(rows[rows.indexOf(r) - 1]);
@@ -265,10 +267,20 @@ function parseIncome(rows: Row[], day: Day): IncomeDraft {
     }
   }
   // A platform total usually includes the tip; when the listed parts add up to it, keep the tip apart.
+  // "₺80,00" can be read as "680,00", so the sum is also tried without the first digit of the tip or of the total.
   if (gross != null && fromTotal && tips) {
     const parts = rows.filter((r) => !r.folded.includes('toplam')).flatMap((r) => amountsIn(r.text));
-    const sum = parts.reduce((s, v) => s + v, 0);
-    if (Math.abs(sum - gross) <= 100) gross -= tips;
+    const others = parts.reduce((s, v) => s + v, 0) - tips;
+    const readings = [
+      { total: gross, tip: tips },
+      { total: gross, tip: withoutFirstDigit(tips) },
+      { total: withoutFirstDigit(gross), tip: tips },
+    ];
+    const match = readings.find((x) => Math.abs(others + x.tip - x.total) <= 100);
+    if (match) {
+      tips = match.tip;
+      gross = match.total - match.tip;
+    }
   }
   return { kind: 'gelir', day, platform, gross, tips, packages: findPackages(rows), minutes: findMinutes(rows) };
 }

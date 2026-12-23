@@ -32,6 +32,20 @@ describe('fold', () => {
 });
 
 describe('earnings screenshots', () => {
+  // ML Kit read "₺80,00" as "680,00" on the emulator (2026-12-23).
+  it.each([
+    ['the tip', '₺2.340,00', '680,00', '₺2.420,00'],
+    ['the total', '₺2.340,00', '₺80,00', '62.420,00'],
+  ])('uses the total to spot a lira sign read as a digit in %s', (_, fee, tip, total) => {
+    const d = parseScan(ocr([['Günlük Kazanç'], ['Teslimat ücreti', fee], ['Bahşiş', tip], ['Toplam Kazanç', total]]), TODAY);
+    expect(d).toMatchObject({ kind: 'gelir', gross: 234000, tips: 8000 });
+  });
+
+  it('leaves the figures alone when the parts do not explain the total', () => {
+    const d = parseScan(ocr([['Günlük Kazanç'], ['Bahşiş', '680,00'], ['Toplam Kazanç', '₺2.420,00']]), TODAY);
+    expect(d).toMatchObject({ gross: 242000, tips: 68000 });
+  });
+
   it('reads a daily summary with label and value on the same row', () => {
     const d = parseScan(
       ocr([
