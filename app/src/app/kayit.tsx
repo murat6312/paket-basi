@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 import { areaKey, cleanArea, recentAreas } from '@/features/ledger/areas';
 import { deleteRow, saveWorkEntry, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
-import { isDaily } from '@/features/ledger/types';
+import { isDaily, type WorkEntry } from '@/features/ledger/types';
 import { readDay, readWork } from '@/features/ledger/validate';
 import { askForReview } from '@/features/review';
 import { type Day, formatClock } from '@/lib/dates';
@@ -97,7 +97,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
     });
   };
 
-  const remove = () =>
+  const remove = (r: WorkEntry) =>
     Alert.alert('Kaydı sil', 'Bu kazanç kaydı silinsin mi?', [
       { text: 'Vazgeç', style: 'cancel' },
       {
@@ -105,11 +105,11 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
         style: 'destructive',
         onPress: () =>
           save(async () => {
-            await deleteRow(db, 'work_entry', existing!.id);
+            await deleteRow(db, 'work_entry', r.id);
             await refresh();
             allowLeaving();
             closeForm();
-            saved('Kazanç silindi', () => saveWorkEntry(db, existing!));
+            saved('Kazanç silindi', () => saveWorkEntry(db, r));
           }),
       },
     ]);
@@ -183,7 +183,7 @@ function WorkEntryForm({ id, startDay, data }: { id?: string; startDay?: Day; da
           />
         </Card>
       ) : null}
-      {existing ? <Button kind="danger" title="Sil" disabled={saving} onPress={remove} /> : null}
+      {existing ? <Button kind="danger" title="Sil" disabled={saving} onPress={() => remove(existing)} /> : null}
     </Screen>
   );
 }

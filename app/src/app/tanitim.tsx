@@ -140,12 +140,12 @@ export default function IntroScreen() {
                   options={data.platforms.map((p) => ({ value: p.id, label: p.name, color: p.color }))}
                   value={data.platforms.filter((p) => p.active).map((p) => p.id)}
                   onChange={async (id) => {
-                    const p = data.platforms.find((x) => x.id === id)!;
-                    if (p.active && data.platforms.filter((x) => x.active).length === 1) {
+                    const p = data.platforms.find((x) => x.id === id);
+                    if (p?.active && data.platforms.filter((x) => x.active).length === 1) {
                       notify('En az bir platform kalsın', 'Kazançların bir platforma yazılır.');
                       return;
                     }
-                    await setPlatformActive(db, id, !p.active);
+                    await setPlatformActive(db, id, !p?.active);
                     await refresh();
                   }}
                 />

@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 import { VAT_SETTING } from '@/features/ledger/calc';
 import { deleteRow, saveExpense, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
-import { EXPENSE_LABELS, EXPENSE_TYPES, type ExpenseType } from '@/features/ledger/types';
+import { type Expense, EXPENSE_LABELS, EXPENSE_TYPES, type ExpenseType } from '@/features/ledger/types';
 import { readDay, readExpense } from '@/features/ledger/validate';
 import { askForReview } from '@/features/review';
 import type { Day } from '@/lib/dates';
@@ -76,7 +76,7 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
     });
   };
 
-  const remove = () =>
+  const remove = (r: Expense) =>
     Alert.alert('Kaydı sil', 'Bu masraf silinsin mi?', [
       { text: 'Vazgeç', style: 'cancel' },
       {
@@ -84,11 +84,11 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
         style: 'destructive',
         onPress: () =>
           save(async () => {
-            await deleteRow(db, 'expense', existing!.id);
+            await deleteRow(db, 'expense', r.id);
             await refresh();
             allowLeaving();
             closeForm();
-            saved('Masraf silindi', () => saveExpense(db, existing!));
+            saved('Masraf silindi', () => saveExpense(db, r));
           }),
       },
     ]);
@@ -110,7 +110,7 @@ function ExpenseForm({ id, startDay, data }: { id?: string; startDay?: Day; data
         ) : null}
         <Field label={type === 'diger' ? 'Ne için?' : 'Not'} value={note} onChangeText={setNote} placeholder="–" />
       </Card>
-      {existing ? <Button kind="danger" title="Sil" disabled={saving} onPress={remove} /> : null}
+      {existing ? <Button kind="danger" title="Sil" disabled={saving} onPress={() => remove(existing)} /> : null}
     </Screen>
   );
 }

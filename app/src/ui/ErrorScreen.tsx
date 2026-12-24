@@ -1,4 +1,5 @@
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -68,13 +69,15 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
       contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 14, padding: 24, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, maxWidth: 600, width: '100%', alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled"
     >
+      {/* The app's own one is gone together with the app. */}
+      <StatusBar style="auto" />
       <View style={{ alignItems: 'center', gap: 12, paddingBottom: 8 }}>
         <Icon name="uyari" size={48} color={c.accent} />
         <Txt size={26} w="800" style={{ textAlign: 'center' }}>
           Bir şey ters gitti
         </Txt>
       </View>
-      <Body>Kayıtların silinmedi. Önce tekrar dene. Aynı ekran yine çıkarsa sorunu bildir ya da son yedeğini geri yükle.</Body>
+      <Body>Kayıtların silinmedi. Önce tekrar dene, olmazsa uygulamayı kapatıp yeniden aç. Bu ekran yine çıkarsa sorunu bildir ya da son yedeğini geri yükle.</Body>
       <Button testID="tekrar-dene" title="Tekrar dene" disabled={busy} onPress={() => run(retry)} />
       <Button kind="secondary" title="Sorun bildir" disabled={busy} onPress={() => run(reportProblem)} />
       <Button kind="secondary" title="Yedekten geri yükle" disabled={busy} onPress={() => run(pick)} />

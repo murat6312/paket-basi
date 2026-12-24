@@ -5,7 +5,7 @@ import { Alert, View } from 'react-native';
 import { changeAmount } from '@/features/ledger/calc';
 import { deleteRow, type LedgerData, saveRecurring } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
-import { costName, EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
+import { costName, EXPENSE_LABELS, type ExpenseType, type RecurringExpense } from '@/features/ledger/types';
 import { readAmount } from '@/features/ledger/validate';
 import { addMonths, formatMonth } from '@/lib/dates';
 import { formatTL, kurusToInput } from '@/lib/money';
@@ -69,21 +69,22 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
     });
   };
 
-  const end = (endMonth: string) => () => saveAndClose(() => saveRecurring(db, { ...existing!, endMonth }, existing!.id));
-  const finish = () =>
+  const finish = (r: RecurringExpense) => {
+    const end = (endMonth: string) => () => saveAndClose(() => saveRecurring(db, { ...r, endMonth }, r.id));
     Alert.alert('Son ödediğin ay hangisi?', 'Sonraki aylarda düşülmez, geçmiş aylar olduğu gibi kalır.', [
       { text: 'Vazgeç', style: 'cancel' },
-      ...(existing!.startMonth < thisMonth ? [{ text: formatMonth(addMonths(thisMonth, -1)), onPress: end(addMonths(thisMonth, -1)) }] : []),
+      ...(r.startMonth < thisMonth ? [{ text: formatMonth(addMonths(thisMonth, -1)), onPress: end(addMonths(thisMonth, -1)) }] : []),
       { text: formatMonth(thisMonth), onPress: end(thisMonth) },
     ]);
+  };
 
-  const remove = () =>
+  const remove = (r: RecurringExpense) =>
     Alert.alert('Ödemeyi sil', 'Geçmiş aylardan da silinir; o ayların neti değişir. Yalnız bitirmek istiyorsan “Artık ödemiyorum”u seç.', [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
         style: 'destructive',
-        onPress: () => saveAndClose(() => deleteRow(db, 'recurring_expense', existing!.id)),
+        onPress: () => saveAndClose(() => deleteRow(db, 'recurring_expense', r.id)),
       },
     ]);
 
@@ -132,8 +133,8 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
       </Card>
       {existing ? (
         <>
-          {existing.endMonth && existing.endMonth < thisMonth ? null : <Button kind="secondary" title="Artık ödemiyorum" disabled={saving} onPress={finish} />}
-          <Button kind="danger" title="Sil" disabled={saving} onPress={remove} />
+          {existing.endMonth && existing.endMonth < thisMonth ? null : <Button kind="secondary" title="Artık ödemiyorum" disabled={saving} onPress={() => finish(existing)} />}
+          <Button kind="danger" title="Sil" disabled={saving} onPress={() => remove(existing)} />
         </>
       ) : null}
     </Screen>
