@@ -3,8 +3,9 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { amountBox, type Draft, type OcrResult } from './parse';
 import type { ScanResult } from './statement';
 
+/** The figure on the card first: the earning with its tip. */
 const amountsOf = (d: Draft): number[] =>
-  d.kind === 'gelir' ? (d.gross == null ? [] : [d.gross, d.gross + (d.tips ?? 0)]) : d.amount == null ? [] : [d.amount];
+  d.kind === 'gelir' ? (d.gross == null ? [] : [d.gross + (d.tips ?? 0), d.gross]) : d.amount == null ? [] : [d.amount];
 
 /** Cuts the amount of each record out of the photo, to stand next to the number read from it. */
 export async function withStrips(uri: string, ocr: OcrResult, scan: ScanResult): Promise<ScanResult> {

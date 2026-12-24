@@ -201,7 +201,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 324 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
+npm test            # 325 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
 npm run typecheck   # writes the typed routes (.expo/types) with `expo customize tsconfig.json`, then runs tsc; a stale .expo/types makes plain tsc fail
 npx eslint src modules plugins
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
@@ -220,7 +220,7 @@ cd android
 
 The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with the debug key, so it is for trying only: the store version will not install over it. Move the records with the in-app backup.
 
-### Verified on the emulator (2026-12-23)
+### Verified on the emulator (2026-12-24)
 
 - **First launch:** all four steps, with two platforms switched off, two monthly bills entered and the 21:00 reminder chosen.
 - **Real courier photos:** three photos picked first, then two more. The hours joined the right day, six days were saved in one tap, and picking the same list again added nothing. The app pointed out the one misread package count (6 instead of 16).
@@ -229,6 +229,13 @@ The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with
 - **Backup:** with a password it takes about 1.4 seconds. Mismatched passwords and a wrong password are refused. A file encrypted outside the app (Node's own PBKDF2 and AES) opens, so the format is the standard one. Restoring replaced the records after a confirmation.
 - **Update:** installing a new build over the old one kept the records.
 - **Reminder:** the notification came at its time (emulator clock moved forward), set itself again for the next day, and tapping it opened the photo picker.
+- **Shared photos:** a photo sent from the gallery was read with the app closed and with it open; a second one joined the first.
+- **Shortcuts:** holding the app's icon shows three; "Kazanç yaz" and "Fiş çek" opened the right screens.
+- **Camera refused twice:** the message then offers the phone's settings, and the button opens them.
+- **Leaving with something typed:** the form asks; "Kal" keeps the text, "Çık" leaves.
+- **VAT switched on:** the figures on Today and Summary matched a hand calculation (58,265 + 540 − 9,711 − 14,825 = 34,269 TL).
+- **Erase everything:** asks twice, then the app starts from the introduction.
+- **Text at twice the size and a screen 800 dp wide:** every tab and the forms were looked at; what was cut off has been fixed.
 - **Entries by hand:** an income added and deleted, an expense added, a yearly fee turned into its monthly share; the totals matched.
 - **Screens:** every screen in the light theme; the tabs, forms and weekly card in the dark theme too.
 

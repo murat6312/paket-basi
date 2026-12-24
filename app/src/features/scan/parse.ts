@@ -349,9 +349,9 @@ export function takenAt(fileName: string | null | undefined, exifDate: string | 
 /** A piece of the photo, in its pixels. */
 export type Box = { x: number; y: number; w: number; h: number };
 
-/** Where one of these amounts is printed, with some room around it, so the courier can compare it with what was read. */
+/** Where the first of these amounts that is printed stands, with some room around it, to compare with what was read. */
 export function amountBox(ocr: OcrResult, amounts: number[]): Box | null {
-  const line = ocr.lines.find((l) => amountsIn(l.text).some((a) => amounts.includes(a)));
+  const line = amounts.map((a) => ocr.lines.find((l) => amountsIn(l.text).includes(a))).find((l) => l != null);
   if (!line) return null;
   const h = Math.min(line.h * 2, ocr.height);
   const w = Math.min(Math.max(line.w * 1.15, h * 7), ocr.width);

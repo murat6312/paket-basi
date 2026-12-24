@@ -230,6 +230,12 @@ describe('amountBox', () => {
     expect(amountBox(photo, [185000])).toEqual({ x: 520, y: 480, w: 560, h: 80 });
   });
 
+  it('takes the first amount of the list that is printed, wherever the others stand', () => {
+    const lines = [{ text: '₺1.800,00', x: 800, y: 300, w: 220, h: 40 }, ...photo.lines];
+    expect(amountBox({ ...photo, lines }, [185000, 180000])).toEqual({ x: 520, y: 480, w: 560, h: 80 });
+    expect(amountBox({ ...photo, lines }, [999900, 180000])).toEqual({ x: 520, y: 280, w: 560, h: 80 });
+  });
+
   it('is null when the amount stands nowhere as such', () => {
     expect(amountBox(photo, [1850000])).toBeNull();
     expect(amountBox(photo, [])).toBeNull();

@@ -11,8 +11,11 @@ export const REMINDER_SETTING = 'hatirlatma';
 export const readReminder = (settings: Record<string, string>) => settings[REMINDER_SETTING] ?? REMINDER_OFF;
 
 export const remindersAllowed = async () => (await Notifications.getPermissionsAsync()).granted;
-/** Asks for the permission; the phone shows its question only until it is refused. */
-export const askForReminders = async () => (await Notifications.requestPermissionsAsync()).granted;
+/**
+ * Asks for the permission; the phone shows its question only until it is refused. Not asked when it is there already:
+ * Android opens an unseen screen for it, which held up the choice and swallowed the next tap.
+ */
+export const askForReminders = async () => (await remindersAllowed()) || (await Notifications.requestPermissionsAsync()).granted;
 
 let last: Promise<void> = Promise.resolve();
 
