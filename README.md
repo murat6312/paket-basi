@@ -255,12 +255,12 @@ gh workflow run iphone.yml -f build=<URL of the finished build>
 - **First launch:** all four steps, the notification question, the monthly bills.
 - **Photos:** an earnings screen, a fuel receipt with its litres and a lunch receipt, read by Apple's own text reader and saved together.
 - **By hand:** an earning, an expense and a monthly payment, with the keyboard open.
-- **Backup:** a plain backup and one with a password were restored (66 earnings, 55 expenses), into an empty ledger and over an old one.
+- **Backup:** a plain backup and one with a password were restored (66 earnings, 55 expenses), into an empty ledger and over an old one. One with a password was made and saved to the phone's files.
 - **Shared photos:** the app stands in the share menu of Photos under its own name; the photo sent from there was read, and pointed out as already saved.
 - **Reminder:** it came at 21:00 with the app closed, and tapping it opened the photo picker.
-- **Screens:** every tab and settings screen, light and dark, with 80 days of records. The figures are the same as on Android; the iPhone images for the App Store (`docs/magaza/gorseller/`) come from this run.
+- **Screens:** every tab and settings screen, light and dark, with 80 days of records. The figures are the same as on Android; the iPhone images for the App Store (`docs/magaza/gorseller/`) come from this run. The build is from earlier that day: the notice about a second payment of the same kind and the camera fix came after it.
 
-**Not verified yet:** an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera and the shortcuts behind the app's icon above all), saving a backup with a password on the iPhone, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
+**Not verified yet:** an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera and the shortcuts behind the app's icon above all), opening on the iPhone a backup that was saved there, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
 
 ## Demand-test calculator
 

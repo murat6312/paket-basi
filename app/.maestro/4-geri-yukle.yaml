@@ -84,6 +84,9 @@ appId: com.mehmetmetintekin.kuryedefteri
 - assertVisible: "Son yedek: bugün"
 - takeScreenshot: 4j-son-yedek
 # The saved file must be among the files.
+- scrollUntilVisible:
+    element: "Yedek dosyası seç"
+    centerElement: true
 - tapOn: "Yedek dosyası seç"
 - waitForAnimationToEnd
 - takeScreenshot: 4k-kaydedilen
