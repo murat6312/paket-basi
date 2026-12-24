@@ -62,10 +62,10 @@ appId: com.mehmetmetintekin.kuryedefteri
 - takeScreenshot: 4g-parola-yazili
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Dosyalara Kaydet"
+    visible: "Dosyalar.?a Kaydet"
     timeout: 20000
 - takeScreenshot: 4h-kaydet
-- tapOn: "Dosyalara Kaydet"
+- tapOn: "Dosyalar.?a Kaydet"
 - waitForAnimationToEnd
 - takeScreenshot: 4i-dosyalar
 - tapOn: "Kaydet"
