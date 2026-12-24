@@ -89,7 +89,7 @@ export default function IntroScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: c.bg }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={{ flex: 1, width: '100%', maxWidth: 600, alignSelf: 'center' }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 20, minHeight: 52 }}>
           <View accessible accessibilityLabel={`${STEPS} adımdan ${step + 1}.`} style={{ flexDirection: 'row', gap: 6, flex: 1 }}>
             {Array.from({ length: STEPS }, (_, i) => (

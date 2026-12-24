@@ -79,7 +79,7 @@ function Calendar({ value, onPick, onClose }: { value: Day; onPick: (d: Day) => 
           </View>
           <View style={styles.grid}>
             {WEEKDAYS_SHORT.map((d) => (
-              <Txt key={d} size={12} color="muted" style={styles.head}>
+              <Txt key={d} size={12} color="muted" maxFontSizeMultiplier={1.4} style={styles.head}>
                 {d}
               </Txt>
             ))}
@@ -97,7 +97,7 @@ function Calendar({ value, onPick, onClose }: { value: Day; onPick: (d: Day) => 
                   style={styles.cell}
                 >
                   <View style={[styles.dayDisc, day === value && { backgroundColor: c.accent }, day === now && day !== value && { borderWidth: 1.5, borderColor: c.accent }]}>
-                    <Txt w={day === value ? '800' : '600'} color={day === value ? 'accentText' : 'text'} style={day > last ? { opacity: 0.3 } : undefined}>
+                    <Txt w={day === value ? '800' : '600'} maxFontSizeMultiplier={1.4} color={day === value ? 'accentText' : 'text'} style={day > last ? { opacity: 0.3 } : undefined}>
                       {fromDay(day).getDate()}
                     </Txt>
                   </View>

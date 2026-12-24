@@ -47,7 +47,7 @@ export default function ShareWeekScreen() {
     <Screen edges={[]}>
       {/* Captured as the shared image: the app's receipt on its paper background. */}
       <View ref={card} collapsable={false} style={{ backgroundColor: PAPER, padding: 18, gap: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12, paddingHorizontal: 4 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 12, paddingHorizontal: 4 }}>
           <Txt size={22} w="800" style={{ color: INK }}>
             Son 7 günüm
           </Txt>

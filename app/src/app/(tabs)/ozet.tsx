@@ -133,7 +133,9 @@ export default function SummaryScreen() {
         <MissingHours summary={s} entries={data.entries} range={range} />
         {s.costPerKm != null ? (
           <View style={{ paddingTop: 12, gap: 4 }}>
-            <Stat label="Kilometre başı maliyet (yakıt, bakım, lastik)" value={formatTL(s.costPerKm, true)} />
+            <Stats>
+              <Stat label="Kilometre başı maliyet (yakıt, bakım, lastik)" value={formatTL(s.costPerKm, true)} />
+            </Stats>
             {s.entriesWithKm < s.entries ? (
               <Label>{`Kilometre ${s.entries} kaydın ${s.entriesWithKm} tanesinde yazılı; eksik günler yüzünden bu rakam olduğundan yüksek görünür.`}</Label>
             ) : null}

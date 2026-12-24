@@ -10,7 +10,7 @@ import { usePremium } from '@/features/premium/PremiumProvider';
 import { type Day, inRange, WEEKDAYS } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { Icon } from '@/ui/icons';
-import { Body, Card, Label, Screen, Title, Txt } from '@/ui/kit';
+import { Body, Card, Label, Screen, Title, Txt, useLargeText } from '@/ui/kit';
 import { type Period, PeriodPicker, rangeFor } from '@/ui/PeriodPicker';
 import { useColors } from '@/ui/theme';
 
@@ -53,6 +53,7 @@ function Ranking({ title, rows, name, empty }: { title: string; rows: GroupRow[]
 /** The top of each ranking that has something to compare, in one place. */
 function Best({ rows }: { rows: { what: string; ranking: GroupRow[]; name: (key: string) => string }[] }) {
   const c = useColors();
+  const large = useLargeText();
   const found = rows.filter(({ ranking }) => ranking.length > 1 && (ranking[0].netPerHour ?? 0) > 0);
   if (found.length === 0) return null;
   return (
@@ -60,12 +61,14 @@ function Best({ rows }: { rows: { what: string; ranking: GroupRow[]; name: (key:
       {found.map(({ what, ranking, name }) => (
         <View key={what} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
           <Icon name="kupa" size={20} color={c.accent} />
-          <Txt color="muted" style={{ width: 76 }}>
-            {what}
-          </Txt>
-          <Txt w="700" style={{ flex: 1 }}>
-            {name(ranking[0].key)}
-          </Txt>
+          <View style={{ flex: 1, flexDirection: large ? 'column' : 'row', gap: large ? 0 : 10 }}>
+            <Txt color="muted" style={large ? undefined : { width: 76 }}>
+              {what}
+            </Txt>
+            <Txt w="700" style={large ? undefined : { flex: 1 }}>
+              {name(ranking[0].key)}
+            </Txt>
+          </View>
           <Txt w="800">{`${formatTL(ranking[0].netPerHour ?? 0)}/sa`}</Txt>
         </View>
       ))}
