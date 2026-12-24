@@ -236,6 +236,7 @@ The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with
 - **A monthly payment with a name of its own:** added, listed and opened again; ending it asks for the last month paid. This form broke in the release build only, see `eslint.config.js` for the rule that now prevents it.
 - **A damaged ledger file:** the error screen came up, a backup was restored from it, and the damaged file was put aside, not deleted.
 - **VAT switched on:** the figures on Today and Summary matched a hand calculation (58,265 + 540 − 9,711 − 14,825 = 34,269 TL).
+- **A month later (clock moved to January 2027):** the card asking for a new backup came up, and the tax screen went on with the 2026 brackets.
 - **Erase everything:** asks twice, then the app starts from the introduction.
 - **Text at twice the size and a screen 800 dp wide:** every tab and the forms were looked at; what was cut off has been fixed.
 - **Entries by hand:** an income added and deleted, an expense added, a yearly fee turned into its monthly share; the totals matched.
@@ -257,7 +258,7 @@ gh workflow run iphone.yml -f build=<URL of the finished build>
 - **Reminder:** it came at 21:00 with the app closed, and tapping it opened the photo picker.
 - **Screens:** every tab and settings screen, light and dark, with 80 days of records.
 
-**Not verified yet:** Android closing the app while its camera is open, the backup reminder after 30 days, an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera above all), saving a backup with a password on the iPhone, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
+**Not verified yet:** Android closing the app while its camera is open, an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera above all), saving a backup with a password on the iPhone, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
 
 ## Demand-test calculator
 
