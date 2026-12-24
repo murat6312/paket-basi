@@ -3,7 +3,10 @@ appId: com.mehmetmetintekin.kuryedefteri
 - launchApp:
     stopApp: true
 - tapOn: "Ayarlar"
-- tapOn: ".*Yedek.*"
+- scrollUntilVisible:
+    element: ".*Yedek al ya da geri yükle.*"
+    centerElement: true
+- tapOn: ".*Yedek al ya da geri yükle.*"
 - waitForAnimationToEnd
 - takeScreenshot: 4a-yedek
 - tapOn: ".*Yedek dosyası seç.*"
@@ -36,7 +39,10 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn: "Tamam"
 - waitForAnimationToEnd
 - tapOn: "Ayarlar"
-- tapOn: ".*Yedek.*"
+- scrollUntilVisible:
+    element: ".*Yedek al ya da geri yükle.*"
+    centerElement: true
+- tapOn: ".*Yedek al ya da geri yükle.*"
 - waitForAnimationToEnd
 - tapOn:
     id: parola-koy

@@ -6,15 +6,16 @@ appId: com.mehmetmetintekin.kuryedefteri
     id: foto-ekle
 - waitForAnimationToEnd
 - takeScreenshot: 2a-galeri
+# The newest stands first; the earnings screen is picked first, so it heads the list.
 - tapOn:
     text: "(Fotoğraf|Photo), .*"
-    index: 0
+    index: 2
 - tapOn:
     text: "(Fotoğraf|Photo), .*"
     index: 1
 - tapOn:
     text: "(Fotoğraf|Photo), .*"
-    index: 2
+    index: 0
 - tapOn: "Ekle|Add|Bitti|Done"
 - extendedWaitUntil:
     visible: ".*Hepsini kaydet.*|Okundu"

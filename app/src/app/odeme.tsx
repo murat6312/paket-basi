@@ -10,7 +10,7 @@ import { readAmount } from '@/features/ledger/validate';
 import { addMonths, formatMonth } from '@/lib/dates';
 import { formatTL, kurusToInput } from '@/lib/money';
 import { Arrow } from '@/ui/DayPicker';
-import { Button, Card, Chips, closeForm, Field, Label, Screen, Segmented, Txt } from '@/ui/kit';
+import { Button, Card, Chips, closeForm, Field, Label, Notice, Screen, Segmented, Txt } from '@/ui/kit';
 import { notify } from '@/ui/notify';
 import { useLeaveGuard } from '@/ui/useLeaveGuard';
 import { useSave } from '@/ui/useSave';
@@ -41,6 +41,9 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
   // A year back for a payment that began before the app, a year ahead for a raise that is already known.
   const first = existing?.startMonth ?? addMonths(thisMonth, -12);
   const last = existing?.endMonth ?? addMonths(thisMonth, 12);
+
+  // A raise entered as a second payment would be taken off twice.
+  const twice = !existing && type !== 'diger' && data.recurring.some((r) => r.type === type && (r.endMonth == null || r.endMonth >= thisMonth));
 
   const allowLeaving = useLeaveGuard(amount !== kurusToInput(existing?.amount) || note !== (existing?.note ?? ''));
   const saveAndClose = (task: () => Promise<unknown>) =>
@@ -93,6 +96,7 @@ function PaymentForm({ id, data }: { id?: string; data: LedgerData }) {
       {existing ? null : (
         <Card title="Tür">
           <Chips options={FIXED_TYPES.map((t) => ({ value: t, label: EXPENSE_LABELS[t] }))} value={type} onChange={setType} />
+          {twice ? <Notice>{`${EXPENSE_LABELS[type]} zaten kayıtlı. Zam geldiyse geri dönüp listeden ona dokun; buradan eklersen ikisi de düşülür.`}</Notice> : null}
         </Card>
       )}
       <Card title={existing ? costName(existing) : undefined}>

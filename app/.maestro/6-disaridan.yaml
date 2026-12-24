@@ -8,10 +8,14 @@ appId: com.mehmetmetintekin.kuryedefteri
     text: "Sürdür|Devam|Continue"
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: 7a-fotograflar
 - tapOn:
-    text: "(Fotoğraf|Photo), .*"
-    index: 0
+    text: "İzin Verme"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 7a-fotograflar
+# The first of the three sample photos, after the simulator's own six.
+- tapOn:
+    point: 16%, 53%
 - waitForAnimationToEnd
 - tapOn: "Paylaş|Share"
 - waitForAnimationToEnd
