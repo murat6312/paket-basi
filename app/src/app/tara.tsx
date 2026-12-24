@@ -13,6 +13,7 @@ import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES } from '@/features/ledger/types';
 import { askForReview } from '@/features/review';
 import { addPhotos, addScan, allHours, type Batch, type CardItem, EMPTY_BATCH, type Photo } from '@/features/scan/batch';
+import { photoLeftBehind, takePhoto } from '@/features/scan/camera';
 import { batchFlags, compareWeek, type DraftForm, fromForm, type HoursPlan, planHours, readForm, type Saveable, unusual, withHours } from '@/features/scan/draft';
 import { fold, takenAt } from '@/features/scan/parse';
 import { PhotoViewer } from '@/features/scan/PhotoViewer';
@@ -30,7 +31,7 @@ import { useSaved } from '@/ui/useSaved';
 import { useColors } from '@/ui/theme';
 import TextReader from '../../modules/text-reader';
 
-/** What is needed of a picked photo; also handed over as text when Android closed the app behind the camera. */
+/** What is needed of a picked photo. */
 type PickedPhoto = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'fileName' | 'exif'>;
 
 /** Photos sent from another app's share menu. */
@@ -80,7 +81,7 @@ export default function ScanScreen() {
         ]);
         return;
       }
-      result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
+      result = await takePhoto();
     } else {
       result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -117,9 +118,11 @@ export default function ScanScreen() {
     const request = an ?? 'ilk';
     if (started.current === request || !data) return;
     started.current = request;
-    if (cekilen) read(JSON.parse(cekilen), data);
+    // A link that led to the camera opens this screen again when Android closed the app behind it; the camera does not.
+    const left = cekilen ?? (kaynak === 'paylasim' ? undefined : photoLeftBehind());
+    if (left) read([{ uri: left }], data);
     else if (kaynak === 'paylasim') sharedPhotos().then((photos) => read(photos, data), notifyNotSaved);
-    else pick(kaynak === 'kamera' ? 'kamera' : 'galeri');
+    else if (left === undefined) pick(kaynak === 'kamera' ? 'kamera' : 'galeri');
     // Runs once when the screen opens, and again for a new link to it; `pick` reads the latest state itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, an]);

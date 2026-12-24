@@ -1,7 +1,6 @@
-import * as ImagePicker from 'expo-image-picker';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -13,6 +12,7 @@ import { LedgerProvider, useLedger } from '@/features/ledger/LedgerProvider';
 import { PremiumProvider } from '@/features/premium/PremiumProvider';
 import { watchErrors } from '@/features/problems';
 import { setReminders } from '@/features/reminder';
+import { photoLeftBehind } from '@/features/scan/camera';
 import { ErrorScreen } from '@/ui/ErrorScreen';
 import { FONT, useColors } from '@/ui/theme';
 import { ToastHost } from '@/ui/Toast';
@@ -78,15 +78,15 @@ function ShortcutTap() {
   return null;
 }
 
-/** Android may close the app while its camera is open; the photo then waits here at the next start. */
+/** Android may close the app while its camera is open; the photo then waits for the next start. */
 function PhotoLeftBehind() {
+  const path = usePathname();
   useEffect(() => {
-    ImagePicker.getPendingResultAsync().then((result) => {
-      if (!result || !('assets' in result) || !result.assets?.length) return;
-      const taken = result.assets.map((a) => ({ uri: a.uri, fileName: a.fileName, exif: a.exif && { DateTimeOriginal: a.exif.DateTimeOriginal, DateTime: a.exif.DateTime } }));
-      router.push({ pathname: '/tara', params: { cekilen: JSON.stringify(taken) } });
-    });
-  }, []);
+    // Opened again by the same link, the photo screen looks for it itself.
+    if (path === '/tara') return;
+    const photo = photoLeftBehind();
+    if (photo) router.push({ pathname: '/tara', params: { cekilen: photo } });
+  }, [path]);
   return null;
 }
 

@@ -8,10 +8,10 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 
 | Part | Status |
 | --- | --- |
-| Android app (`app/`) | Built. A release build was tried end to end on the Android emulator (2026-12-23). Not yet used on a courier's own phone. |
+| Android app (`app/`) | Built. A release build was tried end to end on the Android emulator (2026-12-24). Not yet used on a courier's own phone. |
 | Reading the Yemeksepeti courier app | Works on ten photos of a real courier's phone: payments list, week total, shift history (2026-12-23). |
 | Reading Trendyol Go, Getir and Migros Hemen courier apps | Built on made-up screens only; no real screenshot has been available yet. |
-| iOS | Same code. Tried in a simulated iPhone 17 on GitHub's Macs, in Turkish, light and dark (2026-12-23). Not yet on a real iPhone. |
+| iOS | Same code. Tried in a simulated iPhone 17 on GitHub's Macs, in Turkish, light and dark (2026-12-24). Not yet on a real iPhone. |
 | Urgent fixes | `expo-updates` is built in: a JavaScript fix can reach installed copies without a new store version. Nothing has been sent this way yet. |
 | Subscription | App side built with sales switched off: nothing is locked and nothing can be bought (`docs/abonelik.md`). |
 | Earnings map (shared, across couriers) | Not started. It needs a server and consent; the Compare tab ranks the courier's own districts on the phone. |
@@ -232,8 +232,9 @@ The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with
 - **Shared photos:** a photo sent from the gallery was read with the app closed and with it open; a second one joined the first.
 - **Shortcuts:** holding the app's icon shows three; "Kazanç yaz" and "Fiş çek" opened the right screens.
 - **Camera refused twice:** the message then offers the phone's settings, and the button opens them.
+- **Android closing the app behind its camera** (done on purpose): the photo taken meanwhile is found and read at the restart, also when a shortcut had opened the camera; leaving the camera without a photo just shows the screen. Expo's own way of handing that photo back does not work here, see `app/src/features/scan/camera.ts`.
 - **Leaving with something typed:** the earning, expense and monthly payment forms ask; "Kal" keeps the text, "Çık" leaves.
-- **A monthly payment with a name of its own:** added, listed and opened again; ending it asks for the last month paid. This form broke in the release build only, see `eslint.config.js` for the rule that now prevents it.
+- **A monthly payment with a name of its own:** added, listed and opened again; ending it asks for the last month paid. A second payment of a kind already in the list is pointed out. This form broke in the release build only, see `eslint.config.js` for the rule that now prevents it.
 - **A damaged ledger file:** the error screen came up, a backup was restored from it, and the damaged file was put aside, not deleted.
 - **VAT switched on:** the figures on Today and Summary matched a hand calculation (58,265 + 540 − 9,711 − 14,825 = 34,269 TL).
 - **A month later (clock moved to January 2027):** the card asking for a new backup came up, and the tax screen went on with the 2026 brackets.
@@ -242,7 +243,7 @@ The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with
 - **Entries by hand:** an income added and deleted, an expense added, a yearly fee turned into its monthly share; the totals matched.
 - **Screens:** every screen in the light theme; the tabs, forms and weekly card in the dark theme too.
 
-### Verified on a simulated iPhone (2026-12-23)
+### Verified on a simulated iPhone (2026-12-24)
 
 There is no Mac here, so `.github/workflows/iphone.yml` installs the simulator build on one of GitHub's Macs, walks through the app with the steps in `app/.maestro/` and keeps a screenshot of each. It runs only when asked, because Mac minutes count tenfold:
 
@@ -253,12 +254,13 @@ gh workflow run iphone.yml -f build=<URL of the finished build>
 
 - **First launch:** all four steps, the notification question, the monthly bills.
 - **Photos:** an earnings screen, a fuel receipt with its litres and a lunch receipt, read by Apple's own text reader and saved together.
-- **By hand:** an earning and an expense, with the keyboard open.
-- **Backup:** a plain backup and one with a password were restored (67 earnings, 56 expenses).
+- **By hand:** an earning, an expense and a monthly payment, with the keyboard open.
+- **Backup:** a plain backup and one with a password were restored (66 earnings, 55 expenses), into an empty ledger and over an old one.
+- **Shared photos:** the app stands in the share menu of Photos under its own name; the photo sent from there was read, and pointed out as already saved.
 - **Reminder:** it came at 21:00 with the app closed, and tapping it opened the photo picker.
-- **Screens:** every tab and settings screen, light and dark, with 80 days of records.
+- **Screens:** every tab and settings screen, light and dark, with 80 days of records. The figures are the same as on Android; the iPhone images for the App Store (`docs/magaza/gorseller/`) come from this run.
 
-**Not verified yet:** Android closing the app while its camera is open, an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera above all), saving a backup with a password on the iPhone, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
+**Not verified yet:** an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera and the shortcuts behind the app's icon above all), saving a backup with a password on the iPhone, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
 
 ## Demand-test calculator
 
