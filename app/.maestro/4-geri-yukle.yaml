@@ -69,10 +69,13 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn:
     point: 38%, 88%
 - waitForAnimationToEnd
-- takeScreenshot: 4i-dosyalar
+# The phone's save window cannot be read by name; looking for its button gives it time to open.
 - tapOn:
     text: "Kaydet"
     optional: true
+- takeScreenshot: 4i-dosyalar
+- tapOn:
+    point: 85%, 12%
 - extendedWaitUntil:
     visible: "Yedeği kaydettin mi?"
     timeout: 20000

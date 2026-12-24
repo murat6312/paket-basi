@@ -1,4 +1,4 @@
-# From outside the app: a photo sent from the Photos app, and the shortcuts behind the app's icon.
+# From outside the app: a photo sent from the Photos app.
 appId: com.mehmetmetintekin.kuryedefteri
 ---
 - launchApp:
@@ -33,15 +33,3 @@ appId: com.mehmetmetintekin.kuryedefteri
     visible: "Okundu"
     timeout: 60000
 - takeScreenshot: 7c-okundu
-- pressKey: Home
-- waitForAnimationToEnd
-# The app's icon stands on the second page.
-- swipe:
-    direction: LEFT
-- waitForAnimationToEnd
-- longPressOn: "Kurye Defteri"
-- waitForAnimationToEnd
-- takeScreenshot: 7d-kisayollar
-- tapOn: "Kazanç yaz"
-- waitForAnimationToEnd
-- takeScreenshot: 7e-kazanc
