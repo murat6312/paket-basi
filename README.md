@@ -1,8 +1,8 @@
-# Kurye Kazanç Defteri
+# Kurye Defteri
 
 An earnings and expense log for self-employed motorcycle couriers in Turkey. Delivery platforms show couriers their gross pay. This app shows what is left after fuel, maintenance, social security, the accountant and other costs: net for the day, week, month and year, net per hour and net per package.
 
-**The courier does not have to type.** They take a screenshot of the platform's earnings screen, or a photo of a fuel or service receipt. In the evening they pick these photos in the app. The app reads the text **on the phone** and turns each photo into an income or expense entry. The courier checks the numbers and taps "save all".
+**The courier does not have to type.** They take a screenshot of the platform's earnings screen, or a photo of a fuel or service receipt. In the evening they pick these photos in the app, or send them to it from the gallery's share menu. The app reads the text **on the phone** and turns each photo into an income or expense entry. The courier checks the numbers and taps "save all".
 
 ## Status
 
@@ -12,9 +12,10 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 | Reading the Yemeksepeti courier app | Works on ten photos of a real courier's phone: payments list, week total, shift history (2026-12-23). |
 | Reading Trendyol Go, Getir and Migros Hemen courier apps | Built on made-up screens only; no real screenshot has been available yet. |
 | iOS | Same code. Tried in a simulated iPhone 17 on GitHub's Macs, in Turkish, light and dark (2026-12-23). Not yet on a real iPhone. |
+| Urgent fixes | `expo-updates` is built in: a JavaScript fix can reach installed copies without a new store version. Nothing has been sent this way yet. |
 | Subscription | App side built with sales switched off: nothing is locked and nothing can be bought (`docs/abonelik.md`). |
 | Earnings map (shared, across couriers) | Not started. It needs a server and consent; the Compare tab ranks the courier's own districts on the phone. |
-| Store listing | Turkish text, privacy policy, data safety answers, icon, feature graphic and seven phone images in `docs/magaza/`. What is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
+| Store listing | Turkish text, privacy policy, data safety answers, icon, feature graphic and eight images per phone size in `docs/magaza/`. What is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
 | Demand-test calculator (`hesaplayici/`) | Built and tested; not deployed |
 
 Application ID on both platforms: `com.mehmetmetintekin.kuryedefteri`.
@@ -63,7 +64,9 @@ flowchart LR
 - **Earnings screens:** the platform is recognized by name. The total comes from labels such as "Toplam kazanç", "Kazanç" or "Hakediş". When the listed parts add up to the total, the tip is kept apart, so it is not counted twice. The same check catches a lira sign read as a digit ("₺80,00" as "680,00"). Packages and hours are also read ("9 sa 15 dk", "7:30", "8,5 saat").
 - **Receipts:** the type comes from keywords (fuel brands and words such as "benzin" or "motorin" mean fuel; "servis" or "zincir" mean maintenance). The amount comes from the TOPLAM line, never TOPKDV. Liters are read for fuel.
 - **Date:** read from the photo first, then from the screenshot's file name or EXIF, then today.
-- Text recognition runs offline. The photo and the text read from it stay on the phone, and the app's own code makes no network call. On Android, Google's ML Kit library sends Google diagnostics and usage metrics about itself (device model, app version, a per-installation ID, timings, error codes), according to Google's ML Kit data disclosure page; the Play data safety form has to declare that (`docs/magaza/veri-guvenligi-formu.md`).
+- Text recognition runs offline. The photo and the text read from it stay on the phone. The app makes one request of its own: at launch it asks Expo whether a fix has been published (`expo-updates`), and sends the system, the app version and a random per-installation number, no records. On Android, Google's ML Kit library sends Google diagnostics and usage metrics about itself (device model, app version, a per-installation ID, timings, error codes), according to Google's ML Kit data disclosure page; the Play data safety form has to declare that (`docs/magaza/veri-guvenligi-formu.md`).
+- **Share menu:** a photo can be sent from the gallery with Share › Kurye Defteri, one or several at a time. A second share adds to the first.
+- **Checks before saving:** duplicates, unusually large amounts and guessed dates are flagged and left out of "save all". Leaving the screen with unsaved cards asks first, and so do the forms with something typed in them.
 - Reading platform apps directly (screen reading, accessibility access) is deliberately not used.
 
 ### Yemeksepeti courier app
@@ -113,12 +116,15 @@ In development builds, the photo screen logs `OCR_JSON …` for each image, so a
 ### Money rules
 
 - Amounts are stored as integer kuruş.
-- Net = gross + tips − one-off expenses − share of monthly fixed costs. Income tax and VAT are excluded, and the app says so.
+- Net = gross + tips − one-off expenses − share of monthly fixed costs. Income tax is excluded, and the app says so.
 - **Monthly fixed costs** (Bağ-Kur, accountant, insurance, chamber fee) are entered once.
   - They are spread evenly over the days of the month, worked or not, and charged up to today. A past day's net therefore never changes when the month ends.
   - Nothing is charged before the first record in the ledger. A courier who starts on the 23rd does not begin with a loss.
   - An amount can be changed from any month on (Bağ-Kur rises every January). The old amount ends the month before.
-- **Net per hour and per package:** some days lack their hours, because platforms do not show them on every screen. These figures use only the entries that have hours (or packages), and each entry carries the same share of the costs as its share of the income. Summary, Today and Compare say how many days lack their hours; a tap opens the newest one.
+- **Net per hour and per package:** some days lack their hours, because platforms do not show them on every screen. These figures use only the entries that have hours (or packages), and each entry carries the same share of the costs as its share of the income. Summary, Today and Compare say how many entries lack their hours; a tap opens the newest one.
+- **Days worked:** a bank payout or a week's total covers several days, so it is not counted as one worked day and does not stand for its weekday.
+- **VAT:** some couriers are paid with VAT included. With that switch on, the 20 % inside the platform income is set aside every day as a cost, and a VAT payment entered later is not counted again.
+- **After midnight:** until 04:00 the app still offers the evening before as today.
 - **Receipts add up:** figures are shown in whole lira, and the net is worked out from the rounded lines above it.
 - **Dates:** a record cannot be saved on a day that has not come yet. A date without a year on a photo ("31 Aralık", read on 1 January) belongs to the year before when it would lie ahead.
 - **Compare tab:** the costs of the entries with hours are split across platforms and weekdays by hours worked. The tab ranks them by net per hour.
@@ -133,12 +139,16 @@ The app gives an estimate only. The screens say so next to every figure and poin
 
 - **Methods:** the courier picks the simplified method (basit usul), the real method (gerçek usul) or "don't know". Simplified-method business income is exempt (GVK mükerrer 20/A). "Don't know" shows no tax figure.
 - **Real method:** the 2026 brackets for non-wage income apply: 15 / 20 / 27 / 35 / 40 %, with limits at 190k / 400k / 1M / 5.3M TL ([Tebliğ Seri No. 332](https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/)). The young entrepreneur exemption is optional: 400,000 TL in 2026 ([source](https://www.muhasebenews.com/2026-yili-genc-girisimci-vergi-tesviki-uygulamasi/)).
-- **Calculation:** the year's profit to date is scaled to twelve months over the days since the year's first record (at least 30), so a courier who started in December is not averaged over the whole year. The tariff gives an effective rate, and that rate is applied to the selected period.
-- **Assumptions:** platform payouts are entered without VAT, Bağ-Kur is already a cost, and provisional tax is a prepayment of the same annual tax. The rules live in `src/features/tax/tax.ts`, one entry per year.
+- **Calculation:** the year's profit to date is scaled to twelve months over the days since the year's first record (at least 30), so a courier who started in December is not averaged over the whole year. In the first 60 days of a year the last 365 days are used instead. The tariff gives an effective rate, and that rate is applied to the selected period.
+- **Assumptions:** Bağ-Kur is already a cost, and provisional tax is a prepayment of the same annual tax. The rules live in `src/features/tax/tax.ts`, one entry per year.
 
 ### Subscription (switched off)
 
 The plan is a free tier (daily entries, summaries for the last 30 days) and a paid tier (full history, comparison, tax estimate, backup export). The rules are in `src/features/premium/plan.ts`, and the screens ask `can('…')` before showing a paid part. `PAYWALL_ENABLED` is `false`, so today every feature is open and the subscription screen sells nothing. No billing library is installed: `store.ts` is the single interface a billing adapter will implement. Restoring a backup is never locked. `docs/abonelik.md` lists the steps and the decisions that are the owner's (price, trial, store products).
+
+### Reminder
+
+An optional evening reminder, three days ahead at most: a courier who does not open the app after three gets no more until the next visit. A day that already has an earning is skipped. It is a notification of the phone itself; no server sends it.
 
 ### Weekly card
 
@@ -146,7 +156,7 @@ The card is an image of the last seven days (a calendar week would be empty on a
 
 ### Backup
 
-The backup is one file that the courier sends wherever they like. A password is optional:
+The backup is one file that the courier sends wherever they like. The share menu does not report a cancelled share, so the app asks whether the file was kept before it writes down the date; after 30 days without a backup, Today shows a reminder. A password is optional:
 
 - With a password, the file is encrypted on the phone: PBKDF2 (600,000 rounds) turns the password into a key, and AES-256-GCM (`expo-crypto`) encrypts the text. The key is made in a small native module (`modules/password-key`), because the same work in JavaScript took over nine seconds. A wrong password or a damaged file is refused.
 - The password is stored nowhere, so a forgotten one cannot be reset. The screen says so.
@@ -161,20 +171,25 @@ Rules and tests: `src/features/backup-lock.ts`, `src/features/backup.test.ts`.
 app/
   modules/text-reader/      Expo native module: ML Kit (Kotlin) + Vision (Swift)
   modules/password-key/     Expo native module: backup password to encryption key
-  plugins/                  Expo config plugin: accent colour of Android's own dialogs
+  modules/shortcuts/        Expo native module (iPhone): the icon shortcut that was tapped
+  plugins/                  Expo config plugins: colour of Android's own dialogs, icon shortcuts, name in the iPhone's share menu
   src/app/                  Screens (expo-router): first launch, tabs, income/expense forms, photo entry, fixed costs, backup
   src/ui/                   Theme (light and dark), typeface, cards, buttons, charts, icons
   src/features/ledger/      Types, SQLite schema and queries, summaries (calc.ts)
   src/features/scan/        OCR text → draft (parse.ts, statement.ts, rider.ts), draft ↔ form (draft.ts), picked photos (batch.ts)
   src/features/tax/         Income tax estimate (rules per year)
   src/features/premium/     Free and paid rules, the store interface, the lock card
-  src/features/             Daily reminder, backup, first launch, rating prompt
+  src/features/             Daily reminder, backup, first launch, appearance, rating prompt, list of recent errors
+  src/legal/                Privacy policy, terms, licences; publisher details in yayinci.json
   src/lib/                  Money and date helpers (Turkish formats)
   test-fixtures/scans/      Synthetic earnings screens and receipts (HTML + PNG)
   .maestro/                 Steps of the iPhone walk-through
   scripts/drive-android.js  Emulator helper: screenshot, tap by text
   scripts/demo-backup.js    80 days of made-up records as a backup file
-  scripts/make-store-images.js  Store images from docs/ekran
+  scripts/make-store-images.js  Images of both stores from docs/ekran
+  scripts/make-icons.js         App icons: normal, dark, tinted, notification
+  scripts/make-legal-pages.js   Web pages of the privacy policy and the terms
+  scripts/make-licenses.js      Licences of the libraries in the app
   scripts/read-text-mac.swift   Reads images with Apple's Vision on a Mac, with the app's own code
 .github/workflows/iphone.yml    Runs the iPhone build in a simulator
 ```
@@ -186,7 +201,7 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 307 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
+npm test            # 324 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
 npm run typecheck   # writes the typed routes (.expo/types) with `expo customize tsconfig.json`, then runs tsc; a stale .expo/types makes plain tsc fail
 npx eslint src modules plugins
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it

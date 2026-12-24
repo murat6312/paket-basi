@@ -76,8 +76,9 @@ Hepsi hazır, `docs/magaza/gorseller/` içinde. Play Console'a bu sırayla yükl
 | `telefon-3.png` | 1080 × 1920 | Hafta, ay, yıl |
 | `telefon-4.png` | 1080 × 1920 | Hangi gün, hangi ilçe? |
 | `telefon-5.png` | 1080 × 1920 | Para nereye gitti? |
-| `telefon-6.png` | 1080 × 1920 | Vergi tahmini |
-| `telefon-7.png` | 1080 × 1920 | Haftanı paylaş |
+| `telefon-6.png` | 1080 × 1920 | Gece de göz yormaz |
+| `telefon-7.png` | 1080 × 1920 | Vergi tahmini |
+| `telefon-8.png` | 1080 × 1920 | Haftanı paylaş |
 
 Görsellerdeki kazançlar, ilçeler ve platform adları uydurma; marka adı geçmiyor.
 
@@ -85,7 +86,7 @@ Görsellerdeki kazançlar, ilçeler ve platform adları uydurma; marka adı geç
 
 1. `node scripts/demo-backup.js demo.json <dün>` ile örnek yedeği hazırla, emülatörde Ayarlar › Yedek'ten geri yükle.
 2. `app/test-fixtures/scans/magaza-*.png` görüntülerini galeriden seç, "Hepsini kaydet"e bas (bu görüntülerin tarihi 23 Aralık 2026; başka gün çekersen `.html` dosyalarındaki tarihi değiştir).
-3. Ekranları 1080 × 2400 çek, `docs/ekran/` içine aynı adlarla koy.
+3. Ekranları 1080 × 2400 çek, `docs/ekran/` içine aynı adlarla koy. iPhone ekranları (1206 × 2622) iPhone turundan gelir ve `docs/ekran/iphone/` içine aynı adlarla konur.
 4. `node scripts/make-store-images.js`
 
 ## Sende olan seçimler

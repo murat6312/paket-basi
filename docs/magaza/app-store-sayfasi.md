@@ -62,4 +62,4 @@ Nota örnek görüntü olarak `app/test-fixtures/scans/magaza-kazanc.png` eklene
 
 ## Görseller
 
-`docs/magaza/gorseller/` içinde: `iphone-69-1…7.png` (1320 × 2868) ve `iphone-61-1…7.png` (1206 × 2622). Sırası Play'dekiyle aynı.
+`docs/magaza/gorseller/` içinde: `iphone-69-1…8.png` (1320 × 2868) ve `iphone-61-1…8.png` (1206 × 2622). Sırası Play'dekiyle aynı.

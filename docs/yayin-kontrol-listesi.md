@@ -1,6 +1,6 @@
 # Yayına kalanlar
 
-Kodla, testle ya da taslak metinle kapatılabilen eksikler bu dalda kapatıldı. Aşağıdakiler bir karar, bir hesap, para ya da gerçek bir cihaz istiyor.
+Kodla, testle ya da taslak metinle kapatılabilen eksikler kapatıldı. Aşağıdakiler bir karar, bir hesap, para ya da gerçek bir cihaz istiyor.
 
 Ücretler ve kurallar Google'ın ve Apple'ın kendi sayfalarından, 10 Aralık 2026'da okundu.
 
@@ -21,9 +21,20 @@ Kodla, testle ya da taslak metinle kapatılabilen eksikler bu dalda kapatıldı.
 | Hesaplayıcı sayfası | "Haber ver" formunun adresi, sayaç hesabı ve sayfanın yayınlanacağı yer |
 | Kâr haritası | Sunucu ve açık rıza gerektiriyor. Yapım dokümanındaki eşik (tek şehirde haftada en az 5 gün kayıt giren 300 kurye) dolmadan başlamıyor. Telefondaki karşılığı bu dalda var: Karşılaştır sekmesi kendi ilçelerini ve saatlerini sıralıyor |
 
-## Açık teknik seçim
+## Acil düzeltme yolu
 
-- Android'in cihaz yedeği. `app.json` içinde `android.allowBackup` ayarı yok; Expo'nun belgesine göre varsayılan açık. Açık kalırsa telefon değiştiren kurye kayıtlarını geri alabilir; kapatılırsa kayıtlar telefondan hiç çıkmaz. Dokunmadım.
+Uygulamada EAS Update var: yalnız ekran ve hesap kodunu değiştiren bir düzeltme, mağaza incelemesini beklemeden kurulu uygulamalara gider. Yalnız acil hatada kullanılır; yeni özellik mağazadan çıkar.
+
+1. Düzeltmeyi yayındaki sürümün kodundan yap, testleri çalıştır.
+2. Önce küçük bir gruba: `npx eas-cli@latest update --channel production --environment production --rollout-percentage 10 --message "..."`
+3. Sorun yoksa oranı 100'e çıkar: `npx eas-cli@latest update:edit`
+4. Yeni bir kütüphane ya da `app.json` değişikliği varsa bu yol olmaz; `version` artırılıp mağazaya yeni sürüm gönderilir.
+
+Bu yol henüz denenmedi.
+
+## Telefonun kendi yedeği
+
+Android'in ve iCloud'un yedeği açık bırakıldı: telefon değiştiren kurye kayıtlarını geri alabilir. Gizlilik metni bunu söylüyor.
 
 ## Gerçek telefon gerekenler
 
