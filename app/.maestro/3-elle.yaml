@@ -27,3 +27,21 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn: ".*Masraf yaz.*"
 - waitForAnimationToEnd
 - takeScreenshot: 3d-masraf
+- tapOn:
+    id: BackButton
+# A new monthly payment: once broken in the release build only.
+- tapOn: "Ayarlar"
+- waitForAnimationToEnd
+- tapOn: ".*Aylık ödemeler.*"
+- waitForAnimationToEnd
+- tapOn:
+    id: odeme-ekle
+- waitForAnimationToEnd
+- takeScreenshot: 3e-yeni-odeme
+- inputText: "450"
+- tapOn:
+    id: kaydet
+- waitForAnimationToEnd
+- assertVisible: "Kayıtlı ödemeler"
+- assertVisible: ".*450 TL/ay.*"
+- takeScreenshot: 3f-odeme-eklendi
