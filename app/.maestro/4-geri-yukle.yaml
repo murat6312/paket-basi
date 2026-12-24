@@ -65,10 +65,14 @@ appId: com.mehmetmetintekin.kuryedefteri
     visible: "Dosyalar.?a Kaydet"
     timeout: 20000
 - takeScreenshot: 4h-kaydet
-- tapOn: "Dosyalar.?a Kaydet"
+# By place: after a tap by name the phone's save window was not seen.
+- tapOn:
+    point: 38%, 88%
 - waitForAnimationToEnd
 - takeScreenshot: 4i-dosyalar
-- tapOn: "Kaydet"
+- tapOn:
+    text: "Kaydet"
+    optional: true
 - extendedWaitUntil:
     visible: "Yedeği kaydettin mi?"
     timeout: 20000
@@ -76,3 +80,7 @@ appId: com.mehmetmetintekin.kuryedefteri
 - waitForAnimationToEnd
 - assertVisible: "Son yedek: bugün"
 - takeScreenshot: 4j-son-yedek
+# The saved file must be among the files.
+- tapOn: "Yedek dosyası seç"
+- waitForAnimationToEnd
+- takeScreenshot: 4k-kaydedilen

@@ -21,6 +21,14 @@ appId: com.mehmetmetintekin.kuryedefteri
 - waitForAnimationToEnd
 - takeScreenshot: 7b-paylas-menusu
 - tapOn: "Kurye Defteri"
+- waitForAnimationToEnd
+# The picker may still be open from the reminder; the photo is read behind it.
+- runFlow:
+    when:
+      visible: "Fotoğrafları Seç"
+    commands:
+      - tapOn:
+          point: 9%, 16%
 - extendedWaitUntil:
     visible: "Okundu"
     timeout: 60000
