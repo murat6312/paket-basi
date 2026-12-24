@@ -17,6 +17,10 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn: "Özet"
 - waitForAnimationToEnd
 - takeScreenshot: 5b-ozet
+- scrollUntilVisible:
+    element: ".*Aylık ödemelerin bu döneme düşen payı.*"
+- waitForAnimationToEnd
+- takeScreenshot: 5p-masraf
 - tapOn: "Karşılaştır"
 - waitForAnimationToEnd
 - takeScreenshot: 5c-karsilastir
@@ -54,9 +58,26 @@ appId: com.mehmetmetintekin.kuryedefteri
 - takeScreenshot: 5e-odemeler
 - tapOn:
     id: BackButton
-- tapOn: ".*Vergi tahmini.*"
+- tapOn: ".*Vergi ve KDV.*"
 - waitForAnimationToEnd
 - takeScreenshot: 5f-vergi
+- tapOn:
+    id: BackButton
+- tapOn: ".*Platformların.*"
+- waitForAnimationToEnd
+- takeScreenshot: 5m-platformlar
+- tapOn:
+    id: BackButton
+- scrollUntilVisible:
+    element: ".*Açık kaynak lisansları.*"
+- tapOn: ".*Gizlilik politikası.*"
+- waitForAnimationToEnd
+- takeScreenshot: 5n-gizlilik
+- tapOn:
+    id: BackButton
+- tapOn: ".*Açık kaynak lisansları.*"
+- waitForAnimationToEnd
+- takeScreenshot: 5o-lisanslar
 - tapOn:
     id: BackButton
 - tapOn: "Bugün"

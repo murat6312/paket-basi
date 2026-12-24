@@ -345,6 +345,7 @@ export function SwitchRow({
   onValueChange,
   start,
   divider = true,
+  testID,
 }: {
   label: string;
   hint?: string;
@@ -353,10 +354,12 @@ export function SwitchRow({
   /** Drawn before the label. */
   start?: ReactNode;
   divider?: boolean;
+  testID?: string;
 }) {
   const c = useColors();
   return (
-    <View style={[styles.row, divider ? { borderTopColor: c.line } : { borderTopWidth: 0 }]}>
+    // A tap anywhere on the row turns the switch; screen readers go to the switch itself.
+    <Pressable accessible={false} testID={testID} onPress={() => onValueChange(!value)} style={[styles.row, divider ? { borderTopColor: c.line } : { borderTopWidth: 0 }]}>
       {start}
       <View style={{ flex: 1 }}>
         <Txt>{label}</Txt>
@@ -373,7 +376,7 @@ export function SwitchRow({
         trackColor={{ true: c.accent, false: c.edge }}
         thumbColor={Platform.OS === 'android' ? '#FFFFFF' : undefined}
       />
-    </View>
+    </Pressable>
   );
 }
 

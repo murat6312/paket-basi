@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Builds the Play listing images from the phone screenshots in docs/ekran (1080 × 2400), with headless Chrome:
+// Builds the images of both store pages with headless Chrome, from the Android screenshots in docs/ekran (1080 × 2400)
+// and the iPhone ones in docs/ekran/iphone (1206 × 2622); Apple refuses images that show another phone:
 //   node scripts/make-store-images.js [name ...]
-// Writes docs/magaza/gorseller/{telefon-1..7,one-cikan,simge}.png. How to retake the screenshots: docs/magaza/play-sayfasi.md
+// Writes docs/magaza/gorseller/{telefon-1..8,iphone-69-1..8,iphone-61-1..8,one-cikan,simge}.png.
+// How to retake the screenshots: docs/magaza/play-sayfasi.md
 
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -32,6 +34,7 @@ const STYLE = `<style>
 // Every second page is orange, so neighbouring images stand apart in the store's row.
 const ORANGE = { bg: '#D9480F', title: '#FFFFFF', text: '#FFE4D6' };
 const PAPER = { bg: '#F6E9E1', title: '#1B1A18', text: '#6B4A3A' };
+const NIGHT = { bg: '#2B2623', title: '#FFFFFF', text: '#E5CFC4' };
 
 const PHONES = [
   ['bugun', 'Bugün cebine kalan', 'Yakıt, yemek ve Bağ-Kur payı düşülmüş hali', ORANGE],
@@ -39,19 +42,21 @@ const PHONES = [
   ['ozet', 'Hafta, ay, yıl', 'Net kazanç, saat başı ve paket başı net', ORANGE],
   ['karsilastir', 'Hangi gün, hangi ilçe?', 'Saat başı en çok bırakanı gör', PAPER],
   ['masraf', 'Para nereye gitti?', 'Yakıttan muhasebeciye her masrafın payı', ORANGE],
-  ['vergi', 'Vergi tahmini', '2026 dilimleriyle, yalnız fikir vermek için', PAPER],
-  ['paylas', 'Haftanı paylaş', 'İstersen tutarları gizle', ORANGE],
+  ['koyu', 'Gece de göz yormaz', 'Koyu görünüm telefonunla birlikte açılır', NIGHT],
+  ['vergi', 'Vergi tahmini', 'Güncel dilimlerle, yalnız fikir vermek için', ORANGE],
+  ['paylas', 'Haftanı paylaş', 'İstersen tutarları gizle', PAPER],
 ];
 
-function phonePage([name, title, text, c]) {
-  return `${STYLE}<body style="width:1080px;height:1920px;background:${c.bg}">
+/** Drawn at 1080 wide and scaled to the page's width. */
+function phonePage([name, title, text, c], width, height, folder) {
+  return `${STYLE}<body style="width:${width}px;height:${height}px;background:${c.bg}"><div style="position:absolute;width:1080px;zoom:${width / 1080}">
     <div style="padding:104px 60px 0;text-align:center">
       <div style="font-weight:800;font-size:84px;line-height:1.08;letter-spacing:-2px;color:${c.title};white-space:nowrap">${title}</div>
       <div style="font-weight:600;font-size:40px;line-height:1.3;margin-top:22px;color:${c.text};white-space:nowrap">${text}</div>
     </div>
-    <div class="phone" style="left:140px;top:402px;width:800px;padding:18px;border-radius:84px">
-      <img src="${screen(name)}" style="border-radius:66px">
-    </div></body>`;
+    <div class="phone" style="left:120px;top:384px;width:840px;padding:9px;border-radius:80px">
+      <img src="${screen(folder + name)}" style="border-radius:71px">
+    </div></div></body>`;
 }
 
 const icon = `data:image/png;base64,${base64(path.join(app, 'assets/images/icon.png'))}`;
@@ -68,7 +73,13 @@ const FEATURE = () => `${STYLE}<body style="width:1024px;height:500px;background
 const ICON = () => `<body style="margin:0"><img src="${icon}" style="display:block;width:512px;height:512px"></body>`;
 
 const jobs = {
-  ...Object.fromEntries(PHONES.map((p, i) => [`telefon-${i + 1}`, [() => phonePage(p), 1080, 1920]])),
+  ...Object.fromEntries(
+    [
+      ['telefon', 1080, 1920, ''],
+      ['iphone-69', 1320, 2868, 'iphone/'],
+      ['iphone-61', 1206, 2622, 'iphone/'],
+    ].flatMap(([set, w, h, folder]) => PHONES.map((p, i) => [`${set}-${i + 1}`, [() => phonePage(p, w, h, folder), w, h]])),
+  ),
   'one-cikan': [FEATURE, 1024, 500],
   simge: [ICON, 512, 512],
 };

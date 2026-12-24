@@ -6,18 +6,24 @@ appId: com.mehmetmetintekin.kuryedefteri
 - waitForAnimationToEnd
 - inputText: "1850,50"
 - takeScreenshot: 3a-kazanc
-- swipe:
-    start: 50%, 55%
-    end: 50%, 15%
-- swipe:
-    start: 50%, 55%
-    end: 50%, 15%
+# A form with something typed in it asks before it is left.
+- tapOn:
+    id: BackButton
 - waitForAnimationToEnd
-- takeScreenshot: 3b-kazanc-alt
+- assertVisible: "Kaydetmeden çıkılsın mı?"
+- takeScreenshot: 3b-cikarken
+- tapOn: "Kal"
 - tapOn:
     id: kaydet
-- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Kazanç kaydedildi"
+    timeout: 10000
 - takeScreenshot: 3c-bugun
+- tapOn:
+    id: geri-al
+- extendedWaitUntil:
+    visible: "Geri alındı"
+    timeout: 10000
 - tapOn: ".*Masraf yaz.*"
 - waitForAnimationToEnd
 - takeScreenshot: 3d-masraf

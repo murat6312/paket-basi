@@ -39,7 +39,9 @@ Play sayfasındaki tam açıklama aynen kullanılır (`play-sayfasi.md`).
 
 ## Gizlilik etiketi
 
-iPhone sürümünde yazıyı telefonun kendi Vision özelliği okur; uygulama hiçbir veriyi dışarı göndermez. Yanıt: **Veri toplanmıyor**. (Android'deki ML Kit iPhone sürümünde yok.)
+iPhone sürümünde yazıyı telefonun kendi Vision özelliği okur; Android'deki ML Kit burada yok. Kayıtlar ve fotoğraflar dışarı gönderilmez.
+
+Tek istek, açılışta Expo'ya sorulan “yeni düzeltme var mı” sorusudur (EAS Update) ve içinde kuruluma özel rastgele bir numara vardır. Bu yüzden yanıt "veri toplanmıyor" değil: **Tanımlayıcılar › Cihaz kimliği**, amaç **Uygulamanın çalışması**, kimliğe **bağlı değil**, izleme için **kullanılmıyor**. Doldurmadan önce Expo'nun “App store privacy declarations for Expo Update” belgesiyle karşılaştır.
 
 ## Destek ve gizlilik adresi
 
@@ -53,7 +55,7 @@ Kurye Defteri is a personal income and expense log for self-employed motorcycle 
 - The app does not move money, take payments, give loans or investment advice. Tax figures are labelled as estimates.
 - Platform names are only the user's own labels for their records. The app has no connection to those platforms and never asks for their credentials.
 - To try the photo feature: open the photo tab button "Ekran görüntüsü veya fiş ekle", choose the attached sample screenshot, check the figures and tap "Hepsini kaydet".
-- Text in photos is read on the device with Vision. Nothing leaves the phone.
+- Text in photos is read on the device with Vision. Records and photos never leave the phone; the only request the app makes is a check for app updates (EAS Update).
 ```
 
 Nota örnek görüntü olarak `app/test-fixtures/scans/magaza-kazanc.png` eklenebilir (uydurma rakamlar, marka adı yok).

@@ -2,10 +2,10 @@
 appId: com.mehmetmetintekin.kuryedefteri
 ---
 - extendedWaitUntil:
-    visible: ".*Günü kaydet.*"
+    visible: ".*(Günü kaydet|Bugün cebine ne kaldı|Gün bitmeden|Bugünün hesabı).*"
     timeout: 180000
 - tapOn:
-    text: ".*Günü kaydet.*"
+    text: ".*(Günü kaydet|Bugün cebine ne kaldı|Gün bitmeden|Bugünün hesabı).*"
     retryTapIfNoChange: false
 - extendedWaitUntil:
     visible: "Fotoğraflar"
@@ -21,11 +21,11 @@ appId: com.mehmetmetintekin.kuryedefteri
           start: 15%, 0%
           end: 15%, 85%
       - waitForAnimationToEnd
-      - tapOn: ".*Günü kaydet.*"
+      - tapOn: ".*(Günü kaydet|Bugün cebine ne kaldı|Gün bitmeden|Bugünün hesabı).*"
       - waitForAnimationToEnd
       - takeScreenshot: 6b-liste
       - tapOn:
-          text: ".*Günü kaydet.*"
+          text: ".*(Günü kaydet|Bugün cebine ne kaldı|Gün bitmeden|Bugünün hesabı).*"
           optional: true
 - extendedWaitUntil:
     visible: "Fotoğraflar"

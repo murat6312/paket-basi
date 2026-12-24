@@ -10,7 +10,7 @@ on:
         required: true
       flows:
         description: Which steps of app/.maestro to run
-        default: 1-tanitim 2-fotograf 3-elle 4-geri-yukle 5-sekmeler
+        default: 1-tanitim 2-fotograf 3-elle 4-geri-yukle 5-sekmeler 6-disaridan
 
 env:
   APP: com.mehmetmetintekin.kuryedefteri

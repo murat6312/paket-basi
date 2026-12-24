@@ -121,6 +121,7 @@ export default function BackupScreen() {
         {can('yedek') ? (
           <>
             <SwitchRow
+              testID="parola-koy"
               label="Parola koy"
               hint="Dosyayı parolayı bilmeyen açamaz."
               value={locked}

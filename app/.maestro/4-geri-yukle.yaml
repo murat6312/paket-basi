@@ -38,9 +38,8 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn: "Ayarlar"
 - tapOn: ".*Yedek.*"
 - waitForAnimationToEnd
-# The switch itself; on the iPhone the text next to it does nothing.
 - tapOn:
-    point: 84%, 32%
+    id: parola-koy
 - waitForAnimationToEnd
 - takeScreenshot: 4f-parola-koy
 - tapOn:
@@ -54,6 +53,17 @@ appId: com.mehmetmetintekin.kuryedefteri
 - takeScreenshot: 4g-parola-yazili
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Kopyala|Dosyalara Kaydet"
+    visible: "Dosyalara Kaydet"
     timeout: 20000
 - takeScreenshot: 4h-kaydet
+- tapOn: "Dosyalara Kaydet"
+- waitForAnimationToEnd
+- takeScreenshot: 4i-dosyalar
+- tapOn: "Kaydet"
+- extendedWaitUntil:
+    visible: "Yedeği kaydettin mi?"
+    timeout: 20000
+- tapOn: "Kaydettim"
+- waitForAnimationToEnd
+- assertVisible: "Son yedek: bugün"
+- takeScreenshot: 4j-son-yedek

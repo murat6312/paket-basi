@@ -1,0 +1,31 @@
+# From outside the app: a photo sent from the Photos app, and the shortcuts behind the app's icon.
+appId: com.mehmetmetintekin.kuryedefteri
+---
+- launchApp:
+    appId: com.apple.mobileslideshow
+- waitForAnimationToEnd
+- tapOn:
+    text: "Sürdür|Devam|Continue"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 7a-fotograflar
+- tapOn:
+    text: "(Fotoğraf|Photo), .*"
+    index: 0
+- waitForAnimationToEnd
+- tapOn: "Paylaş|Share"
+- waitForAnimationToEnd
+- takeScreenshot: 7b-paylas-menusu
+- tapOn: "Kurye Defteri"
+- extendedWaitUntil:
+    visible: "Okundu"
+    timeout: 60000
+- takeScreenshot: 7c-okundu
+- pressKey: Home
+- waitForAnimationToEnd
+- longPressOn: "Kurye Defteri"
+- waitForAnimationToEnd
+- takeScreenshot: 7d-kisayollar
+- tapOn: "Kazanç yaz"
+- waitForAnimationToEnd
+- takeScreenshot: 7e-kazanc
