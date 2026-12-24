@@ -27,11 +27,14 @@ appId: com.mehmetmetintekin.kuryedefteri
 - inputText: "deneme123"
 - takeScreenshot: 4c-parola-sorusu
 - pressKey: Enter
+# Asked only when the phone already holds records.
 - extendedWaitUntil:
-    visible: "Değiştir"
+    visible: "Değiştir|Tamam"
     timeout: 20000
 - takeScreenshot: 4d-onay
-- tapOn: "Değiştir"
+- tapOn:
+    text: "Değiştir"
+    optional: true
 - extendedWaitUntil:
     visible: "Tamam"
     timeout: 20000

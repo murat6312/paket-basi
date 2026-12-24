@@ -27,6 +27,10 @@ appId: com.mehmetmetintekin.kuryedefteri
 - takeScreenshot: 7c-okundu
 - pressKey: Home
 - waitForAnimationToEnd
+# The app's icon stands on the second page.
+- swipe:
+    direction: LEFT
+- waitForAnimationToEnd
 - longPressOn: "Kurye Defteri"
 - waitForAnimationToEnd
 - takeScreenshot: 7d-kisayollar
