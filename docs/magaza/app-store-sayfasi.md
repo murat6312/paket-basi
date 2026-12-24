@@ -41,7 +41,7 @@ Play sayfasındaki tam açıklama aynen kullanılır (`play-sayfasi.md`).
 
 iPhone sürümünde yazıyı telefonun kendi Vision özelliği okur; Android'deki ML Kit burada yok. Kayıtlar ve fotoğraflar dışarı gönderilmez.
 
-Tek istek, açılışta Expo'ya sorulan “yeni düzeltme var mı” sorusudur (EAS Update) ve içinde kuruluma özel rastgele bir numara vardır. Bu yüzden yanıt "veri toplanmıyor" değil: **Tanımlayıcılar › Cihaz kimliği**, amaç **Uygulamanın çalışması**, kimliğe **bağlı değil**, izleme için **kullanılmıyor**. Doldurmadan önce Expo'nun “App store privacy declarations for Expo Update” belgesiyle karşılaştır.
+Tek istek, açılışta Expo'ya sorulan “yeni düzeltme var mı” sorusudur (EAS Update) ve içinde kuruluma özel rastgele bir numara vardır. Bu yüzden yanıt "veri toplanmıyor" değil: **Tanımlayıcılar › Cihaz kimliği**, amaç **Uygulamanın çalışması**, kimliğe **bağlı değil**, izleme için **kullanılmıyor**. Sorgu, uygulamayı kapatan son hatanın adını da taşıyabildiği için [Expo'nun mağaza kılavuzu](https://docs.expo.dev/distribution/app-stores/) **Tanılama › Çökme verisi** seçeneğini de işaretletiyor; amacı ve bağlantı yanıtı aynı. Doldurmadan önce Expo'nun “App store privacy declarations for Expo Update” belgesiyle karşılaştır.
 
 ## Destek ve gizlilik adresi
 

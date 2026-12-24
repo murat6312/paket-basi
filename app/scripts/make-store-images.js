@@ -34,7 +34,7 @@ const STYLE = `<style>
 // Every second page is orange, so neighbouring images stand apart in the store's row.
 const ORANGE = { bg: '#D9480F', title: '#FFFFFF', text: '#FFE4D6' };
 const PAPER = { bg: '#F6E9E1', title: '#1B1A18', text: '#6B4A3A' };
-const NIGHT = { bg: '#2B2623', title: '#FFFFFF', text: '#E5CFC4' };
+const NIGHT = { bg: '#2B2623', title: '#FFFFFF', text: '#E5CFC4', frame: '#6A5F58' };
 
 const PHONES = [
   ['bugun', 'Bugün cebine kalan', 'Yakıt, yemek ve Bağ-Kur payı düşülmüş hali', ORANGE],
@@ -54,7 +54,7 @@ function phonePage([name, title, text, c], width, height, folder) {
       <div style="font-weight:800;font-size:84px;line-height:1.08;letter-spacing:-2px;color:${c.title};white-space:nowrap">${title}</div>
       <div style="font-weight:600;font-size:40px;line-height:1.3;margin-top:22px;color:${c.text};white-space:nowrap">${text}</div>
     </div>
-    <div class="phone" style="left:120px;top:384px;width:840px;padding:9px;border-radius:80px">
+    <div class="phone" style="left:120px;top:384px;width:840px;padding:9px;border-radius:80px;background:${c.frame ?? '#1b1a18'}">
       <img src="${screen(folder + name)}" style="border-radius:71px">
     </div></div></body>`;
 }
