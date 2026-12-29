@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 import type { LedgerData } from './ledger/db';
 import { planReminders, REMINDER_OFF } from './reminder-plan';
 
+/** False in the browser version, which cannot remind. */
+export const REMINDERS: boolean = true;
 const CHANNEL = 'gunluk-hatirlatma';
 
 export const REMINDER_SETTING = 'hatirlatma';

@@ -63,3 +63,5 @@ render('android-icon-monochrome', svg({ paper: '#000000', scale: 0.85 }), 512);
 // Android draws only the shape of a notification icon, at the size of the clock.
 render('notification-icon', svg({ paper: '#FFFFFF', scale: 1.7 }), 512);
 render('splash-icon', svg({ paper: '#FFFFFF', scale: 0.9 }), 512);
+// The browser version's icon on a home screen.
+render('../../public/icon-512', svg({ bg: ORANGE, paper: '#FFFFFF', scale: 1.3 }), 512);

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <title>%WEB_TITLE%</title>
+    <!-- A page for trying the app, sent by hand: search engines should not show it. -->
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F1EC" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131211" />
+    <!-- Added to an iPhone home screen, the page opens full screen with its own icon. -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icon-512.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Paket Başı" />
+    <meta property="og:title" content="Paket Başı" />
+    <meta property="og:description" content="Motokuryenin cebine kalanı gösteren defter. Deneme sürümü." />
+    <!-- Drawn before the script arrives, so the first screen does not change its letters. -->
+    <link rel="preload" href="/fonts/Manrope-500.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/Manrope-800.ttf" as="font" type="font/ttf" crossorigin />
+    <style id="expo-reset">
+      @font-face { font-family: Manrope; font-weight: 500; font-display: swap; src: url(/fonts/Manrope-500.ttf); }
+      @font-face { font-family: Manrope; font-weight: 600; font-display: swap; src: url(/fonts/Manrope-600.ttf); }
+      @font-face { font-family: Manrope; font-weight: 700; font-display: swap; src: url(/fonts/Manrope-700.ttf); }
+      @font-face { font-family: Manrope; font-weight: 800; font-display: swap; src: url(/fonts/Manrope-800.ttf); }
+      :root { --bg: #f4f1ec; --card: #ffffff; --text: #1b1a18; --muted: #66625b; --edge: #8c857a; --accent: #c23e0b; --on-accent: #ffffff; --bad: #c02626; color-scheme: light; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) { --bg: #131211; --card: #201e1c; --text: #f4f1eb; --muted: #a9a49b; --edge: #837c72; --accent: #ff8a4c; --on-accent: #1b1a18; --bad: #ff8787; color-scheme: dark; }
+      }
+      :root[data-theme='dark'] { --bg: #131211; --card: #201e1c; --text: #f4f1eb; --muted: #a9a49b; --edge: #837c72; --accent: #ff8a4c; --on-accent: #1b1a18; --bad: #ff8787; color-scheme: dark; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: var(--bg);
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      input, textarea { outline: none; -webkit-user-select: text; user-select: text; }
+      #root { display: flex; height: 100%; flex: 1; }
+      .picture * { font-variant: normal !important; }
+      .wait { margin: auto; width: 96px; border-radius: 22px; }
+      /* The dialogs of src/device/alert.web.ts. */
+      .alert { box-sizing: border-box; width: min(340px, calc(100vw - 40px)); padding: 22px; border: 0; border-radius: 24px; outline: none; background: var(--card); color: var(--text); font: 500 15px/22px Manrope, sans-serif; }
+      .alert::backdrop { background: rgba(0, 0, 0, 0.5); }
+      .alert h2 { margin: 0; font-size: 18px; line-height: 25px; font-weight: 800; }
+      .alert p { margin: 8px 0 18px; color: var(--muted); }
+      .alert div { display: flex; gap: 10px; }
+      .alert .stacked { flex-direction: column-reverse; }
+      .alert button { flex: 1; min-height: 48px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 16px; background: var(--accent); color: var(--on-accent); font: 700 15px/20px Manrope, sans-serif; }
+      .alert .stacked button { flex: none; }
+      .alert button.cancel { border-color: var(--edge); background: var(--card); color: var(--text); }
+      .alert button.destructive { border-color: var(--bad); background: var(--card); color: var(--bad); }
+      .alert button:active { opacity: 0.7; }
+    </style>
+  </head>
+
+  <body>
+    <noscript>Paket Başı için tarayıcıda JavaScript açık olmalı.</noscript>
+    <div id="root"><img class="wait" src="/icon-512.png" alt="Paket Başı" /></div>
+  </body>
+</html>

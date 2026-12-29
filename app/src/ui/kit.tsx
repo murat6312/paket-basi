@@ -16,6 +16,8 @@ import {
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useFit } from '@/device/fit';
+
 import { Icon, IconDisc, type IconName } from './icons';
 import { type Colors, FONT, useColors } from './theme';
 
@@ -64,7 +66,8 @@ export function Txt({
   ...props
 }: { size?: number; w?: '500' | '600' | '700' | '800'; color?: keyof Colors } & TextProps) {
   const c = useColors();
-  return <Text {...props} style={[{ fontFamily: FONT, fontSize: size, fontWeight: w, color: c[color], fontVariant: size < 24 ? ['tabular-nums'] : undefined }, style]} />;
+  const fit = useFit(props.adjustsFontSizeToFit, size);
+  return <Text {...props} ref={fit} style={[{ fontFamily: FONT, fontSize: size, fontWeight: w, color: c[color], fontVariant: size < 24 ? ['tabular-nums'] : undefined }, style]} />;
 }
 
 export function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
@@ -118,6 +121,9 @@ export function Card({ children, style, title }: { children: ReactNode; style?: 
     </View>
   );
 }
+
+/** In a browser the switch's button turns green unless told otherwise. */
+const WEB_SWITCH = Platform.OS === 'web' ? { activeThumbColor: '#FFFFFF' } : null;
 
 const TOOTH = 12;
 
@@ -375,6 +381,7 @@ export function SwitchRow({
         onValueChange={onValueChange}
         trackColor={{ true: c.accent, false: c.edge }}
         thumbColor={Platform.OS === 'android' ? '#FFFFFF' : undefined}
+        {...WEB_SWITCH}
       />
     </Pressable>
   );

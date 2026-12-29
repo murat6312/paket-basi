@@ -1,12 +1,12 @@
-import { File, Paths } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, usePreventRemove } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
+import { Alert } from '@/device/alert';
+import { dropCopies, type PickedPhoto, sharedPhotos } from '@/device/files';
 import { VAT_SETTING } from '@/features/ledger/calc';
 import { addPlatform, deleteRow, type LedgerData, saveExpense, saveWorkEntry } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';
@@ -30,27 +30,6 @@ import { notify, notifyNotSaved } from '@/ui/notify';
 import { useSaved } from '@/ui/useSaved';
 import { useColors } from '@/ui/theme';
 import TextReader from '../../modules/text-reader';
-
-/** What is needed of a picked photo. */
-type PickedPhoto = Pick<ImagePicker.ImagePickerAsset, 'uri' | 'fileName' | 'exif'>;
-
-/** Photos sent from another app's share menu. */
-async function sharedPhotos(): Promise<PickedPhoto[]> {
-  const shared = await Sharing.getResolvedSharedPayloadsAsync();
-  return shared.flatMap((p) => (p.contentType === 'image' && p.contentUri ? [{ uri: p.contentUri.replace(/^file:\/(?!\/)/, 'file:///'), fileName: p.originalName }] : []));
-}
-
-function dropCopies(uris: string[]) {
-  for (const uri of uris) {
-    if (!uri.startsWith(Paths.cache.uri)) continue;
-    try {
-      new File(uri).delete();
-    } catch {
-      // Gone already.
-    }
-  }
-  Sharing.clearSharedPayloads();
-}
 
 export default function ScanScreen() {
   const { kaynak, cekilen, an } = useLocalSearchParams<{ kaynak?: 'galeri' | 'kamera' | 'paylasim'; cekilen?: string; an?: string }>();

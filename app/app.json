@@ -61,10 +61,11 @@
       ]
     },
     "web": {
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/icon.png"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": { "web": false } }],
       ["./plugins/with-accent-color", { "light": "#D9480F", "dark": "#FF8A4C" }],
       ["./plugins/with-shortcuts", { "color": "#D9480F" }],
       [

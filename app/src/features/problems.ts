@@ -1,17 +1,14 @@
-import { File, Paths } from 'expo-file-system';
-import { Linking, Platform, Share } from 'react-native';
+import { Linking, Share } from 'react-native';
 
 import { APP_NAME, APP_VERSION, CONTACT_EMAIL } from '@/config';
+import { DEVICE, dropErrors, onAppError, readErrors, writeErrors } from '@/device/errors';
 
 const KEEP = 5;
 
 /** The last errors stay on the phone and leave it only inside a report the courier sends. */
-const errorFile = () => new File(Paths.document, 'son-hatalar.json');
-
 function lastErrors(): string[] {
   try {
-    const file = errorFile();
-    return file.exists ? (JSON.parse(file.textSync()) as string[]) : [];
+    return JSON.parse(readErrors() ?? '[]') as string[];
   } catch {
     return [];
   }
@@ -20,25 +17,16 @@ function lastErrors(): string[] {
 export function noteError(e: unknown): void {
   const text = e instanceof Error ? `${e.name}: ${e.message}\n${(e.stack ?? '').split('\n').slice(1, 6).join('\n')}` : String(e);
   try {
-    errorFile().write(JSON.stringify([`${new Date().toISOString()} ${text}`, ...lastErrors()].slice(0, KEEP)));
+    writeErrors(JSON.stringify([`${new Date().toISOString()} ${text}`, ...lastErrors()].slice(0, KEEP)));
   } catch {
     // The storage is full: nothing to keep it in.
   }
 }
 
-export function forgetErrors(): void {
-  const file = errorFile();
-  if (file.exists) file.delete();
-}
+export const forgetErrors = dropErrors;
 
 /** Notes the errors that close the app, so a report after the next start still carries them. */
-export function watchErrors(): void {
-  const before = ErrorUtils.getGlobalHandler();
-  ErrorUtils.setGlobalHandler((e, isFatal) => {
-    noteError(e);
-    before(e, isFatal);
-  });
-}
+export const watchErrors = (): void => onAppError(noteError);
 
 /** Opens a message that already says which app and phone it is about. The courier sees all of it before sending. */
 export async function reportProblem(): Promise<void> {
@@ -48,7 +36,7 @@ export async function reportProblem(): Promise<void> {
     '',
     '',
     '---',
-    `${APP_NAME} ${APP_VERSION}, ${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Platform.Version}`,
+    `${APP_NAME} ${APP_VERSION}, ${DEVICE}`,
     ...(errors.length ? ['Son hatalar:', ...errors] : []),
   ].join('\n');
   const subject = `${APP_NAME}: sorun bildirimi`;

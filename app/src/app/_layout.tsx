@@ -1,17 +1,18 @@
-import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { AppState, useColorScheme } from 'react-native';
+import { AppState } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { useColorScheme } from '@/device/color-scheme';
 import { DB_NAME, openLedger } from '@/features/ledger/db';
 import { LedgerProvider, useLedger } from '@/features/ledger/LedgerProvider';
 import { PremiumProvider } from '@/features/premium/PremiumProvider';
 import { watchErrors } from '@/features/problems';
 import { setReminders } from '@/features/reminder';
+import { ReminderTap } from '@/features/ReminderTap';
 import { photoLeftBehind } from '@/features/scan/camera';
 import { ErrorScreen } from '@/ui/ErrorScreen';
 import { FONT, useColors } from '@/ui/theme';
@@ -26,31 +27,6 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 /** expo-router shows it in place of the app when something below breaks. */
 export { ErrorScreen as ErrorBoundary };
-
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
-});
-
-/**
- * Opening the daily reminder goes straight to the photo picker. The hook also returns the tap that started the app:
- * on the iPhone it arrives before a listener can be added.
- */
-function ReminderTap() {
-  const response = Notifications.useLastNotificationResponse();
-  useEffect(() => {
-    const url = response?.notification.request.content.data?.url;
-    if (typeof url !== 'string') return;
-    // Forgotten once handled, so tomorrow's reminder counts as a new one.
-    Notifications.clearLastNotificationResponse();
-    router.push(url as never);
-  }, [response]);
-  return null;
-}
 
 /** Sets the next reminders at every opening and after every change of the ledger; also after a backup is restored. */
 function Reminders() {

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
+import { Alert } from '@/device/alert';
 import { areaKey, cleanArea, recentAreas } from '@/features/ledger/areas';
 import { deleteRow, saveWorkEntry, type LedgerData } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';

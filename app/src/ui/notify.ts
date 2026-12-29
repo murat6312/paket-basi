@@ -1,5 +1,5 @@
-import { Alert } from 'react-native';
 
+import { Alert } from '@/device/alert';
 import { noteError } from '@/features/problems';
 import { explain, Problem } from '@/lib/problem';
 

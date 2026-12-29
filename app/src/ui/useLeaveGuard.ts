@@ -1,5 +1,6 @@
 import { usePreventRemove } from 'expo-router';
-import { Alert } from 'react-native';
+
+import { Alert } from '@/device/alert';
 
 /** Asks before a form with something typed in it is left. The function it returns lets the form close after saving. */
 export function useLeaveGuard(typed: boolean): () => void {

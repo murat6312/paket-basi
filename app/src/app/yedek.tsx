@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { exportBackup, isLocked, openBackup, pickBackup } from '@/features/backup';
+import { Alert } from '@/device/alert';
+import { pickText } from '@/device/files';
+import { exportBackup, isLocked, openBackup } from '@/features/backup';
 import { BACKUP_SETTING, lastBackup } from '@/features/backup-date';
 import { MIN_PASSWORD } from '@/features/backup-lock';
 import { restoreAll, setSetting } from '@/features/ledger/db';
@@ -104,7 +106,7 @@ export default function BackupScreen() {
 
   const pick = () =>
     run('yukle', async () => {
-      const text = await pickBackup();
+      const text = await pickText();
       if (text == null) return;
       if (isLocked(text)) setPicked(text);
       else await restore(text, '');

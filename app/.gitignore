@@ -7,6 +7,10 @@ node_modules/
 .expo/
 dist/
 web-build/
+# from installed packages (scripts/web-files.js)
+/public/ocr/
+/public/fonts/
+/public/licences/
 expo-env.d.ts
 
 # Native

@@ -12,6 +12,7 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 | Reading the Yemeksepeti courier app | Works on ten photos of a real courier's phone: payments list, week total, shift history (2026-12-23). |
 | Reading Trendyol Go, Getir and Migros Hemen courier apps | Built on made-up screens only; no real screenshot has been available yet. |
 | iOS | Same code. Tried in a simulated iPhone 17 on GitHub's Macs, in Turkish, light and dark (2026-12-24). Not yet on a real iPhone. |
+| Browser version | The same code as a web page, for trying the app on an iPhone before it is in the App Store: [paket-basi.expo.app](https://paket-basi.expo.app). Search engines are asked not to list it. See [Browser version](#browser-version). |
 | Urgent fixes | `expo-updates` is built in: a JavaScript fix can reach installed copies without a new store version. Nothing has been sent this way yet. |
 | Subscription | App side built with sales switched off: nothing is locked and nothing can be bought (`docs/abonelik.md`). |
 | Earnings map (shared, across couriers) | Not started. It needs a server and consent; the Compare tab ranks the courier's own districts on the phone. |
@@ -109,7 +110,7 @@ A known gap: if the courier collected cash from customers, the platform deducts 
 
 ### OCR regression fixtures
 
-`test-fixtures/ocr/*.json` is raw ML Kit output read on the emulator: six synthetic images and five photos of the real courier app. `test-fixtures/ocr-ios/*.json` is what Apple's Vision reads from the images in `test-fixtures/scans/`: the same six, three store samples, five look-alikes of the courier app and five samples tilted by 1.5 to 3.5 degrees. `ocr-fixtures.test.ts` checks that every parser change still gives the verified results on both.
+`test-fixtures/ocr/*.json` is raw ML Kit output read on the emulator: six synthetic images and five photos of the real courier app. `test-fixtures/ocr-ios/*.json` is what Apple's Vision reads from the images in `test-fixtures/scans/`: the same six, three store samples, five look-alikes of the courier app and five samples tilted by 1.5 to 3.5 degrees. `test-fixtures/ocr-web/*.json` is what the browser version reads from the same images. `ocr-fixtures.test.ts` checks that every parser change still gives the verified results on all three.
 
 The two readers differ. Vision reads `LT` as `LI` or `IT` and `₺` as `$` or `€`, and it often calls a tilted line level. The parser accepts the first two; for the third, `TextLines.swift` measures the tilt of the photo from where its characters sit.
 
@@ -167,6 +168,28 @@ The backup is one file that the courier sends wherever they like. The share menu
 
 Rules and tests: `src/features/backup-lock.ts`, `src/features/backup.test.ts`.
 
+### Browser version
+
+![The browser version at iPhone size: photo entry, week card, summary, backup](docs/ekran/tarayici.png)
+
+[paket-basi.expo.app](https://paket-basi.expo.app) runs the app in a browser, so that a courier with an iPhone can try it before there is an Apple account. On an iPhone it has to be put on the home screen first (Safari › Paylaş › Ana Ekrana Ekle) and used from there: Safari keeps the records of a home screen app apart from those of the page, and clears a page's after a week without a visit. The note at the top of Settings says so.
+
+What differs from the phone app:
+
+- **Records** are in that browser, on that device. Nothing is uploaded; the address only serves the files of the app. A backup made here opens in the phone app, and the other way round.
+- **Photos** are read in the browser by Tesseract, which is served from the same address. It has no lira sign and reads one as a digit or a letter, so `modules/text-reader/src/lira.web.ts` finds the signs by their shape first. Of the 19 made-up samples, 18 give the same entries as Apple's reader; in the other one, a tilted receipt, the amount is right and the litres are not (6.15 instead of 6.75).
+- **Missing:** the reminder, sending a photo from the gallery's share menu, the shortcuts behind the icon, and the app's own update check.
+- **One tab at a time:** a second tab cannot open the ledger and says why. A private window has no room for records.
+
+The parts that differ are in files ending in `.web.ts(x)`, next to the ones for the phones; most are in `src/device/`. The phone builds contain none of it.
+
+```sh
+cd app
+npm run web           # development
+npm run web:export    # writes dist/web
+npx eas-cli deploy --export-dir dist/web --prod
+```
+
 ### Project structure
 
 ```
@@ -176,6 +199,8 @@ app/
   modules/shortcuts/        Expo native module (iPhone): the icon shortcut that was tapped
   plugins/                  Expo config plugins: colour of Android's own dialogs, icon shortcuts, name in the iPhone's share menu
   src/app/                  Screens (expo-router): first launch, tabs, income/expense forms, photo entry, fixed costs, backup
+  public/                   Page, manifest and icon of the browser version
+  src/device/               What a phone and a browser do differently: dialogs, files, sharing, theme, error notes
   src/ui/                   Theme (light and dark), typeface, cards, buttons, charts, icons
   src/features/ledger/      Types, SQLite schema and queries, summaries (calc.ts)
   src/features/scan/        OCR text → draft (parse.ts, statement.ts, rider.ts), draft ↔ form (draft.ts), picked photos (batch.ts)
@@ -192,6 +217,7 @@ app/
   scripts/make-icons.js         App icons: normal, dark, tinted, notification
   scripts/make-legal-pages.js   Web pages of the privacy policy and the terms
   scripts/make-licenses.js      Licences of the libraries in the app
+  scripts/web-files.js          Text reader, typeface and licences for the browser version
   scripts/read-text-mac.swift   Reads images with Apple's Vision on a Mac, with the app's own code
 .github/workflows/iphone.yml    Runs the iPhone build in a simulator
 ```
@@ -203,9 +229,9 @@ Stack: Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router, expo-sq
 ```sh
 cd app
 npm install
-npm test            # 325 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
+npm test            # 332 unit tests: money, dates, form input checks, summaries, districts, time of day, OCR parsing, courier app screens, bank statements, real-OCR fixtures, drafts, backup and its password, tax, subscription rules, database migrations
 npm run typecheck   # writes the typed routes (.expo/types) with `expo customize tsconfig.json`, then runs tsc; a stale .expo/types makes plain tsc fail
-npx eslint src modules plugins
+npx eslint src modules plugins metro.config.js
 npx expo run:android   # needs a development build: the text reader is a native module, so Expo Go cannot run it
 ```
 

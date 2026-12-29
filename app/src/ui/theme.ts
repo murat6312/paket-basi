@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { useColorScheme } from '@/device/color-scheme';
 
 const light = {
   bg: '#F4F1EC',

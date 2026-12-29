@@ -8,6 +8,10 @@ function ledgerDirectory(): Directory {
   return new Directory(path.startsWith('file:') ? path : `file://${path}`);
 }
 
+/** What the browser version adds to the error screen; the phone has nothing to add. */
+export const WHY_NOT_OPENED: string | null = null;
+export const OLD_LEDGER = 'Şimdiki defter dosyası silinmez, kenara alınır.';
+
 const ASIDE = 'bozuk-';
 
 /** Files put aside hold records too, so they go when the courier erases everything. */

@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
-import { Alert, AppState, Linking, Platform, Share } from 'react-native';
+import { AppState, Linking, Platform, Share } from 'react-native';
 
+import { Alert } from '@/device/alert';
 import { APP_NAME, APP_VERSION, STORE_PAGE } from '@/config';
 import { THEME_SETTING, THEMES, readTheme } from '@/features/appearance';
 import { lastBackup } from '@/features/backup-date';
@@ -10,13 +11,14 @@ import { DAY_END_SETTING, readDayEnd, useLedger } from '@/features/ledger/Ledger
 import { deletePutAside } from '@/features/ledger/repair';
 import { usePremium } from '@/features/premium/PremiumProvider';
 import { forgetErrors, reportProblem } from '@/features/problems';
-import { askForReminders, readReminder, REMINDER_SETTING, remindersAllowed } from '@/features/reminder';
+import { askForReminders, readReminder, REMINDER_SETTING, REMINDERS, remindersAllowed } from '@/features/reminder';
 import { REMINDER_OFF, REMINDER_TIMES, reminderLabel } from '@/features/reminder-plan';
 import { readTaxSettings, TAX_METHOD_LABELS } from '@/features/tax/tax';
 import { formatTL } from '@/lib/money';
 import { IconDisc, type IconName } from '@/ui/icons';
 import { Button, Card, Chips, Label, ListRow, Notice, Screen, Segmented, Title } from '@/ui/kit';
 import { notifyFailed } from '@/ui/notify';
+import { WebNote } from '@/ui/WebNote';
 
 const DAY_ENDS = [0, 2, 4, 6];
 
@@ -90,6 +92,7 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <Title>Ayarlar</Title>
+      <WebNote />
 
       <Card title="Defterin">
         {row('sabit', 'Aylık ödemeler', () => router.push('/sabit'), { sub: 'Bağ-Kur, muhasebeci, sigorta', value: monthlyTotal ? formatTL(monthlyTotal) : 'Gir' })}
@@ -108,20 +111,22 @@ export default function SettingsScreen() {
           : null}
       </Card>
 
-      <Card title="Günlük hatırlatma">
-        <Chips
-          options={[{ value: REMINDER_OFF, label: 'Kapalı' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: reminderLabel(t) }))]}
-          value={allowed ? reminder : REMINDER_OFF}
-          onChange={chooseReminder}
-        />
-        {reminder !== REMINDER_OFF && !allowed ? (
-          <>
-            <Notice>{`Telefonda bildirim izni kapalı; ${reminder} hatırlatması gelmiyor.`}</Notice>
-            <Button kind="secondary" title="Telefon ayarını aç" onPress={() => Linking.openSettings()} />
-          </>
-        ) : null}
-        <Label>Kazanç girdiğin gün gelmez. Üç gün üst üste gelip uygulama açılmazsa susar, açınca yeniden başlar.{Platform.OS === 'android' ? ' Telefon pil için bildirimi bir saate kadar geciktirebilir.' : ''}</Label>
-      </Card>
+      {REMINDERS ? (
+        <Card title="Günlük hatırlatma">
+          <Chips
+            options={[{ value: REMINDER_OFF, label: 'Kapalı' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: reminderLabel(t) }))]}
+            value={allowed ? reminder : REMINDER_OFF}
+            onChange={chooseReminder}
+          />
+          {reminder !== REMINDER_OFF && !allowed ? (
+            <>
+              <Notice>{`Telefonda bildirim izni kapalı; ${reminder} hatırlatması gelmiyor.`}</Notice>
+              <Button kind="secondary" title="Telefon ayarını aç" onPress={() => Linking.openSettings()} />
+            </>
+          ) : null}
+          <Label>Kazanç girdiğin gün gelmez. Üç gün üst üste gelip uygulama açılmazsa susar, açınca yeniden başlar.{Platform.OS === 'android' ? ' Telefon pil için bildirimi bir saate kadar geciktirebilir.' : ''}</Label>
+        </Card>
+      ) : null}
 
       <Card title="Günüm kaçta biter?">
         <Chips

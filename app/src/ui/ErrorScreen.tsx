@@ -1,12 +1,14 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { isLocked, openBackup, pickBackup } from '@/features/backup';
+import { Alert } from '@/device/alert';
+import { pickText } from '@/device/files';
+import { isLocked, openBackup } from '@/features/backup';
 import type { LedgerData } from '@/features/ledger/db';
-import { startNewLedger } from '@/features/ledger/repair';
+import { OLD_LEDGER, startNewLedger, WHY_NOT_OPENED } from '@/features/ledger/repair';
 import { noteError, reportProblem } from '@/features/problems';
 import { explain } from '@/lib/problem';
 
@@ -41,7 +43,7 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
   };
 
   const startNew = (backup: LedgerData | null, message: string) =>
-    Alert.alert(backup ? 'Yedek geri yüklensin mi?' : 'Boş defterle başlansın mı?', `${message} Şimdiki defter dosyası silinmez, kenara alınır.`, [
+    Alert.alert(backup ? 'Yedek geri yüklensin mi?' : 'Boş defterle başlansın mı?', `${message} ${OLD_LEDGER}`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: backup ? 'Geri yükle' : 'Boş başla',
@@ -57,7 +59,7 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
     startNew(backup, `Yedekte ${backup.entries.length} kazanç ve ${backup.expenses.length} masraf kaydı var.`);
   };
   const pick = async () => {
-    const text = await pickBackup();
+    const text = await pickText();
     if (text == null) return;
     if (isLocked(text)) setPicked(text);
     else await open(text, '');
@@ -78,6 +80,7 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
         </Txt>
       </View>
       <Body>Kayıtların silinmedi. Önce tekrar dene, olmazsa uygulamayı kapatıp yeniden aç. Bu ekran yine çıkarsa sorunu bildir ya da son yedeğini geri yükle.</Body>
+      {WHY_NOT_OPENED ? <Body>{WHY_NOT_OPENED}</Body> : null}
       <Button testID="tekrar-dene" title="Tekrar dene" disabled={busy} onPress={() => run(retry)} />
       <Button kind="secondary" title="Sorun bildir" disabled={busy} onPress={() => run(reportProblem)} />
       <Button kind="secondary" title="Yedekten geri yükle" disabled={busy} onPress={() => run(pick)} />

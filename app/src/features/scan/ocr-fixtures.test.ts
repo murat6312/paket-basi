@@ -12,7 +12,7 @@ const fixture = (name: string, folder = 'ocr'): OcrResult => require(`../../../t
 const TODAY = '2026-12-10';
 const income = { tips: null, packages: null, minutes: null, payout: true } as const;
 
-describe.each(['ocr', 'ocr-ios'])('%s', (folder) => it.each([
+describe.each(['ocr', 'ocr-ios', 'ocr-web'])('%s', (folder) => it.each([
   [
     'kazanc-1',
     [{ kind: 'gelir', day: '2026-12-09', platform: 'Trendyol Go', gross: 245000, tips: 12000, packages: 38, minutes: 555 }],

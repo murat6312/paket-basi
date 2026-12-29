@@ -8,13 +8,14 @@ import { saveRecurring, setPlatformActive, setSetting } from '@/features/ledger/
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
 import { readAmount } from '@/features/ledger/validate';
-import { askForReminders, readReminder, REMINDER_SETTING } from '@/features/reminder';
+import { askForReminders, readReminder, REMINDER_SETTING, REMINDERS } from '@/features/reminder';
 import { REMINDER_OFF, REMINDER_TIMES, reminderLabel } from '@/features/reminder-plan';
 import { Body, Button, Card, Chips, Field, Label, Receipt, ReceiptDivider, ReceiptLine, Txt } from '@/ui/kit';
 import { ScreenGuide } from '@/ui/ScreenGuide';
 import { notify } from '@/ui/notify';
 import { useSave } from '@/ui/useSave';
 import { useColors } from '@/ui/theme';
+import { WebNote } from '@/ui/WebNote';
 
 const MONTHLY: ExpenseType[] = ['bagkur', 'muhasebeci', 'sigorta', 'telefon'];
 const STEPS = 4;
@@ -125,6 +126,7 @@ export default function IntroScreen() {
                 </Txt>
                 <Txt color="heroMuted">9 saatte saat başı 198 TL</Txt>
               </Receipt>
+              <WebNote />
               <Label>Hesap açmazsın. Kayıtların telefonunda durur, biz göremeyiz.</Label>
               <Pressable accessibilityRole="link" onPress={() => router.push('/metin?ad=gizlilik')} style={{ minHeight: 48, justifyContent: 'center' }}>
                 <Txt size={13} w="700" color="accent">
@@ -150,13 +152,15 @@ export default function IntroScreen() {
                   }}
                 />
               </Card>
-              <Card title="Akşam hatırlatayım mı?">
-                <Chips
-                  options={[{ value: REMINDER_OFF, label: 'Hayır' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: reminderLabel(t) }))]}
-                  value={reminder}
-                  onChange={setReminder}
-                />
-              </Card>
+              {REMINDERS ? (
+                <Card title="Akşam hatırlatayım mı?">
+                  <Chips
+                    options={[{ value: REMINDER_OFF, label: 'Hayır' }, ...REMINDER_TIMES.map((t) => ({ value: t, label: reminderLabel(t) }))]}
+                    value={reminder}
+                    onChange={setReminder}
+                  />
+                </Card>
+              ) : null}
             </>
           ) : step === 2 ? (
             <>

@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Alert } from '@/device/alert';
 import { changeAmount } from '@/features/ledger/calc';
 import { deleteRow, type LedgerData, saveRecurring } from '@/features/ledger/db';
 import { useLedger } from '@/features/ledger/LedgerProvider';

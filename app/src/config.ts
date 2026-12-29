@@ -17,5 +17,7 @@ const PLAY_ID = Constants.expoConfig?.android?.package;
 /** The app's page in the phone's own store: to send to a friend, and to write a review on. */
 export const STORE_PAGE = Platform.select({
   ios: APP_STORE_ID ? { link: `https://apps.apple.com/app/id${APP_STORE_ID}`, review: `https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review` } : null,
+  // The browser version is only for trying the app.
+  web: null,
   default: { link: `https://play.google.com/store/apps/details?id=${PLAY_ID}`, review: `market://details?id=${PLAY_ID}` },
 });

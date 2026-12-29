@@ -1,10 +1,8 @@
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { type ComponentRef, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { captureRef } from 'react-native-view-shot';
 
 import { APP_NAME } from '@/config';
+import { shareView } from '@/device/files';
 import { byPlatform, shown, summaryOf } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { addDays, formatDayShort } from '@/lib/dates';
@@ -31,12 +29,7 @@ export default function ShareWeekScreen() {
 
   const share = async () => {
     try {
-      const image = new File(await captureRef(card, { format: 'png', quality: 1 }));
-      // The iPhone shows the file's name, which is a random code at first.
-      const named = new File(Paths.cache, 'paket-basi-haftam.png');
-      if (named.exists) named.delete();
-      await image.move(named);
-      await Sharing.shareAsync(named.uri, { mimeType: 'image/png', dialogTitle: 'Haftanı paylaş' });
+      await shareView(card, 'paket-basi-haftam.png', 'Haftanı paylaş');
     } catch (e) {
       notifyFailed('Paylaşılamadı', e);
     }
