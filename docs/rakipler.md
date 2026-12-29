@@ -23,6 +23,8 @@ Devam edip etmeme kararı için hazırlandı.
 | Kurye Net: Moto Defter (id6815974799) | iOS | 0 | 08.11.2026 | Bekleyen ödeme takibi, reklamlı |
 | Vardiya Kazanç (id6809516757) | iOS | 1 | 25.10.2026 | Vardiya kaydı, CSV |
 
+**29 Aralık eki:** arama kelimeleri taranırken App Store'da üç uygulama daha çıktı: Kurye Kazanç Takibi - Hustle (Nisan 2026), Hanro - Kurye Kazanç Takibi (Mayıs 2026), CourNav: Kurye Kazanç Takibi (Eylül 2026). Üçünün de 0 değerlendirmesi var ve metinleri tek ülkeye değil genel teslimat sürücülerine yazılmış. Aşağıdaki "beş" sayısı bu üçü olmadan yazıldı.
+
 Hesap Kurye (10.000+ indirme) rakip değil: kurye firmalarının sipariş atama sistemi.
 
 **Okunan:** aynı işi yapan uygulama az değil, çok. App Store'daki beşinin hepsi Ekim-Kasım 2026'da çıkmış; Play çıkış tarihini göstermiyor. Hiçbiri tutmuş görünmüyor: en büyüğü yaklaşık iki yılda 1.000–5.000 indirme, Play'deki öbür sekizi 1+ ile 50+ basamağında. App Store indirme sayısı göstermiyor, orada 0-1 puan var. 10 Aralık taramasındaki "belirgin rakip yok" sonucu yanlıştı.

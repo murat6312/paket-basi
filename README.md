@@ -15,7 +15,7 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 | Urgent fixes | `expo-updates` is built in: a JavaScript fix can reach installed copies without a new store version. Nothing has been sent this way yet. |
 | Subscription | App side built with sales switched off: nothing is locked and nothing can be bought (`docs/abonelik.md`). |
 | Earnings map (shared, across couriers) | Not started. It needs a server and consent; the Compare tab ranks the courier's own districts on the phone. |
-| Store listing | Turkish text, privacy policy, data safety answers, icon, feature graphic and eight images per phone size in `docs/magaza/`. What is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
+| Store listing | Turkish text, privacy policy, data safety answers, icon, feature graphic and eight images per phone size in `docs/magaza/`. The search words behind the text are in `docs/ARAMA-KELIMELERI.md` (in Turkish). What is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
 | Demand-test calculator (`hesaplayici/`) | Built and tested; not deployed |
 
 Application ID on both platforms: `com.mehmetmetintekin.paketbasi`.

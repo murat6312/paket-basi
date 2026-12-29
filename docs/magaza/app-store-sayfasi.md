@@ -11,8 +11,10 @@ Paket Başı: Kurye Kazancı
 ## Alt başlık (en çok 30 karakter)
 
 ```
-Motokurye gelir gider defteri
+Motokurye gelir gider takibi
 ```
+
+28 karakter. "Defteri" yerine "takibi": mağaza "gelir gider takibi" aramasını ilk sırada öneriyor, "gelir gider defteri" önerisi yok.
 
 ## Tanıtım metni (en çok 170 karakter, sürüm göndermeden değişir)
 
@@ -22,10 +24,10 @@ Kazanç ekranının görüntüsünü seç, gerisini defter yapsın: yakıt, Bağ
 
 ## Anahtar sözcükler (en çok 100 bayt)
 
-Ad ve alt başlıkta geçen sözcükler burada tekrarlanmadı; Apple onları zaten arıyor. Türkçe harfler iki bayt sayar.
+Ad ve alt başlıkta geçen sözcükler burada tekrarlanmadı; Apple onları zaten arıyor. Türkçe harfler iki bayt sayar. Sözcüklerin nasıl seçildiği `../ARAMA-KELIMELERI.md` içinde. "kazanç" ve "takip" bilerek var: adda "kazancı", alt başlıkta "takibi" yazıyor ve mağaza ekli hâli aynı saymıyor olabilir.
 
 ```
-esnaf,hakediş,masraf,yakıt,net,kazanç,motosiklet,teslimat,vergi,kdv,bahşiş,moto,fiş,vardiya
+kazanç,günlük,hesaplama,defteri,takip,masraf,esnaf,yakıt,hakediş,aylık,fiş,vergi,net,hesap
 ```
 
 ## Açıklama

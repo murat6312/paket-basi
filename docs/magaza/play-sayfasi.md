@@ -17,23 +17,23 @@ Paket Başı: Kurye Kazancı
 ## Kısa açıklama (en çok 80 karakter)
 
 ```
-Motokurye için gelir gider defteri: yakıt ve masraf düşünce cebine kalan net.
+Kurye kazanç ve gelir gider takibi: yakıt ve masraf düşünce cebine kalan net.
 ```
 
-77 karakter.
+77 karakter. Bu metindeki arama sözleri `../ARAMA-KELIMELERI.md` ile seçildi; değiştirmeden önce oraya bak.
 
 ## Tam açıklama (en çok 4.000 karakter)
 
 ```
 Platform uygulaması sana brüt kazancını gösterir. Bu defter yakıtı, bakımı ve aylık ödemelerini düşer, cebine kalanı söyler: günlük, saat başı ve paket başı.
 
-Esnaf kurye için yapıldı: motosikletinle, kendi faturanla çalışıyorsan günün sonunda gerçekten ne kazandığını burada görürsün.
+Esnaf kurye için yapılmış bir gelir gider takibi. Motosikletinle, kendi faturanla çalışıyorsan günün sonunda gerçekten ne kazandığını burada görürsün.
 
 Yazmadan kayıt
 Akşam, kazanç ekranının görüntüsünü ve gün içinde çektiğin yakıt ya da servis fişlerini seç; istersen galeride Paylaş'a basıp Paket Başı'nı seç. Uygulama yazıları telefonda okur ve her fotoğrafı bir kazanç ya da masraf kaydına çevirir. Ödemeler listesinin görüntüsünden bir haftanın bütün günleri, vardiya geçmişinden çalıştığın saatler tek seferde gelir. Banka uygulamasındaki hesap hareketlerinden haftalık hakediş ödemelerini ve kartla aldığın yakıtı da çıkarır. Sen rakamlara bakıp kaydedersin. İstersen her şeyi elle de girebilirsin.
 
-Cebine kalan
-• Günlük, haftalık, aylık ve yıllık net kazanç
+Kazanç ve masraf takibi
+• Günlük kazanç ve haftalık, aylık, yıllık net
 • Saat başı ve paket başı net
 • Kilometre başı motosiklet maliyeti (yakıt, bakım, lastik)
 • Bağ-Kur, muhasebeci, sigorta, motor taksiti gibi aylık ödemeleri bir kez girersin; uygulama günlere paylaştırır
@@ -50,7 +50,7 @@ Haftanı tek bir görsel olarak paylaş. "Tutarları gizle" seçeneğiyle yalnı
 Kayıtların sende
 Hesap açmazsın, reklam yoktur. Kayıtların telefonunda durur, biz göremeyiz. Yedek dosyasını nereye kaydedeceğini sen seçersin; istersen parola koyarsın.
 
-Paket Başı uygulaması hiçbir kurye ya da sipariş platformuna bağlı değildir ve platform uygulamalarına erişmez; yalnız senin seçtiğin fotoğrafları okur. Para taşımaz, kredi vermez, yatırım önermez; kişisel bir gelir gider defteridir.
+Paket Başı uygulaması hiçbir kurye ya da sipariş platformuna bağlı değildir ve platform uygulamalarına erişmez; yalnız senin seçtiğin fotoğrafları okur. Para taşımaz, kredi vermez, yatırım önermez. Kendi tuttuğun bir kurye kazanç ve masraf defteridir.
 ```
 
 İlk cümle, uygulamanın şimdiki yola (platformun brüt ekranına) ne eklediğini söyleyen cümledir; metni kısaltırsan o cümle kalsın.
