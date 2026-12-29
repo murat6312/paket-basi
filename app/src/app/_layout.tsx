@@ -69,7 +69,7 @@ function ShortcutTap() {
   useEffect(() => {
     const go = () => {
       const url = takeShortcut();
-      if (url) router.push(url.replace('kuryedefteri:/', '') as never);
+      if (url) router.push(url.replace('paketbasi:/', '') as never);
     };
     go();
     const front = AppState.addEventListener('change', (state) => state === 'active' && go());

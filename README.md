@@ -20,7 +20,7 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 
 Application ID on both platforms: `com.mehmetmetintekin.paketbasi`.
 
-The app was called "Kurye Defteri" until 29 December 2026. Other apps in the stores carry that name (`docs/rakipler.md`, in Turkish: rivals and the name search). The repository, the link scheme and the mark inside backup files keep the old name, so older backups still open.
+The app was called "Kurye Defteri" until 29 December 2026. Other apps in the stores carry that name (`docs/rakipler.md`, in Turkish: rivals and the name search). Backups made under the old name still open.
 
 ## App
 

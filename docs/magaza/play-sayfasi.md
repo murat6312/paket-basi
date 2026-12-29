@@ -7,10 +7,10 @@ Karakter sınırları ve görsel ölçüleri Google'ın "Best practice for your 
 ## Uygulama adı (en çok 30 karakter)
 
 ```
-Paket Başı: Kurye Kazancı
+Paket Başı: Kurye Kazanç
 ```
 
-25 karakter. Ad 29 Aralık 2026'da seçildi; Play, App Store ve TÜRKPATENT aramasının sonucu `docs/rakipler.md` içinde. Google başlıkta "ücretsiz", "en iyi", "1 numara" gibi sözleri ve gereksiz büyük harfi kabul etmiyor; bu adda yok.
+24 karakter. Ad 29 Aralık 2026'da seçildi; Play, App Store ve TÜRKPATENT aramasının sonucu `docs/rakipler.md` içinde. Google başlıkta "ücretsiz", "en iyi", "1 numara" gibi sözleri ve gereksiz büyük harfi kabul etmiyor; bu adda yok.
 
 **Cümle içinde yalnız "Paket Başı" yazma.** "Paket Başı yakıt" her paketin yakıtı diye okunuyor. "Paket Başı uygulaması" ya da "bu defter" denir.
 

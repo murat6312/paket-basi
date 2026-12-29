@@ -1,5 +1,5 @@
 /**
- * Links that open the photo screen. Photos sent from another app's share menu arrive as "kuryedefteri://expo-sharing".
+ * Links that open the photo screen. Photos sent from another app's share menu arrive as "paketbasi://expo-sharing".
  * `an` makes every link a new one, so the screen acts on it also when it is open already.
  */
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {

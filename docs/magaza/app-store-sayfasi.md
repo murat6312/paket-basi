@@ -5,7 +5,7 @@ Bu dosya taslaktır. Metni App Store Connect'e girmek ve incelemeye göndermek s
 ## Ad (en çok 30 karakter)
 
 ```
-Paket Başı: Kurye Kazancı
+Paket Başı: Kurye Kazanç
 ```
 
 ## Alt başlık (en çok 30 karakter)
@@ -24,10 +24,10 @@ Kazanç ekranının görüntüsünü seç, gerisini defter yapsın: yakıt, Bağ
 
 ## Anahtar sözcükler (en çok 100 bayt)
 
-Ad ve alt başlıkta geçen sözcükler burada tekrarlanmadı; Apple onları zaten arıyor. Türkçe harfler iki bayt sayar. Sözcüklerin nasıl seçildiği `../ARAMA-KELIMELERI.md` içinde. "kazanç" ve "takip" bilerek var: adda "kazancı", alt başlıkta "takibi" yazıyor ve mağaza ekli hâli aynı saymıyor olabilir.
+Ad ve alt başlıkta geçen sözcükler burada tekrarlanmadı; Apple onları zaten arıyor. Türkçe harfler iki bayt sayar. Sözcüklerin nasıl seçildiği `../ARAMA-KELIMELERI.md` içinde. "takip" bilerek var: alt başlıkta "takibi" yazıyor ve mağaza ekli hâli aynı saymıyor olabilir.
 
 ```
-kazanç,günlük,hesaplama,defteri,takip,masraf,esnaf,yakıt,hakediş,aylık,fiş,vergi,net,hesap
+günlük,hesaplama,defteri,takip,masraf,esnaf,yakıt,hakediş,aylık,fiş,vergi,net,hesap,harcama
 ```
 
 ## Açıklama

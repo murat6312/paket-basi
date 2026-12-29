@@ -1,4 +1,4 @@
-package com.mehmetmetintekin.kuryedefteri.passwordkey
+package com.mehmetmetintekin.paketbasi.passwordkey
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition

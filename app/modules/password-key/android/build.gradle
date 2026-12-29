@@ -3,11 +3,11 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'com.mehmetmetintekin.kuryedefteri.passwordkey'
+group = 'com.mehmetmetintekin.paketbasi.passwordkey'
 version = '0.1.0'
 
 android {
-  namespace "com.mehmetmetintekin.kuryedefteri.passwordkey"
+  namespace "com.mehmetmetintekin.paketbasi.passwordkey"
   defaultConfig {
     versionCode 1
     versionName "0.1.0"

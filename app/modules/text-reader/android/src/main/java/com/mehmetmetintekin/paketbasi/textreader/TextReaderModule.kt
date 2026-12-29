@@ -1,4 +1,4 @@
-package com.mehmetmetintekin.kuryedefteri.textreader
+package com.mehmetmetintekin.paketbasi.textreader
 
 import android.content.Context
 import android.net.Uri

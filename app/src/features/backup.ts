@@ -8,8 +8,9 @@ import { Problem } from '@/lib/problem';
 import { type LockedText, lockText, unlockText } from './backup-lock';
 import { type LedgerData, loadAll } from './ledger/db';
 
-/** Marks our own files. Stays the app's first name, so backups made before the rename still open. */
-const APP = 'kurye-defteri';
+/** Marks our own files. Backups made before the rename carry the first name and still open. */
+const APP = 'paket-basi';
+const FIRST_NAME = 'kurye-defteri';
 const NOT_A_BACKUP = 'Bu dosya bu uygulamanın yedeği değil.';
 
 // Version 1 holds the data as it is; version 2 holds a version 1 file locked with a password.
@@ -39,7 +40,7 @@ function readFile(text: string): BackupFile {
   } catch {
     json = null;
   }
-  if (json?.app !== APP) throw new Problem(NOT_A_BACKUP);
+  if (json?.app !== APP && json?.app !== FIRST_NAME) throw new Problem(NOT_A_BACKUP);
   if (json.version !== 1 && json.version !== 2) {
     throw new Problem('Bu yedek uygulamanın daha yeni bir sürümüyle alınmış. Uygulamayı güncelleyip yeniden dene.');
   }

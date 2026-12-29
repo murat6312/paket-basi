@@ -3,11 +3,11 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'com.mehmetmetintekin.kuryedefteri.textreader'
+group = 'com.mehmetmetintekin.paketbasi.textreader'
 version = '0.1.0'
 
 android {
-  namespace "com.mehmetmetintekin.kuryedefteri.textreader"
+  namespace "com.mehmetmetintekin.paketbasi.textreader"
   defaultConfig {
     versionCode 1
     versionName "0.1.0"

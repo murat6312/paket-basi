@@ -17,15 +17,15 @@ Ortanca ve güçlü rakip sayısı App Store'un ilk 10 sonucundan (sonuç azsa b
 
 | Kelime | Dil | App Store öneriyor mu | Play öneriyor mu | Ortanca | Güçlü rakip | Nereye kondu |
 |---|---|---|---|---|---|---|
-| kurye kazanç | tr | evet | evet | 0 | 1 | Play kısa açıklama ve uzun metin; Apple'da ad + kelime alanı |
+| kurye kazanç | tr | evet | evet | 0 | 1 | Ad (iki mağazada da), Play kısa açıklama ve uzun metin |
 | kurye defteri | tr | hayır | evet | 2 | 0 | Apple'da ad + kelime alanı |
 | gelir gider takibi | tr | evet, ilk sırada | evet | 436 | 4 | Alt başlık, Play kısa açıklama ve uzun metin |
 | gelir gider hesaplama | tr | evet | evet, ilk sırada | 22 | 2 | Apple'da alt başlık + kelime alanı |
 | günlük gelir gider | tr | evet | "hesaplama" ekiyle | 13 | 1 | Apple'da alt başlık + kelime alanı |
 | esnaf kurye | tr | evet | evet | 6 | 2 | Play uzun metin; Apple'da ad + kelime alanı |
-| kazanç hesaplama | tr | evet | evet | 4 | 0 | Apple kelime alanı |
-| kazanç defteri | tr | evet | bakılmadı | 2 | 0 | Apple kelime alanı |
-| günlük kazanç | tr | evet | yalnız "hedefi" ekiyle | 8 | 1 | Play uzun metin, Apple kelime alanı |
+| kazanç hesaplama | tr | evet | evet | 4 | 0 | Apple'da ad + kelime alanı |
+| kazanç defteri | tr | evet | bakılmadı | 2 | 0 | Apple'da ad + kelime alanı |
+| günlük kazanç | tr | evet | yalnız "hedefi" ekiyle | 8 | 1 | Play uzun metin; Apple'da ad + kelime alanı |
 | masraf takip | tr | evet | evet | 39 | 0 | Play uzun metin, Apple kelime alanı |
 | yakıt takip | tr | evet | evet | 18 | 1 | Apple kelime alanı |
 | yakıt hesaplama | tr | evet | evet | 4 | 0 | Apple kelime alanı |
@@ -33,6 +33,7 @@ Ortanca ve güçlü rakip sayısı App Store'un ilk 10 sonucundan (sonuç azsa b
 | fiş takip | tr | evet | evet | 7 | 0 | Apple kelime alanı |
 | vergi hesaplama | tr | evet | bakılmadı | 5 | 0 | Apple kelime alanı |
 | hesap defteri | tr | evet | bakılmadı | okunamadı | okunamadı | Apple kelime alanı, kalan yere |
+| harcama takip | tr | evet | bakılmadı | 192 | 4 | Apple kelime alanı, kalan yere; rakipler güçlü |
 
 "hakediş" arayanların çoğu inşaatçı, "yakıt hesaplama" arayanların çoğu araba sahibi. İkisi de uygulamada var olan şeyler olduğu için yalnız gizli alanda duruyor.
 
@@ -55,7 +56,7 @@ Ortanca ve güçlü rakip sayısı App Store'un ilk 10 sonucundan (sonuç azsa b
 | motor bakım | tr | yalnız bir uygulama adı | 169 | 2 | Bakım hatırlatma bizde yok |
 | fiş okuma | tr | yalnız bir uygulama adı | 3 | 0 | "fiş" sözcüğü yeterli |
 | paket başı | tr | hayır | 1 | 0 | Aranmıyor (ad olarak kalıyor) |
-| kurye kazancı | tr | hayır | 0 | 0 | Aşağıdaki öneriye bak |
+| kurye kazancı | tr | hayır | 0 | 0 | Aranan söz "kurye kazanç"; mağaza adı buna göre değişti |
 | kurye kazanç takibi | tr | hayır | 0 | 0 | "kurye kazanç" içinde |
 | kazanç takibi | tr | yalnız uygulama adları | 2 | 0 | "kurye kazanç" yeterli |
 | kurye hesaplama, kurye gelir gider, saatlik kazanç, bahşiş takip, motosiklet yakıt | tr | hayır | 0-12 | 0 | Öneri yok |
@@ -70,20 +71,20 @@ Marka içeren öneriler ve rakip uygulama adları hiç değerlendirmeye alınmad
 - **kurye defteri:** aynı işi yapan dört uygulama, 1+ ile 1.000+ arası.
 - **gelir gider takibi:** ilk sıralarda 1 milyon ve 10 milyon indirmeli bütçe uygulamaları.
 
-## Ad için öneri (uygulanmadı)
+## Mağaza adı (29 Aralık 2026)
 
-"Paket Başı: Kurye **Kazancı**" yerine "Paket Başı: Kurye **Kazanç**" (24 karakter). "Paket Başı" değişmiyor.
+"Paket Başı: Kurye **Kazancı**" yerine "Paket Başı: Kurye **Kazanç**" (24 karakter). "Paket Başı" değişmedi.
 
 - Aranan söz "kurye kazanç"; "kurye kazancı" önerilmiyor.
 - App Store iki yazımı aynı saymıyor gibi: ilk 10 sonucun yalnız 5'i ortak. Adında "Kurye Kazanç Takibi" geçen üç uygulama "kurye kazancı" aramasında çıkmıyor.
 - Eksisi: "Kurye Kazancı" kulağa daha düzgün geliyor ve aynı iki sözcüğü kullanan rakipler var.
-- Kabul edilirse "kazanç" Apple kelime alanından çıkar, 8 bayt boşalır.
+- "kazanç" artık adda olduğu için Apple kelime alanından çıktı, yerine "harcama" girdi.
 
 ## Emin olunmayanlar
 
 - **Arama sayısı bilinmiyor.** Öneri, sözün arandığını gösterir, kaç kez arandığını göstermez.
 - App Store sonuçları Apple'ın açık arama adresinden geldi; telefondaki sıralama farklı olabilir.
-- Apple'ın Türkçe ekleri (kazanç/kazancı, takip/takibi) nasıl eşlediği yazılı değil. Bu yüzden "takip" ve "kazanç" kelime alanında ayrıca var.
+- Apple'ın Türkçe ekleri (kazanç/kazancı, takip/takibi) nasıl eşlediği yazılı değil. Bu yüzden "takip" kelime alanında ayrıca var.
 - "hesap defteri" için rakip gücü okunamadı, Apple sorguyu geri çevirdi.
 - İngilizce (UK) kelime alanı doldurulmadı. Türkiye'de de sayıldığı yalnız zayıf kaynakta yazıyor, üstelik ayrı bir İngilizce mağaza sayfası ister; uygulama ise yalnız Türkçe.
 

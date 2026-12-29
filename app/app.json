@@ -1,14 +1,14 @@
 {
   "expo": {
     "name": "Paket Başı",
-    "slug": "kurye-defteri",
+    "slug": "paket-basi",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "kuryedefteri",
+    "scheme": "paketbasi",
     "userInterfaceStyle": "automatic",
     "runtimeVersion": { "policy": "appVersion" },
-    "updates": { "url": "https://u.expo.dev/e86c2868-0574-4e7c-afed-63f39cc9a4e7" },
+    "updates": { "url": "https://u.expo.dev/82cf9f00-706c-46bf-ab74-a52afc89aaa6" },
     "primaryColor": "#D9480F",
     "ios": {
       "icon": {
@@ -134,7 +134,7 @@
         }
       },
       "eas": {
-        "projectId": "e86c2868-0574-4e7c-afed-63f39cc9a4e7"
+        "projectId": "82cf9f00-706c-46bf-ab74-a52afc89aaa6"
       }
     },
     "owner": "muratbt"

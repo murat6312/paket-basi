@@ -92,13 +92,13 @@ const data = {
   recurring,
   settings: { tanitim: '1', vergi_usul: 'gercek', hatirlatma: 'kapali' },
 };
-const plain = JSON.stringify({ app: 'kurye-defteri', version: 1, exportedAt: end.toISOString(), data });
+const plain = JSON.stringify({ app: 'paket-basi', version: 1, exportedAt: end.toISOString(), data });
 // Locked with Node's own PBKDF2 and AES, so opening it in the app also checks the format (src/features/backup-lock.ts).
 function lock(text) {
   const [salt, nonce, iterations] = [crypto.randomBytes(16), crypto.randomBytes(12), 600_000];
   const cipher = crypto.createCipheriv('aes-256-gcm', crypto.pbkdf2Sync(password, salt, iterations, 32, 'sha256'), nonce);
   const sealed = Buffer.concat([nonce, cipher.update(text, 'utf8'), cipher.final(), cipher.getAuthTag()]);
-  return { app: 'kurye-defteri', version: 2, locked: { iterations, salt: [...salt], text: sealed.toString('base64') } };
+  return { app: 'paket-basi', version: 2, locked: { iterations, salt: [...salt], text: sealed.toString('base64') } };
 }
 fs.writeFileSync(file, password ? JSON.stringify(lock(plain)) : plain);
 const sum = (list, key) => list.reduce((s, x) => s + x[key], 0) / TL;

@@ -94,8 +94,8 @@ jobs:
         if: always()
         run: |
           DATA=$(xcrun simctl get_app_container "$PHONE" $APP data) && cp -R "$DATA/Documents" ../out/documents || true
-          cp ~/Library/Logs/DiagnosticReports/*Kurye* ../out/ 2> /dev/null || true
-          xcrun simctl spawn "$PHONE" log show --last 15m --style compact --predicate 'process CONTAINS "Kurye" AND messageType >= 16' > ../out/errors.log 2>&1 || true
+          cp ~/Library/Logs/DiagnosticReports/*PaketBasi* ../out/ 2> /dev/null || true
+          xcrun simctl spawn "$PHONE" log show --last 15m --style compact --predicate 'process CONTAINS "PaketBasi" AND messageType >= 16' > ../out/errors.log 2>&1 || true
 
       - uses: actions/upload-artifact@v4
         if: always()

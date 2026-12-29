@@ -4,6 +4,6 @@
     "modules": ["PasswordKeyModule"]
   },
   "android": {
-    "modules": ["com.mehmetmetintekin.kuryedefteri.passwordkey.PasswordKeyModule"]
+    "modules": ["com.mehmetmetintekin.paketbasi.passwordkey.PasswordKeyModule"]
   }
 }

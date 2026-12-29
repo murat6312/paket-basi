@@ -2,7 +2,7 @@
 
 Devam edip etmeme kararı için hazırlandı.
 
-**Karar (29 Aralık 2026):** ad **Paket Başı**, mağazada "Paket Başı: Kurye Kazancı". Uygulama yeni özellik eklenmeden, ücretsiz yayına hazırlanıyor.
+**Karar (29 Aralık 2026):** ad **Paket Başı**, mağazada "Paket Başı: Kurye Kazanç" (aşağıdaki adaylarda "Kurye Kazancı" yazıyor; son sözcük arama kelimelerine bakılınca değişti, `ARAMA-KELIMELERI.md`). Uygulama yeni özellik eklenmeden, ücretsiz yayına hazırlanıyor.
 
 **Nasıl bakıldı:** Play ve App Store'un Türkiye sayfaları, yorumları ve ekran görüntüleri okundu. Hiçbir uygulama kurulup denenmedi (Play hesabı ister). "Okuyor" yazan özelliklerin ne kadar iyi okuduğu bu yüzden bilinmiyor.
 

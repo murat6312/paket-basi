@@ -35,15 +35,20 @@ const data = { platforms: [], entries: [], expenses: [], recurring: [], settings
 
 describe('parseBackup', () => {
   it('accepts a backup written by the app', () => {
-    expect(parseBackup(JSON.stringify({ app: 'kurye-defteri', version: 1, exportedAt: 'x', data }))).toEqual(data);
+    expect(parseBackup(JSON.stringify({ app: 'paket-basi', version: 1, exportedAt: 'x', data }))).toEqual(data);
   });
 
   it.each([
     ['another app', { app: 'baska', version: 1, data }],
-    ['a locked file read without its password', { app: 'kurye-defteri', version: 2, data }],
-    ['missing rows', { app: 'kurye-defteri', version: 1, data: { platforms: [] } }],
+    ['a locked file read without its password', { app: 'paket-basi', version: 2, data }],
+    ['missing rows', { app: 'paket-basi', version: 1, data: { platforms: [] } }],
   ])('rejects %s', (_, json) => {
     expect(() => parseBackup(JSON.stringify(json))).toThrow('bu uygulamanın yedeği değil');
+  });
+
+  it('opens a backup made while the app was called Kurye Defteri', () => {
+    expect(parseBackup(JSON.stringify({ app: 'kurye-defteri', version: 1, exportedAt: 'x', data }))).toEqual(data);
+    expect(isLocked(JSON.stringify({ app: 'kurye-defteri', version: 2, locked: {} }))).toBe(true);
   });
 
   it('restores a backup written before district and shift start existed', () => {
@@ -52,7 +57,7 @@ describe('parseBackup', () => {
       entries: [{ id: 4, day: '2026-12-01', platformId: 1, minutes: 480, packages: 30, gross: 250000, tips: 0, km: 95, note: null, source: 'elle' }],
       expenses: [{ id: 2, day: '2026-12-01', type: 'yakit', amount: 40000, liters: 8, note: null, source: 'foto' }],
     };
-    const restored = parseBackup(JSON.stringify({ app: 'kurye-defteri', version: 1, data: old }));
+    const restored = parseBackup(JSON.stringify({ app: 'paket-basi', version: 1, data: old }));
     expect(restored.entries).toEqual([{ ...old.entries[0], area: null, startMinute: null }]);
     expect(restored.expenses).toEqual(old.expenses);
     expect(restored.recurring).toEqual([]);
@@ -61,12 +66,12 @@ describe('parseBackup', () => {
 
   it('keeps district and shift start from a new backup', () => {
     const entry = { id: 4, day: '2026-12-01', platformId: 1, minutes: 480, packages: 30, gross: 250000, tips: 0, km: null, area: 'Kadıköy', startMinute: 1110, note: null, source: 'elle' };
-    const restored = parseBackup(JSON.stringify({ app: 'kurye-defteri', version: 1, data: { ...data, entries: [entry] } }));
+    const restored = parseBackup(JSON.stringify({ app: 'paket-basi', version: 1, data: { ...data, entries: [entry] } }));
     expect(restored.entries).toEqual([entry]);
   });
 
   it('says so when the file comes from a newer version of the app', () => {
-    expect(() => parseBackup(JSON.stringify({ app: 'kurye-defteri', version: 3, data }))).toThrow('daha yeni bir sürümüyle');
+    expect(() => parseBackup(JSON.stringify({ app: 'paket-basi', version: 3, data }))).toThrow('daha yeni bir sürümüyle');
   });
 
   it('rejects a file that is not JSON', () => {
@@ -75,8 +80,8 @@ describe('parseBackup', () => {
 });
 
 describe('a backup locked with a password', () => {
-  const plain = JSON.stringify({ app: 'kurye-defteri', version: 1, data: { ...data, settings: { ilce: 'Kuşadası' } } });
-  const lock = async (password: string) => JSON.stringify({ app: 'kurye-defteri', version: 2, locked: await lockText(plain, password) });
+  const plain = JSON.stringify({ app: 'paket-basi', version: 1, data: { ...data, settings: { ilce: 'Kuşadası' } } });
+  const lock = async (password: string) => JSON.stringify({ app: 'paket-basi', version: 2, locked: await lockText(plain, password) });
 
   it('opens with its password and holds nothing readable', async () => {
     const file = await lock('şifre 123');
