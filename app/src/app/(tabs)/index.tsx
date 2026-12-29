@@ -51,6 +51,9 @@ export default function TodayScreen() {
         <ReceiptDivider />
         <Stats>
           <Stat onHero label="Saat başı net" value={s.netPerHour == null ? '–' : formatTL(s.netPerHour)} />
+          <Stat onHero label="Paket başı net" value={s.netPerPackage == null ? '–' : formatTL(s.netPerPackage)} />
+        </Stats>
+        <Stats style={{ paddingTop: 8 }}>
           <Stat onHero label="Süre" value={s.minutes ? formatMinutes(s.minutes) : '–'} />
           <Stat onHero label="Paket" value={s.packages ? String(s.packages) : '–'} />
         </Stats>

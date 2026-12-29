@@ -64,4 +64,4 @@ Nota örnek görüntü olarak `app/test-fixtures/scans/magaza-kazanc.png` eklene
 
 `docs/magaza/gorseller/` içinde: `iphone-69-1…8.png` (1320 × 2868) ve `iphone-61-1…8.png` (1206 × 2622). Sırası Play'dekiyle aynı.
 
-**Yüklemeden önce:** `iphone-69-8.png` ve `iphone-61-8.png` içindeki haftalık kartta hâlâ eski ad (Kurye Defteri) yazıyor. Yeni adla bir iPhone turu yapılıp `docs/ekran/iphone/paylas.png` yenilenecek, sonra `node scripts/make-store-images.js iphone-69-8 iphone-61-8`.
+**Yüklemeden önce:** iPhone görsellerinin 1, 6 ve 8 numaralıları eski. 1 ve 6 (Bugün) ile 8'de (haftalık kart) "Paket başı net" yok, 8'de ayrıca eski ad (Kurye Defteri) yazıyor. Yeni bir iPhone turunda `docs/ekran/iphone/` altındaki `bugun.png`, `koyu.png` ve `paylas.png` yenilenecek, sonra `node scripts/make-store-images.js iphone-69-1 iphone-69-6 iphone-69-8 iphone-61-1 iphone-61-6 iphone-61-8`.

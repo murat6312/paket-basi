@@ -154,7 +154,7 @@ An optional evening reminder, three days ahead at most: a courier who does not o
 
 ### Weekly card
 
-The card is an image of the last seven days (a calendar week would be empty on a Monday): net, net per hour, days worked and the best platform. It is shared through the system share sheet. "Hide amounts" leaves only days, hours and packages, as the switch says, so a courier can post it in a group.
+The card is an image of the last seven days (a calendar week would be empty on a Monday): net, net per hour and per package, days worked and the best platform. It is shared through the system share sheet. "Hide amounts" leaves only days, hours and packages, as the switch says, so a courier can post it in a group.
 
 ### Backup
 
@@ -264,7 +264,7 @@ gh workflow run iphone.yml -f build=<URL of the finished build>
 - **Reminder:** it came at 21:00 with the app closed, and tapping it opened the photo picker.
 - **Screens:** every tab and settings screen, light and dark, with 80 days of records. The figures are the same as on Android; the iPhone images for the App Store (`docs/magaza/gorseller/`) come from this run. The build is from earlier that day: the notice about a second payment of the same kind and the camera fix came after it.
 
-**Not verified yet:** the iPhone build under the new name (the weekly card in its images still says "Kurye Defteri"), an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera and the shortcuts behind the app's icon above all), opening on the iPhone a backup that was saved there, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
+**Not verified yet:** the iPhone build under the new name (its images of Today and the weekly card are older: no net per package, and the card still says "Kurye Defteri"), an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera and the shortcuts behind the app's icon above all), opening on the iPhone a backup that was saved there, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
 
 ## Demand-test calculator
 

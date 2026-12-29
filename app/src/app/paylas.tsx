@@ -66,6 +66,7 @@ export default function ShareWeekScreen() {
               <ReceiptLine left="Kazanç" right={formatTL(r.income)} />
               <ReceiptLine left="Masraf" right={`− ${formatTL(r.costs)}`} />
               {s.netPerHour == null ? null : <ReceiptLine left="Saat başı net" right={formatTL(s.netPerHour)} strong />}
+              {s.netPerPackage == null ? null : <ReceiptLine left="Paket başı net" right={formatTL(s.netPerPackage)} strong />}
               <ReceiptDivider />
               {s.workedDays ? <ReceiptLine left="Çalıştığım" right={`${s.workedDays} gün`} /> : null}
             </>
