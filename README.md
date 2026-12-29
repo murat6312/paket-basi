@@ -230,6 +230,7 @@ The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with
 - **Bank statement:** four rows became cards, two unrelated rows were skipped, and a weekly payout next to daily entries was flagged as counted twice.
 - **Backup:** with a password it takes about 1.4 seconds. Mismatched passwords and a wrong password are refused. A file encrypted outside the app (Node's own PBKDF2 and AES) opens, so the format is the standard one. Restoring replaced the records after a confirmation.
 - **Update:** installing a new build over the old one kept the records.
+- **After the rename (2026-12-29):** the update kept the records, the links behind the shortcuts opened their screens, a photo shared from Google Photos was read, and two backups opened: one made under the old name and one with a password under the new name.
 - **Reminder:** the notification came at its time (emulator clock moved forward), set itself again for the next day, and tapping it opened the photo picker.
 - **Shared photos:** a photo sent from the gallery was read with the app closed and with it open; a second one joined the first.
 - **Shortcuts:** holding the app's icon shows three; "Kazanç yaz" and "Fiş çek" opened the right screens.
