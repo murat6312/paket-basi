@@ -1,4 +1,4 @@
-appId: com.mehmetmetintekin.kuryedefteri
+appId: com.mehmetmetintekin.paketbasi
 ---
 - launchApp:
     clearState: true

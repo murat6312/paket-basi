@@ -5,13 +5,13 @@ Bu dosya taslaktır. Metni App Store Connect'e girmek ve incelemeye göndermek s
 ## Ad (en çok 30 karakter)
 
 ```
-Kurye Defteri: Gelir Gider
+Paket Başı: Kurye Kazancı
 ```
 
 ## Alt başlık (en çok 30 karakter)
 
 ```
-Motokuryenin net kazancı
+Motokurye gelir gider defteri
 ```
 
 ## Tanıtım metni (en çok 170 karakter, sürüm göndermeden değişir)
@@ -25,7 +25,7 @@ Kazanç ekranının görüntüsünü seç, gerisini defter yapsın: yakıt, Bağ
 Ad ve alt başlıkta geçen sözcükler burada tekrarlanmadı; Apple onları zaten arıyor. Türkçe harfler iki bayt sayar.
 
 ```
-esnaf,hakediş,masraf,yakıt,motosiklet,paket,teslimat,vergi,kdv,bahşiş,moto,cüzdan,fiş,vardiya
+esnaf,hakediş,masraf,yakıt,net,kazanç,motosiklet,teslimat,vergi,kdv,bahşiş,moto,fiş,vardiya
 ```
 
 ## Açıklama
@@ -50,7 +50,7 @@ Tek istek, açılışta Expo'ya sorulan “yeni düzeltme var mı” sorusudur (
 ## İnceleme notu
 
 ```
-Kurye Defteri is a personal income and expense log for self-employed motorcycle couriers in Turkey. No account or login is needed.
+Paket Başı is a personal income and expense log for self-employed motorcycle couriers in Turkey. No account or login is needed.
 
 - The app does not move money, take payments, give loans or investment advice. Tax figures are labelled as estimates.
 - Platform names are only the user's own labels for their records. The app has no connection to those platforms and never asks for their credentials.
@@ -63,3 +63,5 @@ Nota örnek görüntü olarak `app/test-fixtures/scans/magaza-kazanc.png` eklene
 ## Görseller
 
 `docs/magaza/gorseller/` içinde: `iphone-69-1…8.png` (1320 × 2868) ve `iphone-61-1…8.png` (1206 × 2622). Sırası Play'dekiyle aynı.
+
+**Yüklemeden önce:** `iphone-69-8.png` ve `iphone-61-8.png` içindeki haftalık kartta hâlâ eski ad (Kurye Defteri) yazıyor. Yeni adla bir iPhone turu yapılıp `docs/ekran/iphone/paylas.png` yenilenecek, sonra `node scripts/make-store-images.js iphone-69-8 iphone-61-8`.

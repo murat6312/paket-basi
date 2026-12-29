@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Kurye Defteri",
+    "name": "Paket Başı",
     "slug": "kurye-defteri",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,7 +16,7 @@
         "dark": "./assets/images/icon-dark.png",
         "tinted": "./assets/images/icon-tinted.png"
       },
-      "bundleIdentifier": "com.mehmetmetintekin.kuryedefteri",
+      "bundleIdentifier": "com.mehmetmetintekin.paketbasi",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "tr",
@@ -33,7 +33,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": true,
-      "package": "com.mehmetmetintekin.kuryedefteri",
+      "package": "com.mehmetmetintekin.paketbasi",
       "permissions": [],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",

@@ -6,7 +6,6 @@ import { usePremium } from '@/features/premium/PremiumProvider';
 import { getStore, type Offer } from '@/features/premium/store';
 import { formatDay } from '@/lib/dates';
 import { Body, Button, Card, Label, Screen, Txt } from '@/ui/kit';
-import { APP_NAME } from '@/config';
 import { notifyFailed } from '@/ui/notify';
 import { useColors } from '@/ui/theme';
 
@@ -45,7 +44,7 @@ export default function SubscriptionScreen() {
 
   return (
     <Screen edges={[]}>
-      <Card title={`Platform brütü gösterir, ${APP_NAME} cebine kalanı`} style={{ borderColor: c.accent, borderWidth: 1.5 }}>
+      <Card title="Platform brütü gösterir, defterin cebine kalanı" style={{ borderColor: c.accent, borderWidth: 1.5 }}>
         <Body muted>
           Günlük kayıt ve masraf her zaman ücretsiz. Abonelik; tüm geçmişi, hangi platformun, günün, ilçenin ve saatin daha çok kazandırdığını,
           vergi tahminini ve yedeği açar.

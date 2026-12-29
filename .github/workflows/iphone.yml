@@ -13,7 +13,7 @@ on:
         default: 1-tanitim 3-elle 4-geri-yukle 2-fotograf 5-sekmeler 6-disaridan
 
 env:
-  APP: com.mehmetmetintekin.kuryedefteri
+  APP: com.mehmetmetintekin.paketbasi
   BUILD: ${{ inputs.build }}
   FLOWS: ${{ inputs.flows }}
   MAESTRO_CLI_NO_ANALYTICS: 1

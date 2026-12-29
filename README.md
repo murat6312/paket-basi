@@ -1,4 +1,4 @@
-# Kurye Defteri
+# Paket Başı
 
 An earnings and expense log for self-employed motorcycle couriers in Turkey. Delivery platforms show couriers their gross pay. This app shows what is left after fuel, maintenance, social security, the accountant and other costs: net for the day, week, month and year, net per hour and net per package.
 
@@ -18,7 +18,9 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 | Store listing | Turkish text, privacy policy, data safety answers, icon, feature graphic and eight images per phone size in `docs/magaza/`. What is left before publishing is in `docs/yayin-kontrol-listesi.md`. |
 | Demand-test calculator (`hesaplayici/`) | Built and tested; not deployed |
 
-Application ID on both platforms: `com.mehmetmetintekin.kuryedefteri`.
+Application ID on both platforms: `com.mehmetmetintekin.paketbasi`.
+
+The app was called "Kurye Defteri" until 29 December 2026. Other apps in the stores carry that name (`docs/rakipler.md`, in Turkish: rivals and the name search). The repository, the link scheme and the mark inside backup files keep the old name, so older backups still open.
 
 ## App
 
@@ -65,7 +67,7 @@ flowchart LR
 - **Receipts:** the type comes from keywords (fuel brands and words such as "benzin" or "motorin" mean fuel; "servis" or "zincir" mean maintenance). The amount comes from the TOPLAM line, never TOPKDV. Liters are read for fuel.
 - **Date:** read from the photo first, then from the screenshot's file name or EXIF, then today.
 - Text recognition runs offline. The photo and the text read from it stay on the phone. The app makes one request of its own: at launch it asks Expo whether a fix has been published (`expo-updates`), and sends the system, the app version and a random per-installation number, no records. On Android, Google's ML Kit library sends Google diagnostics and usage metrics about itself (device model, app version, a per-installation ID, timings, error codes), according to Google's ML Kit data disclosure page; the Play data safety form has to declare that (`docs/magaza/veri-guvenligi-formu.md`).
-- **Share menu:** a photo can be sent from the gallery with Share › Kurye Defteri, one or several at a time. A second share adds to the first.
+- **Share menu:** a photo can be sent from the gallery with Share › Paket Başı, one or several at a time. A second share adds to the first.
 - **Checks before saving:** duplicates, unusually large amounts and guessed dates are flagged and left out of "save all". Leaving the screen with unsaved cards asks first, and so do the forms with something typed in them.
 - Reading platform apps directly (screen reading, accessibility access) is deliberately not used.
 
@@ -243,6 +245,8 @@ The APK lands in `app/android/app/build/outputs/apk/release/`. It is signed with
 - **Entries by hand:** an income added and deleted, an expense added, a yearly fee turned into its monthly share; the totals matched.
 - **Screens:** every screen in the light theme; the tabs, forms and weekly card in the dark theme too.
 
+**After the rename (2026-12-29),** on a fresh install: a backup made under the old name was restored (66 earnings, 55 expenses), three photos were read and saved with the same figures as before, and the new name was checked in the launcher, the photo picker, the share window, Settings, the terms and the weekly card.
+
 ### Verified on a simulated iPhone (2026-12-24)
 
 There is no Mac here, so `.github/workflows/iphone.yml` installs the simulator build on one of GitHub's Macs, walks through the app with the steps in `app/.maestro/` and keeps a screenshot of each. It runs only when asked, because Mac minutes count tenfold:
@@ -260,7 +264,7 @@ gh workflow run iphone.yml -f build=<URL of the finished build>
 - **Reminder:** it came at 21:00 with the app closed, and tapping it opened the photo picker.
 - **Screens:** every tab and settings screen, light and dark, with 80 days of records. The figures are the same as on Android; the iPhone images for the App Store (`docs/magaza/gorseller/`) come from this run. The build is from earlier that day: the notice about a second payment of the same kind and the camera fix came after it.
 
-**Not verified yet:** an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera and the shortcuts behind the app's icon above all), opening on the iPhone a backup that was saved there, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
+**Not verified yet:** the iPhone build under the new name (the weekly card in its images still says "Kurye Defteri"), an urgent fix sent through EAS Update, a courier's own phone, a real iPhone (its camera and the shortcuts behind the app's icon above all), opening on the iPhone a backup that was saved there, and real screens of couriers who work for Trendyol Go, Getir or Migros Hemen.
 
 ## Demand-test calculator
 

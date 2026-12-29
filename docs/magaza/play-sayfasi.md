@@ -7,10 +7,12 @@ Karakter sınırları ve görsel ölçüleri Google'ın "Best practice for your 
 ## Uygulama adı (en çok 30 karakter)
 
 ```
-Kurye Defteri: Gelir Gider
+Paket Başı: Kurye Kazancı
 ```
 
-26 karakter. Adın kendisi kesin değil: Play'de “Kurye Kazanç Defteri” adında başka bir uygulama var, karar sende. Ad uygulamada tek yerden değişir (`app/app.json` › `name`); mağaza metinlerinde ve görsellerde ayrıca değişmesi gerekir. Google başlıkta "ücretsiz", "en iyi", "1 numara" gibi sözleri ve gereksiz büyük harfi kabul etmiyor; bu adda yok.
+25 karakter. Ad 29 Aralık 2026'da seçildi; Play, App Store ve TÜRKPATENT aramasının sonucu `docs/rakipler.md` içinde. Google başlıkta "ücretsiz", "en iyi", "1 numara" gibi sözleri ve gereksiz büyük harfi kabul etmiyor; bu adda yok.
+
+**Cümle içinde yalnız "Paket Başı" yazma.** "Paket Başı yakıt" her paketin yakıtı diye okunuyor. "Paket Başı uygulaması" ya da "bu defter" denir.
 
 ## Kısa açıklama (en çok 80 karakter)
 
@@ -23,12 +25,12 @@ Motokurye için gelir gider defteri: yakıt ve masraf düşünce cebine kalan ne
 ## Tam açıklama (en çok 4.000 karakter)
 
 ```
-Platform uygulaması sana brüt kazancını gösterir. Kurye Defteri yakıt, bakım ve aylık ödemelerden sonra cebine kalanı ve saat başı net kazancını gösterir.
+Platform uygulaması sana brüt kazancını gösterir. Bu defter yakıtı, bakımı ve aylık ödemelerini düşer, cebine kalanı söyler: günlük, saat başı ve paket başı.
 
 Esnaf kurye için yapıldı: motosikletinle, kendi faturanla çalışıyorsan günün sonunda gerçekten ne kazandığını burada görürsün.
 
 Yazmadan kayıt
-Akşam, kazanç ekranının görüntüsünü ve gün içinde çektiğin yakıt ya da servis fişlerini seç; istersen galeriden Paylaş › Kurye Defteri yap. Uygulama yazıları telefonda okur ve her fotoğrafı bir kazanç ya da masraf kaydına çevirir. Ödemeler listesinin görüntüsünden bir haftanın bütün günleri, vardiya geçmişinden çalıştığın saatler tek seferde gelir. Banka uygulamasındaki hesap hareketlerinden haftalık hakediş ödemelerini ve kartla aldığın yakıtı da çıkarır. Sen rakamlara bakıp kaydedersin. İstersen her şeyi elle de girebilirsin.
+Akşam, kazanç ekranının görüntüsünü ve gün içinde çektiğin yakıt ya da servis fişlerini seç; istersen galeride Paylaş'a basıp Paket Başı'nı seç. Uygulama yazıları telefonda okur ve her fotoğrafı bir kazanç ya da masraf kaydına çevirir. Ödemeler listesinin görüntüsünden bir haftanın bütün günleri, vardiya geçmişinden çalıştığın saatler tek seferde gelir. Banka uygulamasındaki hesap hareketlerinden haftalık hakediş ödemelerini ve kartla aldığın yakıtı da çıkarır. Sen rakamlara bakıp kaydedersin. İstersen her şeyi elle de girebilirsin.
 
 Cebine kalan
 • Günlük, haftalık, aylık ve yıllık net kazanç
@@ -48,7 +50,7 @@ Haftanı tek bir görsel olarak paylaş. "Tutarları gizle" seçeneğiyle yalnı
 Kayıtların sende
 Hesap açmazsın, reklam yoktur. Kayıtların telefonunda durur, biz göremeyiz. Yedek dosyasını nereye kaydedeceğini sen seçersin; istersen parola koyarsın.
 
-Kurye Defteri hiçbir kurye ya da sipariş platformuna bağlı değildir ve platform uygulamalarına erişmez; yalnız senin seçtiğin fotoğrafları okur. Para taşımaz, kredi vermez, yatırım önermez; kişisel bir gelir gider defteridir.
+Paket Başı uygulaması hiçbir kurye ya da sipariş platformuna bağlı değildir ve platform uygulamalarına erişmez; yalnız senin seçtiğin fotoğrafları okur. Para taşımaz, kredi vermez, yatırım önermez; kişisel bir gelir gider defteridir.
 ```
 
 İlk cümle, uygulamanın şimdiki yola (platformun brüt ekranına) ne eklediğini söyleyen cümledir; metni kısaltırsan o cümle kalsın.
@@ -70,7 +72,7 @@ Hepsi hazır, `docs/magaza/gorseller/` içinde. Play Console'a bu sırayla yükl
 | Dosya | Ölçü | Üstündeki yazı |
 | --- | --- | --- |
 | `simge.png` | 512 × 512 | (uygulama simgesi) |
-| `one-cikan.png` | 1024 × 500 | Kurye Defteri. Brüt değil, masraflardan sonra cebine kalan. |
+| `one-cikan.png` | 1024 × 500 | Paket Başı. Brüt değil, masraflardan sonra cebine kalan. |
 | `telefon-1.png` | 1080 × 1920 | Bugün cebine kalan |
 | `telefon-2.png` | 1080 × 1920 | Yazma, görüntüyü seç |
 | `telefon-3.png` | 1080 × 1920 | Hafta, ay, yıl |

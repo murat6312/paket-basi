@@ -19,7 +19,7 @@
     },
     {
       "baslik": "Platformlar",
-      "metin": ["{ad} hiçbir kurye ya da sipariş platformuna bağlı değildir ve onlar tarafından onaylanmamıştır. Platform adları yalnız kendi kayıtlarını ayırabilmen için geçer ve sahiplerine aittir. Yalnız kendi hesabının ekran görüntülerini ekle."]
+      "metin": ["{ad} uygulaması hiçbir kurye ya da sipariş platformuna bağlı değildir ve onlar tarafından onaylanmamıştır. Platform adları yalnız kendi kayıtlarını ayırabilmen için geçer ve sahiplerine aittir. Yalnız kendi hesabının ekran görüntülerini ekle."]
     },
     { "baslik": "Ücret", "metin": ["Bu sürüm ücretsizdir; uygulama içinde satış yoktur."] },
     {

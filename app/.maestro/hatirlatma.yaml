@@ -1,5 +1,5 @@
 # Started by the workflow just before 21:00 with the app closed; not part of the numbered walk-through.
-appId: com.mehmetmetintekin.kuryedefteri
+appId: com.mehmetmetintekin.paketbasi
 ---
 - extendedWaitUntil:
     visible: ".*(Günü kaydet|Bugün cebine ne kaldı|Gün bitmeden|Bugünün hesabı).*"

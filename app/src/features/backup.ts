@@ -8,6 +8,7 @@ import { Problem } from '@/lib/problem';
 import { type LockedText, lockText, unlockText } from './backup-lock';
 import { type LedgerData, loadAll } from './ledger/db';
 
+/** Marks our own files. Stays the app's first name, so backups made before the rename still open. */
 const APP = 'kurye-defteri';
 const NOT_A_BACKUP = 'Bu dosya bu uygulamanın yedeği değil.';
 
@@ -18,7 +19,7 @@ type BackupFile = { app?: string; version?: number; data?: Partial<LedgerData>; 
 export async function exportBackup(db: SQLiteDatabase, password: string | null): Promise<void> {
   const plain = JSON.stringify({ app: APP, version: 1, exportedAt: new Date().toISOString(), data: await loadAll(db) });
   const text = password ? JSON.stringify({ app: APP, version: 2, locked: await lockText(plain, password) }) : plain;
-  const file = new File(Paths.cache, `kurye-defteri-yedek-${today()}.json`);
+  const file = new File(Paths.cache, `paket-basi-yedek-${today()}.json`);
   if (file.exists) file.delete();
   file.create();
   await file.write(text);

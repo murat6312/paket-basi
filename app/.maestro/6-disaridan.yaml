@@ -1,5 +1,5 @@
 # From outside the app: a photo sent from the Photos app.
-appId: com.mehmetmetintekin.kuryedefteri
+appId: com.mehmetmetintekin.paketbasi
 ---
 - launchApp:
     appId: com.apple.mobileslideshow
@@ -20,7 +20,7 @@ appId: com.mehmetmetintekin.kuryedefteri
 - tapOn: "Paylaş|Share"
 - waitForAnimationToEnd
 - takeScreenshot: 7b-paylas-menusu
-- tapOn: "Kurye Defteri"
+- tapOn: "Paket Başı"
 - waitForAnimationToEnd
 # The picker may still be open from the reminder; the photo is read behind it.
 - runFlow:

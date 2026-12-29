@@ -63,7 +63,7 @@ const icon = `data:image/png;base64,${base64(path.join(app, 'assets/images/icon.
 
 const FEATURE = () => `${STYLE}<body style="width:1024px;height:500px;background:linear-gradient(115deg,#D9480F 0%,#C73E0A 100%)">
     <div style="position:absolute;left:64px;top:118px;width:520px">
-      <div style="font-weight:800;font-size:68px;line-height:1.05;letter-spacing:-2px;color:#fff">Kurye Defteri</div>
+      <div style="font-weight:800;font-size:68px;line-height:1.05;letter-spacing:-2px;color:#fff">Paket Başı</div>
       <div style="font-weight:600;font-size:34px;line-height:1.35;margin-top:22px;color:#FFE4D6">Brüt değil, masraflardan sonra<br>cebine kalan.</div>
     </div>
     <div class="phone" style="left:628px;top:54px;width:316px;padding:8px;border-radius:40px;transform:rotate(5deg)">

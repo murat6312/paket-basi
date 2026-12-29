@@ -1,6 +1,8 @@
 # Rakipler ve ad adayları (28 Aralık 2026)
 
-Devam edip etmeme kararı için hazırlandı. Bu dosya yazılırken karar verilmemişti.
+Devam edip etmeme kararı için hazırlandı.
+
+**Karar (29 Aralık 2026):** ad **Paket Başı**, mağazada "Paket Başı: Kurye Kazancı". Uygulama yeni özellik eklenmeden, ücretsiz yayına hazırlanıyor.
 
 **Nasıl bakıldı:** Play ve App Store'un Türkiye sayfaları, yorumları ve ekran görüntüleri okundu. Hiçbir uygulama kurulup denenmedi (Play hesabı ister). "Okuyor" yazan özelliklerin ne kadar iyi okuduğu bu yüzden bilinmiyor.
 

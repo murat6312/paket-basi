@@ -152,7 +152,7 @@ export default function SettingsScreen() {
       </Card>
 
       <Label>
-        {`${APP_NAME} hiçbir kurye ya da sipariş platformuna bağlı değildir. Vergi rakamları tahmindir; uygulama vergi danışmanlığı vermez.\nSürüm ${APP_VERSION}`}
+        {`${APP_NAME} uygulaması hiçbir kurye ya da sipariş platformuna bağlı değildir. Vergi rakamları tahmindir; uygulama vergi danışmanlığı vermez.\nSürüm ${APP_VERSION}`}
       </Label>
     </Screen>
   );

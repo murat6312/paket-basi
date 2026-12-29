@@ -33,7 +33,7 @@ export default function ShareWeekScreen() {
     try {
       const image = new File(await captureRef(card, { format: 'png', quality: 1 }));
       // The iPhone shows the file's name, which is a random code at first.
-      const named = new File(Paths.cache, 'kurye-defteri-haftam.png');
+      const named = new File(Paths.cache, 'paket-basi-haftam.png');
       if (named.exists) named.delete();
       await image.move(named);
       await Sharing.shareAsync(named.uri, { mimeType: 'image/png', dialogTitle: 'Haftanı paylaş' });
@@ -75,7 +75,7 @@ export default function ShareWeekScreen() {
           {bestName && !hideMoney ? <ReceiptLine left="En kârlı platformum" right={bestName} /> : null}
         </Receipt>
         <Txt size={14} w="700" style={{ color: INK_SOFT, textAlign: 'center' }}>
-          {`${APP_NAME} ile hesaplandı${hideMoney ? '' : ' · vergi hariç'}`}
+          {`${APP_NAME} uygulaması${hideMoney ? '' : ' · vergi hariç'}`}
         </Txt>
       </View>
 

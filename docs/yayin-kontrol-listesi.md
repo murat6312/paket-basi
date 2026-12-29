@@ -16,7 +16,7 @@ Kodla, testle ya da taslak metinle kapatılabilen eksikler kapatıldı. Aşağı
 | Abonelik | Fiyat ve deneme kararı, Play'de abonelik ürünü, abonelik hizmeti hesabı (`docs/abonelik.md`) |
 | iPhone | Apple Developer Program üyeliği: yılda 99 ABD doları. Uygulama bilgisayardaki sanal iPhone'da baştan sona denendi (23 Aralık 2026), gerçek iPhone'da henüz çalıştırılmadı |
 | Gerçek ekran görüntüleri | Yemeksepeti kurye uygulamasınınkiler geldi ve okunuyor (23 Aralık 2026). Trendyol Go, Getir ve Migros Hemen kuryelerinden kazanç ekranı görüntüleri; yapım dokümanındaki 5 kurye görüşmesi |
-| Paket adı | `com.mehmetmetintekin.kuryedefteri`. Mağazaya ilk yükleme yapıldıktan sonra değiştirilemez |
+| Paket adı | `com.mehmetmetintekin.paketbasi` (29 Aralık 2026'da adla birlikte değişti). Mağazaya ilk yükleme yapıldıktan sonra değiştirilemez |
 | Vergi tahmini | Hesabı bir mali müşavire göstermek |
 | Hesaplayıcı sayfası | "Haber ver" formunun adresi, sayaç hesabı ve sayfanın yayınlanacağı yer |
 | Kâr haritası | Sunucu ve açık rıza gerektiriyor. Yapım dokümanındaki eşik (tek şehirde haftada en az 5 gün kayıt giren 300 kurye) dolmadan başlamıyor. Telefondaki karşılığı bu dalda var: Karşılaştır sekmesi kendi ilçelerini ve saatlerini sıralıyor |
