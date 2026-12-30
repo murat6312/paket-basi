@@ -13,7 +13,7 @@ import { useLedger } from '@/features/ledger/LedgerProvider';
 import { EXPENSE_LABELS, EXPENSE_TYPES } from '@/features/ledger/types';
 import { askForReview } from '@/features/review';
 import { addPhotos, addScan, allHours, type Batch, type CardItem, EMPTY_BATCH, type Photo } from '@/features/scan/batch';
-import { photoLeftBehind, takePhoto } from '@/features/scan/camera';
+import { openedInTap, photoLeftBehind, takePhoto } from '@/features/scan/camera';
 import { batchFlags, compareWeek, type DraftForm, fromForm, type HoursPlan, planHours, readForm, type Saveable, unusual, withHours } from '@/features/scan/draft';
 import { fold, takenAt } from '@/features/scan/parse';
 import { PhotoViewer } from '@/features/scan/PhotoViewer';
@@ -50,7 +50,10 @@ export default function ScanScreen() {
   const pick = async (from: 'galeri' | 'kamera') => {
     if (!data) return;
     let result: ImagePicker.ImagePickerResult;
-    if (from === 'kamera') {
+    const opened = openedInTap();
+    if (opened) {
+      result = await opened;
+    } else if (from === 'kamera') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
         // Once refused for good the phone does not ask again; only its settings can change that.

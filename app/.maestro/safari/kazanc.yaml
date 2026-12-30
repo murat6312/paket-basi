@@ -1,0 +1,15 @@
+appId: com.apple.mobilesafari
+---
+- extendedWaitUntil: { visible: "Kazanç yaz", timeout: 30000 }
+- tapOn: "Kazanç yaz"
+- waitForAnimationToEnd
+- tapOn: "Platformun ödediği, bahşiş hariç"
+- waitForAnimationToEnd
+- takeScreenshot: 2a-klavye
+- tapOn: "9"
+- tapOn: "8"
+- tapOn: "7"
+- takeScreenshot: 2b-yazildi
+- tapOn: "Kaydet"
+- extendedWaitUntil: { visible: "Kazanç yaz", timeout: 20000 }
+- takeScreenshot: 2c-kaydedildi

@@ -8,7 +8,7 @@ import { Alert } from '@/device/alert';
 import { pickText } from '@/device/files';
 import { isLocked, openBackup } from '@/features/backup';
 import type { LedgerData } from '@/features/ledger/db';
-import { OLD_LEDGER, startNewLedger, WHY_NOT_OPENED } from '@/features/ledger/repair';
+import { DELETES_OLD, OLD_LEDGER, openElsewhere, startAgain, startNewLedger, WHY_NOT_OPENED } from '@/features/ledger/repair';
 import { noteError, reportProblem } from '@/features/problems';
 import { explain } from '@/lib/problem';
 
@@ -30,6 +30,7 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
     SplashScreen.hide();
   }, [error]);
 
+  const again = startAgain ?? retry;
   const run = async (task: () => Promise<void>) => {
     setBusy(true);
     try {
@@ -43,14 +44,15 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
   };
 
   const startNew = (backup: LedgerData | null, message: string) =>
-    Alert.alert(backup ? 'Yedek geri yüklensin mi?' : 'Boş defterle başlansın mı?', `${message} ${OLD_LEDGER}`, [
+    Alert.alert(backup ? 'Yedek geri yüklensin mi?' : 'Boş defterle başlansın mı?', `${message} ${OLD_LEDGER}`.trim(), [
       { text: 'Vazgeç', style: 'cancel' },
       {
-        text: backup ? 'Geri yükle' : 'Boş başla',
+        text: backup ? 'Geri yükle' : DELETES_OLD ? 'Sil ve boş başla' : 'Boş başla',
+        style: DELETES_OLD ? 'destructive' : 'default',
         onPress: () =>
           run(async () => {
             await startNewLedger(backup);
-            await retry();
+            await again();
           }),
       },
     ]);
@@ -65,6 +67,7 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
     else await open(text, '');
   };
 
+  const elsewhere = openElsewhere();
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.bg }}
@@ -76,21 +79,31 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => Promi
       <View style={{ alignItems: 'center', gap: 12, paddingBottom: 8 }}>
         <Icon name="uyari" size={48} color={c.accent} />
         <Txt size={26} w="800" style={{ textAlign: 'center' }}>
-          Bir şey ters gitti
+          {elsewhere ? 'Defterin başka bir sekmede açık' : 'Bir şey ters gitti'}
         </Txt>
       </View>
-      <Body>Kayıtların silinmedi. Önce tekrar dene, olmazsa uygulamayı kapatıp yeniden aç. Bu ekran yine çıkarsa sorunu bildir ya da son yedeğini geri yükle.</Body>
-      {WHY_NOT_OPENED ? <Body>{WHY_NOT_OPENED}</Body> : null}
-      <Button testID="tekrar-dene" title="Tekrar dene" disabled={busy} onPress={() => run(retry)} />
-      <Button kind="secondary" title="Sorun bildir" disabled={busy} onPress={() => run(reportProblem)} />
-      <Button kind="secondary" title="Yedekten geri yükle" disabled={busy} onPress={() => run(pick)} />
-      {picked ? (
+      {elsewhere ? (
+        <Body>Öbür sekmeyi kapat, sonra tekrar dene. Kayıtların yerinde duruyor.</Body>
+      ) : (
         <>
-          <PasswordField label="Yedeğin parolası" value={password} onChangeText={setPassword} autoFocus />
-          <Button title="Yedeği aç" disabled={busy || !password} onPress={() => run(() => open(picked, password))} />
+          <Body>Kayıtların silinmedi. Önce tekrar dene, olmazsa uygulamayı kapatıp yeniden aç. Bu ekran yine çıkarsa sorunu bildir ya da son yedeğini geri yükle.</Body>
+          {WHY_NOT_OPENED ? <Body>{WHY_NOT_OPENED}</Body> : null}
         </>
-      ) : null}
-      <Button kind="secondary" title="Yedeğim yok, boş defterle başla" disabled={busy} onPress={() => startNew(null, 'Kayıtların bu defterde görünmez.')} />
+      )}
+      <Button testID="tekrar-dene" title="Tekrar dene" disabled={busy} onPress={() => run(again)} />
+      {elsewhere ? null : (
+        <>
+          <Button kind="secondary" title="Sorun bildir" disabled={busy} onPress={() => run(reportProblem)} />
+          <Button kind="secondary" title="Yedekten geri yükle" disabled={busy} onPress={() => run(pick)} />
+          {picked ? (
+            <>
+              <PasswordField label="Yedeğin parolası" value={password} onChangeText={setPassword} autoFocus />
+              <Button title="Yedeği aç" disabled={busy || !password} onPress={() => run(() => open(picked, password))} />
+            </>
+          ) : null}
+          <Button kind="secondary" title="Yedeğim yok, boş defterle başla" disabled={busy} onPress={() => startNew(null, DELETES_OLD ? '' : 'Kayıtların bu defterde görünmez.')} />
+        </>
+      )}
     </ScrollView>
   );
 }

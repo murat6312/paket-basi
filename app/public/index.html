@@ -19,7 +19,9 @@
     <!-- Drawn before the script arrives, so the first screen does not change its letters. -->
     <link rel="preload" href="/fonts/Manrope-500.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="/fonts/Manrope-800.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/MaterialSymbols.ttf" as="font" type="font/ttf" crossorigin />
     <style id="expo-reset">
+      @font-face { font-family: 'Material Symbols'; font-display: block; src: url(/fonts/MaterialSymbols.ttf); }
       @font-face { font-family: Manrope; font-weight: 500; font-display: swap; src: url(/fonts/Manrope-500.ttf); }
       @font-face { font-family: Manrope; font-weight: 600; font-display: swap; src: url(/fonts/Manrope-600.ttf); }
       @font-face { font-family: Manrope; font-weight: 700; font-display: swap; src: url(/fonts/Manrope-700.ttf); }
@@ -40,7 +42,7 @@
         -webkit-user-select: none;
         user-select: none;
       }
-      input, textarea { outline: none; -webkit-user-select: text; user-select: text; }
+      input, textarea { scroll-margin: 24px; outline: none; -webkit-user-select: text; user-select: text; }
       #root { display: flex; height: 100%; flex: 1; }
       .picture * { font-variant: normal !important; }
       .wait { margin: auto; width: 96px; border-radius: 22px; }
@@ -53,6 +55,7 @@
       .alert .stacked { flex-direction: column-reverse; }
       .alert button { flex: 1; min-height: 48px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 16px; background: var(--accent); color: var(--on-accent); font: 700 15px/20px Manrope, sans-serif; }
       .alert .stacked button { flex: none; }
+      .alert .stacked .destructive { order: -1; }
       .alert button.cancel { border-color: var(--edge); background: var(--card); color: var(--text); }
       .alert button.destructive { border-color: var(--bad); background: var(--card); color: var(--bad); }
       .alert button:active { opacity: 0.7; }
@@ -62,5 +65,22 @@
   <body>
     <noscript>Paket Başı için tarayıcıda JavaScript açık olmalı.</noscript>
     <div id="root"><img class="wait" src="/icon-512.png" alt="Paket Başı" /></div>
+    <script>
+      // An iPhone's keyboard can cover the page without making it shorter; then the save button stays behind it.
+      if (/iPhone|iPad/.test(navigator.userAgent)) {
+        const view = window.visualViewport;
+        const root = document.getElementById('root');
+        const fit = () => {
+          const covered = view.scale < 1.01 && view.height < document.documentElement.clientHeight - 1;
+          root.style.height = covered ? view.height + 'px' : '';
+          if (covered) window.scrollTo(0, 0);
+        };
+        view.addEventListener('scroll', fit);
+        view.addEventListener('resize', () => {
+          fit();
+          if (document.activeElement?.matches('input, textarea')) document.activeElement.scrollIntoView({ block: 'nearest' });
+        });
+      }
+    </script>
   </body>
 </html>

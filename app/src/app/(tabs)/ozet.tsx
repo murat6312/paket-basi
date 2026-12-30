@@ -12,7 +12,7 @@ import { FREE_HISTORY_DAYS, visibleRange } from '@/features/premium/plan';
 import { usePremium } from '@/features/premium/PremiumProvider';
 import { estimateTax, readTaxSettings } from '@/features/tax/tax';
 import { type Day, formatDayShort, inRange } from '@/lib/dates';
-import { formatMinutes, formatTL } from '@/lib/money';
+import { formatCount, formatMinutes, formatTL } from '@/lib/money';
 import { IconDisc } from '@/ui/icons';
 import { Card, Label, Receipt, ReceiptDivider, ReceiptLine, Screen, Stat, Stats, Title, Txt } from '@/ui/kit';
 import { type Period, PeriodPicker, rangeFor } from '@/ui/PeriodPicker';
@@ -128,7 +128,7 @@ export default function SummaryScreen() {
         <Stats style={{ paddingTop: 12 }}>
           <Stat label="Çalışılan gün" value={s.workedDays ? String(s.workedDays) : '–'} />
           <Stat label="Toplam süre" value={s.minutes ? formatMinutes(s.minutes) : '–'} />
-          <Stat label="Paket" value={String(s.packages)} />
+          <Stat label="Paket" value={formatCount(s.packages)} />
         </Stats>
         <MissingHours summary={s} entries={data.entries} range={range} />
         {s.costPerKm != null ? (

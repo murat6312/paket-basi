@@ -1,0 +1,10 @@
+appId: com.apple.mobilesafari
+---
+- extendedWaitUntil: { visible: "Eklemeden göz at", timeout: 60000 }
+- takeScreenshot: 1a-ana-ekrana-ekle
+- tapOn: "Eklemeden göz at"
+- extendedWaitUntil: { visible: "Geç", timeout: 20000 }
+- takeScreenshot: 1b-tanitim
+- tapOn: "Geç"
+- extendedWaitUntil: { visible: "Kazanç yaz", timeout: 20000 }
+- takeScreenshot: 1c-bugun

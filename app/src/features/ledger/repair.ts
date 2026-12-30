@@ -10,7 +10,10 @@ function ledgerDirectory(): Directory {
 
 /** What the browser version adds to the error screen; the phone has nothing to add. */
 export const WHY_NOT_OPENED: string | null = null;
+export const openElsewhere = (): boolean => false;
+export const startAgain: (() => Promise<void>) | null = null;
 export const OLD_LEDGER = 'Şimdiki defter dosyası silinmez, kenara alınır.';
+export const DELETES_OLD: boolean = false;
 
 const ASIDE = 'bozuk-';
 

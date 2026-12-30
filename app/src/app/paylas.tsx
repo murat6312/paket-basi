@@ -6,7 +6,7 @@ import { shareView } from '@/device/files';
 import { byPlatform, shown, summaryOf } from '@/features/ledger/calc';
 import { useLedger } from '@/features/ledger/LedgerProvider';
 import { addDays, formatDayShort } from '@/lib/dates';
-import { formatMinutes, formatTL } from '@/lib/money';
+import { formatCount, formatMinutes, formatTL } from '@/lib/money';
 import { Button, Card, Receipt, ReceiptDivider, ReceiptLine, Screen, SwitchRow, Txt } from '@/ui/kit';
 import { notifyFailed } from '@/ui/notify';
 
@@ -51,7 +51,7 @@ export default function ShareWeekScreen() {
             {!hideMoney ? 'Cebime kalan' : s.workedDays ? 'Çalıştığım' : 'Teslim ettiğim'}
           </Txt>
           <Txt size={48} w="800" color="heroText" numberOfLines={1} adjustsFontSizeToFit>
-            {!hideMoney ? formatTL(r.net) : s.workedDays ? `${s.workedDays} gün` : `${s.packages} paket`}
+            {!hideMoney ? formatTL(r.net) : s.workedDays ? `${s.workedDays} gün` : `${formatCount(s.packages)} paket`}
           </Txt>
           <ReceiptDivider />
           {hideMoney ? null : (
@@ -65,7 +65,7 @@ export default function ShareWeekScreen() {
             </>
           )}
           {s.minutes ? <ReceiptLine left="Süre" right={formatMinutes(s.minutes)} /> : null}
-          {s.packages && !(hideMoney && !s.workedDays) ? <ReceiptLine left="Teslim ettiğim" right={`${s.packages} paket`} /> : null}
+          {s.packages && !(hideMoney && !s.workedDays) ? <ReceiptLine left="Teslim ettiğim" right={`${formatCount(s.packages)} paket`} /> : null}
           {bestName && !hideMoney ? <ReceiptLine left="En kârlı platformum" right={bestName} /> : null}
         </Receipt>
         <Txt size={14} w="700" style={{ color: INK_SOFT, textAlign: 'center' }}>

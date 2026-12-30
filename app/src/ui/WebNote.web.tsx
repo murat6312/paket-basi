@@ -1,7 +1,6 @@
-import { Notice } from './kit';
+import { INSTALLED, IPHONE } from '@/device/browser.web';
 
-const installed = matchMedia('(display-mode: standalone)').matches;
-const iphone = /iPhone|iPad/.test(navigator.userAgent);
+import { Notice } from './kit';
 
 /**
  * Where the records are. Safari keeps those of the home screen app apart from those of the page, and clears a page's
@@ -10,9 +9,9 @@ const iphone = /iPhone|iPad/.test(navigator.userAgent);
 export function WebNote() {
   return (
     <Notice tone="bilgi">
-      {installed
+      {INSTALLED
         ? 'Bu bir deneme sürümü. Kayıtların bu simgenin içinde durur. Simgeyi silersen onlar da gider, arada bir yedek al.'
-        : iphone
+        : IPHONE
           ? 'Bu bir deneme sürümü. Yazmaya başlamadan önce ana ekranına ekle: Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye dokun ve uygulamayı oradan aç. Burada yazdıkların oraya geçmez.'
           : 'Bu bir deneme sürümü. Kayıtların bu tarayıcıda durur. Tarayıcının verilerini silersen onlar da gider, arada bir yedek al.'}
     </Notice>

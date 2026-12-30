@@ -170,16 +170,22 @@ Rules and tests: `src/features/backup-lock.ts`, `src/features/backup.test.ts`.
 
 ### Browser version
 
-![The browser version at iPhone size: photo entry, week card, summary, backup](docs/ekran/tarayici.png)
+![The browser version at iPhone size: the step before the introduction, Today, photo entry, summary](docs/ekran/tarayici.png)
 
-[paket-basi.expo.app](https://paket-basi.expo.app) runs the app in a browser, so that a courier with an iPhone can try it before there is an Apple account. On an iPhone it has to be put on the home screen first (Safari › Paylaş › Ana Ekrana Ekle) and used from there: Safari keeps the records of a home screen app apart from those of the page, and clears a page's after a week without a visit. The note at the top of Settings says so.
+[paket-basi.expo.app](https://paket-basi.expo.app) runs the app in a browser, so that a courier with an iPhone can try it before there is an Apple account. On an iPhone it has to be put on the home screen first (Safari › Paylaş › Ana Ekrana Ekle) and used from there: Safari keeps the records of a home screen app apart from those of the page, and clears a page's after a week without a visit. So on an iPhone the page starts with those steps, before the introduction.
 
 What differs from the phone app:
 
 - **Records** are in that browser, on that device. Nothing is uploaded; the address only serves the files of the app. A backup made here opens in the phone app, and the other way round.
 - **Photos** are read in the browser by Tesseract, which is served from the same address. It has no lira sign and reads one as a digit or a letter, so `modules/text-reader/src/lira.web.ts` finds the signs by their shape first. Of the 19 made-up samples, 18 give the same entries as Apple's reader; in the other one, a tilted receipt, the amount is right and the litres are not (6.15 instead of 6.75).
 - **Missing:** the reminder, sending a photo from the gallery's share menu, the shortcuts behind the icon, and the app's own update check.
-- **One tab at a time:** a second tab cannot open the ledger and says why. A private window has no room for records.
+- **One tab at a time:** a second tab cannot open the ledger; it says so and offers to try again. A private window has no room for records.
+
+Three things Safari does its own way, each found by running the page on a simulated iPhone:
+
+- **Keyboard:** it can cover the page without making it shorter. A few lines in `app/public/index.html` shorten the page, so the save button stays above the keys.
+- **Photo picker:** it opens only in the tap itself. The button on the first screen opens it, and the photo screen takes over what was chosen (`src/features/scan/camera.web.ts`).
+- **Home line:** expo-router reports no safe area in a browser. `src/device/SafeArea.web.ts` puts the real one back.
 
 The parts that differ are in files ending in `.web.ts(x)`, next to the ones for the phones; most are in `src/device/`. The phone builds contain none of it.
 
@@ -188,7 +194,10 @@ cd app
 npm run web           # development
 npm run web:export    # writes dist/web
 npx eas-cli deploy --export-dir dist/web --prod
+npx eas-cli workflow:run .eas/workflows/safari.yml   # walks through the live page in Safari
 ```
+
+The last command builds nothing. It starts a simulated iPhone at Expo, opens the live page in Safari, writes an earning, reads two made-up photos, closes and opens the page again, puts it on the home screen and uses it from there (`app/.maestro/safari/`). Its pictures are in the run's artifact; look at them, because the run goes on when a part fails. It takes about six of the free plan's 60 workflow minutes a month. The page has not been tried on a real iPhone yet.
 
 ### Project structure
 

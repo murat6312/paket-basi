@@ -1,6 +1,7 @@
-import { type AndroidSymbol, SymbolView } from 'expo-symbols';
+import type { AndroidSymbol } from 'expo-symbols';
 import { Tabs } from 'expo-router/js-tabs';
 
+import { SymbolView } from '@/ui/SymbolView';
 import { FONT, useColors } from '@/ui/theme';
 
 const TABS: { name: string; title: string; icon: AndroidSymbol }[] = [

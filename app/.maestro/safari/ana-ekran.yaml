@@ -1,0 +1,44 @@
+appId: com.apple.mobilesafari
+---
+- extendedWaitUntil: { visible: "Özet", timeout: 30000 }
+- tapOn: "Özet"
+- waitForAnimationToEnd
+- takeScreenshot: 4a-yeniden-acilinca
+- tapOn: { id: "MoreMenuButton" }
+- waitForAnimationToEnd
+- tapOn: { text: "Share.*", index: 0 }
+- extendedWaitUntil: { visible: "View More", timeout: 20000 }
+- takeScreenshot: 4b-paylas
+- swipe: { start: "50%, 62%", end: "50%, 8%", duration: 500 }
+- scrollUntilVisible: { element: { text: "Add to Home Screen" }, direction: DOWN, timeout: 15000 }
+- takeScreenshot: 4c-hepsi
+- tapOn: "Add to Home Screen"
+# "Add" stays grey until the icon has arrived.
+- extendedWaitUntil: { visible: "nothing, only waits", timeout: 8000, optional: true }
+- takeScreenshot: 4d-ekle
+- tapOn: { point: "88%, 11%" } # "Add", which has no name for the tool
+- extendedWaitUntil: { visible: "nothing, only waits", timeout: 5000, optional: true }
+- takeScreenshot: 4e-ana-ekran
+- tapOn: "Paket Başı"
+- extendedWaitUntil: { visible: "Geç", timeout: 60000 }
+- takeScreenshot: 4f-simgeden
+- tapOn: "Geç"
+- extendedWaitUntil: { visible: "Kazanç yaz", timeout: 20000 }
+- takeScreenshot: 4g-bugun
+- tapOn: "Kazanç yaz"
+- waitForAnimationToEnd
+- tapOn: "Platformun ödediği, bahşiş hariç"
+- waitForAnimationToEnd
+- tapOn: "7"
+- tapOn: "5"
+- tapOn: "4"
+- takeScreenshot: 4h-simgede-klavye
+- tapOn: "Kaydet"
+- extendedWaitUntil: { visible: "Kazanç yaz", timeout: 20000 }
+- pressKey: Home
+- waitForAnimationToEnd
+- tapOn: "Paket Başı"
+- extendedWaitUntil: { visible: "Kazanç yaz", timeout: 20000 }
+- tapOn: "Özet"
+- waitForAnimationToEnd
+- takeScreenshot: 4i-simgeden-yeniden

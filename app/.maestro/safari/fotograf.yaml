@@ -1,0 +1,19 @@
+appId: com.apple.mobilesafari
+---
+- extendedWaitUntil: { visible: "Kazanç yaz", timeout: 30000 }
+- tapOn: { text: "Ekran görüntüsü veya fiş ekle", index: 0 }
+- extendedWaitUntil: { visible: "Photo Library", timeout: 15000 }
+- takeScreenshot: 3a-kendiliginden
+- tapOn: "Photo Library"
+- waitForAnimationToEnd
+- tapOn: { text: "(Photo|Screenshot|Image), .*", index: 0 }
+- tapOn: { text: "(Photo|Screenshot|Image), .*", index: 1 }
+- takeScreenshot: 3b-secildi
+- tapOn: { text: "(Add|Done|Choose)" }
+- extendedWaitUntil: { visible: "Hepsini kaydet.*", timeout: 60000 }
+- takeScreenshot: 3c-okundu
+- tapOn: "Hepsini kaydet.*"
+- extendedWaitUntil: { visible: "Kazanç yaz", timeout: 20000 }
+- tapOn: "Özet"
+- waitForAnimationToEnd
+- takeScreenshot: 3d-ozet

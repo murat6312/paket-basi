@@ -24,6 +24,7 @@ const FILES = {
     ['react-native-web/LICENSE', 'react-native-web.txt'],
   ],
   fonts: [
+    ['@expo-google-fonts/material-symbols/400Regular/MaterialSymbols_400Regular.ttf', 'MaterialSymbols.ttf'],
     ['@expo-google-fonts/manrope/500Medium/Manrope_500Medium.ttf', 'Manrope-500.ttf'],
     ['@expo-google-fonts/manrope/600SemiBold/Manrope_600SemiBold.ttf', 'Manrope-600.ttf'],
     ['@expo-google-fonts/manrope/700Bold/Manrope_700Bold.ttf', 'Manrope-700.ttf'],

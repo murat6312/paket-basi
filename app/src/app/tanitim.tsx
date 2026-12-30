@@ -10,12 +10,13 @@ import { EXPENSE_LABELS, type ExpenseType } from '@/features/ledger/types';
 import { readAmount } from '@/features/ledger/validate';
 import { askForReminders, readReminder, REMINDER_SETTING, REMINDERS } from '@/features/reminder';
 import { REMINDER_OFF, REMINDER_TIMES, reminderLabel } from '@/features/reminder-plan';
+import { openInTap } from '@/features/scan/camera';
+import { HOME_SCREEN_FIRST, HomeScreenFirst } from '@/ui/HomeScreenFirst';
 import { Body, Button, Card, Chips, Field, Label, Receipt, ReceiptDivider, ReceiptLine, Txt } from '@/ui/kit';
 import { ScreenGuide } from '@/ui/ScreenGuide';
 import { notify } from '@/ui/notify';
 import { useSave } from '@/ui/useSave';
 import { useColors } from '@/ui/theme';
-import { WebNote } from '@/ui/WebNote';
 
 const MONTHLY: ExpenseType[] = ['bagkur', 'muhasebeci', 'sigorta', 'telefon'];
 const STEPS = 4;
@@ -26,6 +27,7 @@ export default function IntroScreen() {
   const { save } = useSave();
   const c = useColors();
   const [step, setStep] = useState(0);
+  const [started, setStarted] = useState(!HOME_SCREEN_FIRST);
   const [amounts, setAmounts] = useState<Partial<Record<ExpenseType, string>>>({});
   /** Null until one is chosen here; opened again, the choice already made is shown. */
   const [chosen, setReminder] = useState<string | null>(null);
@@ -42,6 +44,8 @@ export default function IntroScreen() {
   if (!data) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   // Opened again from settings: the monthly payments are already in the ledger and are changed on their own screen.
   const again = data.settings[INTRO_SETTING] === '1' || data.recurring.length > 0;
+
+  if (!started && !again) return <HomeScreenFirst onSkip={() => setStarted(true)} />;
 
   const reminder = chosen ?? readReminder(data.settings);
 
@@ -126,7 +130,6 @@ export default function IntroScreen() {
                 </Txt>
                 <Txt color="heroMuted">9 saatte saat başı 198 TL</Txt>
               </Receipt>
-              <WebNote />
               <Label>Hesap açmazsın. Kayıtların telefonunda durur, biz göremeyiz.</Label>
               <Pressable accessibilityRole="link" onPress={() => router.push('/metin?ad=gizlilik')} style={{ minHeight: 48, justifyContent: 'center' }}>
                 <Txt size={13} w="700" color="accent">
@@ -200,7 +203,15 @@ export default function IntroScreen() {
             <Button testID="tanitim-devam" title="Devam" onPress={next} />
           ) : (
             <>
-              <Button testID="tanitim-ekle" icon="foto" title="İlk görüntümü ekle" onPress={() => finish('/tara?kaynak=galeri')} />
+              <Button
+                testID="tanitim-ekle"
+                icon="foto"
+                title="İlk görüntümü ekle"
+                onPress={() => {
+                  openInTap('galeri');
+                  finish('/tara?kaynak=galeri');
+                }}
+              />
               <Button testID="tanitim-bitir" kind="secondary" title="Sonra eklerim" onPress={() => finish()} />
             </>
           )}

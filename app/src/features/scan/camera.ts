@@ -13,6 +13,10 @@ export async function takePhoto(): Promise<ImagePicker.ImagePickerResult> {
   }
 }
 
+/** Only the browser version needs the picker opened in the tap itself; see camera.web.ts. */
+export const openInTap = (_from: 'galeri' | 'kamera'): void => undefined;
+export const openedInTap = (): Promise<ImagePicker.ImagePickerResult> | undefined => undefined;
+
 let looked = false;
 
 /**

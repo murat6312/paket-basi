@@ -16,7 +16,7 @@ export function PhotoViewer({ uri, onClose }: { uri: string; onClose: () => void
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <View style={{ flex: 1, backgroundColor: '#000000' }}>
         <ScrollView contentContainerStyle={{ minHeight: height, justifyContent: 'center', paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24 }}>
-          <ScrollView horizontal>
+          <ScrollView horizontal style={{ flexGrow: 0 }}>
             <Pressable accessibilityRole="imagebutton" accessibilityLabel={large ? 'Görüntüyü küçült' : 'Görüntüyü daha da büyüt'} onPress={() => setLarge(!large)}>
               <Image source={{ uri }} style={{ width: w, height: w * ratio }} contentFit="contain" onLoad={(e) => setRatio(e.source.height / e.source.width)} />
             </Pressable>

@@ -9,6 +9,7 @@ import { useLedger } from '@/features/ledger/LedgerProvider';
 import { MissingHours } from '@/features/ledger/MissingHours';
 import { RecordList } from '@/features/ledger/RecordList';
 import { needsIntro } from '@/features/intro';
+import { openInTap } from '@/features/scan/camera';
 import { addDays, type Day, formatDay, WEEKDAYS, weekdayIndex } from '@/lib/dates';
 import { formatMinutes, formatTL } from '@/lib/money';
 import { DayBars } from '@/ui/DayBars';
@@ -30,6 +31,11 @@ export default function TodayScreen() {
   const week = of(lastWeek.start, lastWeek.end);
   const days = Array.from({ length: 7 }, (_, i) => addDays(now, i - 6)).map((d) => ({ day: d, net: of(d, d).net }));
   const name = day === now ? 'Bugün' : day === addDays(now, -1) ? 'Dün' : WEEKDAYS[weekdayIndex(day)];
+
+  const addPhoto = (from: 'galeri' | 'kamera') => {
+    openInTap(from);
+    router.push(`/tara?kaynak=${from}`);
+  };
 
   return (
     <Screen>
@@ -59,9 +65,9 @@ export default function TodayScreen() {
         </Stats>
       </Receipt>
 
-      <Button testID="foto-ekle" kind="dark" icon="foto" title="Ekran görüntüsü veya fiş ekle" onPress={() => router.push('/tara?kaynak=galeri')} />
+      <Button testID="foto-ekle" kind="dark" icon="foto" title="Ekran görüntüsü veya fiş ekle" onPress={() => addPhoto('galeri')} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <ActionTile icon="kamera" title="Fiş çek" onPress={() => router.push('/tara?kaynak=kamera')} />
+        <ActionTile icon="kamera" title="Fiş çek" onPress={() => addPhoto('kamera')} />
         <ActionTile icon="kazanc" title="Kazanç yaz" onPress={() => router.push({ pathname: '/kayit', params: { gun: day } })} />
         <ActionTile icon="masraf" title="Masraf yaz" onPress={() => router.push({ pathname: '/masraf', params: { gun: day } })} />
       </View>

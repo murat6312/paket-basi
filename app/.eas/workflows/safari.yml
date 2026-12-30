@@ -1,0 +1,22 @@
+# Opens the live browser version in Safari on a simulated iPhone, walks through it and keeps pictures. Builds nothing.
+#   npx eas-cli workflow:run .eas/workflows/safari.yml
+name: Browser version in Safari
+on: {}
+jobs:
+  safari:
+    name: Walk
+    runs_on: macos-medium
+    steps:
+      - uses: eas/checkout
+      - uses: eas/install_maestro
+      - uses: eas/start_ios_simulator
+      - name: Walk
+        run: |
+          perl -pi -e 's/\r$//' .maestro/safari/*.sh .maestro/safari/*.yaml
+          bash .maestro/safari/walk.sh
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          name: safari
+          type: other
+          path: ${{ env.HOME }}/safari/**

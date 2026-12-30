@@ -53,6 +53,9 @@ export function formatTL(kurus: number, decimals = false): string {
   return `${(decimals ? tl2 : tl0).format(value)} TL`;
 }
 
+/** "1.104". */
+export const formatCount = (n: number): string => tl0.format(n);
+
 /** Value for an editable input: "1234,5" style, no thousands separators. */
 export function kurusToInput(kurus: number | null | undefined): string {
   if (kurus == null) return '';

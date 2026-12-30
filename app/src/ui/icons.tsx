@@ -1,8 +1,9 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import type { SymbolViewProps } from 'expo-symbols';
 import { Platform, useWindowDimensions, View } from 'react-native';
 
 import type { ExpenseType } from '@/features/ledger/types';
 
+import { SymbolView } from './SymbolView';
 import { useColors } from './theme';
 
 type Names = Exclude<SymbolViewProps['name'], string>;
