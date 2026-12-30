@@ -47,7 +47,10 @@
     },
     {
       "baslik": "Sorun bildirme",
-      "metin": ["“Sorun bildir”e dokununca uygulamanın ve telefonun sürümü ile son hataların teknik kaydı yazılı bir ileti hazırlanır. İletinin tamamını görürsün; göndermezsen bize bir şey ulaşmaz."]
+      "metin": [
+        "“Sorun bildir”e dokununca uygulamanın ve telefonun sürümü ile son hataların teknik kaydı yazılı bir ileti hazırlanır. İletinin tamamını görürsün; göndermezsen bize bir şey ulaşmaz.",
+        "Bize e-posta gönderdiğinde adresin ve yazdıkların bize ulaşır. Bunları yalnız sana cevap vermek ve sorunu çözmek için kullanırız. Yazışmaları en geç bir yıl içinde sileriz."
+      ]
     },
     { "baslik": "Puan verme", "metin": ["Uygulama mağazanın kendi puan penceresini açabilir. Puan verip vermediğini öğrenmez."] },
     {

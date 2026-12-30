@@ -4,11 +4,11 @@ Metinler tek yerde durur: `app/src/legal/gizlilik.json` ve `app/src/legal/kosull
 
 ## Web sayfasını hazırlamak
 
-1. `app/src/legal/yayinci.json` dosyasına yayıncının adını, iletişim e-postasını ve tarihi yaz. Üçü de herkese görünür. Yazılınca uygulamadaki metne ve "Sorun bildir" e-postasına da girer.
+1. `app/src/legal/yayinci.json` yayıncının adını, iletişim e-postasını ve tarihi tutar; 30 Aralık 2026'da dolduruldu. Üçü de herkese görünür, uygulamadaki metne ve "Sorun bildir" e-postasına da girer. Metin değişince tarihi, alan adı alınınca adresi güncelle.
 2. `app` klasöründe `node scripts/make-legal-pages.js` → `docs/web/gizlilik.html` ve `docs/web/kosullar.html`.
 3. İki sayfayı herkese açık bir adrese koy; adresi Play Console'a ve App Store Connect'e gir.
 
-Yayıncı adı ve e-posta boşken uygulama bu iki cümleyi göstermez, "Sorun bildir" de e-posta yerine paylaş menüsünü açar. **Mağazaya göndermeden önce doldurulmaları gerekir.**
+Posta adresi hiçbir metne yazılmaz. Telefonda e-posta uygulaması yoksa "Sorun bildir" paylaş menüsünü açar.
 
 ## Metin neye dayanıyor
 
