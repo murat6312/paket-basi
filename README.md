@@ -4,6 +4,8 @@ An earnings and expense log for self-employed motorcycle couriers in Turkey. Del
 
 **The courier does not have to type.** They take a screenshot of the platform's earnings screen, or a photo of a fuel or service receipt. In the evening they pick these photos in the app, or send them to it from the gallery's share menu. The app reads the text **on the phone** and turns each photo into an income or expense entry. The courier checks the numbers and taps "save all".
 
+**Development stopped on 30 December 2026; never released in a store.** The reasons are in [docs/rakipler.md](docs/rakipler.md) (Turkish). The browser version is still online.
+
 ## Status
 
 | Part | Status |

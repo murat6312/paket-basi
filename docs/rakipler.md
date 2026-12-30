@@ -2,6 +2,15 @@
 
 Devam edip etmeme kararı için hazırlandı.
 
+## Karar: yayımlanmıyor (30 Aralık 2026)
+
+Çalışmalar durduruldu. Konuştuğum bir kurye, Trendyol'un kurye uygulamasının bu hesapları zaten yaptığını ve bizim üstüne bir şey koymadığımızı söyledi. Gözden kaçan bir şey var mı diye bakıldı, sonuç aşağıda: yayımlamaya değmez.
+
+- **Kuryenin gözden kaçırmış olabileceği şey:** platform kendi ödediği parayı bilir. Benzin, bakım, Bağ-Kur, muhasebeci ve başka platformdan gelen para düşülünce ne kaldığını ancak kurye girerse bilebilir. Trendyol'un uygulamasında gider girme yeri olup olmadığı doğrulanamadı: kurye uygulamasının mağaza sayfası bulunamadı, okunan beş sayfanın hiçbiri böyle bir şey yazmıyor.
+- **Neden yetmiyor:** aynı farkı sunan 10'dan çok uygulama var (aşağıda). En büyüğü iki yılda 1.000–5.000 kez indirilmiş. Hedef olan yılda 10.000–20.000 TL için 1.200–2.350 etkin kurye gerekiyor. Kendisine anlatılan ilk kurye de bir avantaj görmedi.
+- **Yeniden açtıracak tek şey:** birkaç kuryenin tarayıcı sürümünü haftalarca kendiliğinden kullanması.
+
+
 **Karar (29 Aralık 2026):** ad **Paket Başı**, mağazada "Paket Başı: Kurye Kazanç" (aşağıdaki adaylarda "Kurye Kazancı" yazıyor; son sözcük arama kelimelerine bakılınca değişti, `ARAMA-KELIMELERI.md`). Uygulama yeni özellik eklenmeden, ücretsiz yayına hazırlanıyor.
 
 **Nasıl bakıldı:** Play ve App Store'un Türkiye sayfaları, yorumları ve ekran görüntüleri okundu. Hiçbir uygulama kurulup denenmedi (Play hesabı ister). "Okuyor" yazan özelliklerin ne kadar iyi okuduğu bu yüzden bilinmiyor.
