@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+
 import { Linking, Share } from 'react-native';
 
 import { legalText } from '@/legal/legal';
@@ -43,7 +46,23 @@ test('both legal texts name the publisher and the address, and leave no gap to f
   }
 });
 
+const section = (title: string) => legalText('gizlilik').bolumler.find((b) => b.baslik === title)?.metin?.join(' ') ?? '';
+
+test('the privacy policy names the rights over those e-mails, the legal ground, and where to write', () => {
+  const rights = section('Hakların');
+  for (const part of [ADDRESS, 'görmek, düzelttirmek ya da sildirmek', 'KVKK m. 11', 'meşru menfaat', 'KVKK m. 5/2-f', 'Kişisel Verileri Koruma Kurulu']) expect(rights).toContain(part);
+});
+
+test('the browser version has its own section, and its reader loads nothing from another address', () => {
+  const browser = section('Tarayıcı sürümü');
+  for (const part of ['paket-basi.expo.app', 'tarayıcının kendi deposunda', 'Tesseract', 'IP adresi']) expect(browser).toContain(part);
+  const reader = readFileSync('modules/text-reader/src/TextReaderModule.web.ts', 'utf8');
+  const paths = [...reader.matchAll(/(?:worker|core|lang)Path: '([^']*)'/g)].map((m) => m[1]);
+  expect(paths).toHaveLength(3);
+  for (const path of paths) expect(path).toMatch(/^\/ocr/);
+  expect(reader).not.toMatch(/https?:/);
+});
+
 test('the privacy policy says what an e-mail to us is used for and when it is deleted', () => {
-  const section = legalText('gizlilik').bolumler.find((b) => b.baslik === 'Sorun bildirme');
-  expect(section?.metin?.join(' ')).toMatch(/yalnız sana cevap vermek.*en geç bir yıl içinde sileriz/);
+  expect(section('Sorun bildirme')).toMatch(/yalnız sana cevap vermek.*en geç bir yıl içinde sileriz/);
 });

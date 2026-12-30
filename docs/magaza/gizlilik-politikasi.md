@@ -13,6 +13,8 @@ Posta adresi hiçbir metne yazılmaz. Telefonda e-posta uygulaması yoksa "Sorun
 ## Metin neye dayanıyor
 
 - "Yazı okuma" bölümü Google'ın "ML Kit Android data disclosure" sayfasına dayanıyor (10 Aralık 2026'da okundu). Sayfa, fotoğrafın ya da okunan yazının toplandığını listelemiyor. Kitaplığın sürümü değişirse sayfayı yeniden oku.
+- "Tarayıcı sürümü": paket-basi.expo.app açılınca bütün istekler kendi adresine gidiyor (30 Aralık 2026'da ölçüldü), okuma dosyaları `/ocr` klasöründen geliyor. Sayfa kapatılırsa bölüm de çıkarılır.
+- "Hakların": bizde yalnız bize yazılan e-postalar var. Uygulama bize veri göndermeye başlarsa bölüm yeniden yazılır.
 - "Telefonun kendi yedeği": Android'de cihaz yedeği, iPhone'da iCloud yedeği bilerek açık bırakıldı; telefon değiştiren kurye kayıtlarını geri alabilsin diye.
 - Satış açılırsa iki metin de değişmeli: satın almayı mağaza yürütür, kart bilgisi yayıncıya gelmez; abonelik hizmetinin işlediği bilgiler yazılmalı. Koşullardaki "Ücret" bölümü de.
 - Hesaplayıcı sayfasına form ya da sayaç eklenirse o sayfa için ayrı bir not gerekir.

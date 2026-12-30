@@ -46,16 +46,31 @@
       "metin": ["Telefonunda Google ya da iCloud yedeklemesi açıksa uygulamanın verileri senin hesabındaki o yedeğe girebilir. Bu yedeği telefonun yönetir, biz erişemeyiz; telefonunun ayarlarından kapatabilirsin."]
     },
     {
+      "baslik": "Tarayıcı sürümü",
+      "metin": [
+        "Uygulamanın paket-basi.expo.app adresinde, tarayıcıda açılan bir deneme sürümü var. Orada kayıtların tarayıcının kendi deposunda durur. Tarayıcının verilerini ya da ana ekrana eklediğin simgeyi silersen kayıtların da gider.",
+        "Bu sürümde yazıyı Tesseract adlı kitaplık okur. Okuma tarayıcının içinde yapılır, fotoğraf ve okunan yazı bir yere gönderilmez. Google’ın ML Kit kitaplığı, hatırlatma ve düzeltme sorgusu bu sürümde yoktur.",
+        "Sayfa Expo adlı hizmetin sunucularından açılır. Her internet sitesinde olduğu gibi bu hizmet IP adresi gibi bağlantı bilgilerini tutabilir. Kazanç, masraf ve fotoğraf bu bilgilerin içinde bulunmaz."
+      ]
+    },
+    {
       "baslik": "Sorun bildirme",
       "metin": [
         "“Sorun bildir”e dokununca uygulamanın ve telefonun sürümü ile son hataların teknik kaydı yazılı bir ileti hazırlanır. İletinin tamamını görürsün; göndermezsen bize bir şey ulaşmaz.",
-        "Bize e-posta gönderdiğinde adresin ve yazdıkların bize ulaşır. Bunları yalnız sana cevap vermek ve sorunu çözmek için kullanırız. Yazışmaları en geç bir yıl içinde sileriz."
+        "Bize e-posta gönderdiğinde adresin ve yazdıkların bize ulaşır. Bunları yalnız sana cevap vermek ve sorunu çözmek için kullanırız. E-postalar, kullandığımız e-posta hizmetinin sunucularında durur. Bu sunucular Türkiye dışında olabilir. Yazışmaları en geç bir yıl içinde sileriz."
       ]
     },
     { "baslik": "Puan verme", "metin": ["Uygulama mağazanın kendi puan penceresini açabilir. Puan verip vermediğini öğrenmez."] },
     {
       "baslik": "Kayıtlarını silmek",
       "metin": ["Kayıtları tek tek ya da Ayarlar’daki “Bütün kayıtları sil” ile topluca silebilirsin. Uygulamayı kaldırınca da silinir. Aldığın yedek dosyaları ve telefonunun kendi yedeği sende kalır; onları ayrıca silmen gerekir."]
+    },
+    {
+      "baslik": "Hakların",
+      "metin": [
+        "Bizde yalnız bize yazdığın e-postalar bulunur. Onları görmek, düzelttirmek ya da sildirmek için {eposta} adresine yaz (KVKK m. 11). Cevabımız yeterli gelmezse Kişisel Verileri Koruma Kurulu’na şikâyette bulunabilirsin.",
+        "Bu e-postaları işlememizin hukuki sebebi, sorununu çözüp sana cevap vermekteki meşru menfaatimizdir (KVKK m. 5/2-f)."
+      ]
     },
     { "baslik": "Çocuklar", "metin": ["Uygulama çalışan kuryeler içindir; çocuklara yönelik değildir."] },
     { "baslik": "Değişiklikler", "metin": ["Bu metin değişirse yeni hali uygulamada ve aynı adreste yayımlanır."] }
